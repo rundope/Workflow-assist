@@ -3048,10 +3048,10 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   }
 
   function layoutTree(nodes) {
-    const G = groups(nodes), items = [], heads = [], gapX = ui.edges ? 76 : 40, gapY = 14, top = 0, D = depth();
+    const G = groups(nodes), items = [], heads = [], gapX = 76, gapY = 14, top = 0, D = depth();
     const HHs = [0, 40, 36, 34];
     const colW = 24 + NODE_W;
-    const subGap = ui.edges ? 60 : 20; // 연결선을 켜면 옆 기둥 사이를 넓혀 곡선이 보일 자리를 둔다
+    const subGap = 60; // 옆 기둥 사이: 연결선 곡선이 지나갈 자리. 연결선을 켜고 꺼도 카드가 움직이지 않게 늘 같은 값 (2026-12-21 DH)
     // 노드 기둥: 위에서 아래로 쌓고, MAX_PER_COL개가 넘으면 옆 열로
     function column(g, x0, y0) {
       const sorted = [...g.nodes].sort(byDate);
@@ -3165,7 +3165,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   }
 
   /* 화면 색. 어두운 화면은 레퍼런스(짙은 남색 배경, 주황 중심·연결선, 잎은 글자만)를 따른다. */
-  const DARK = { bg: '#161A21', accent: '#F28C28', branch: '#4F5B6C', head: '#262B35', head2: '#1E232B', ink: '#F2F4F7', ink2: '#A3ACBA', ink3: '#6B7483', edge: '#8C95A3', idea: '#B79CF0', lane: '#1C212A', line: '#2C323D', sel: '#3A2A1A' };
+  const DARK = { bg: '#161A21', accent: '#F28C28', branch: '#4F5B6C', head: '#262B35', head2: '#1E232B', ink: '#F2F4F7', ink2: '#A3ACBA', ink3: '#6B7483', edge: '#8C95A3', idea: '#B79CF0', lane: '#1C212A', line: '#2C323D', card: '#465061', sel: '#3A2A1A' };
   // 밝은 화면은 없앴다 (2026-12-21 DH 피드백). 밝은 화면 코드는 남아 있지만 쓰이지 않는다.
   const isDark = () => true;
 
@@ -3343,22 +3343,22 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
       if (it.card) {
         // 실험 카드: 테두리 1px, 둥근 모서리, 실험일은 굵게(숫자 폭 고정), 요약은 보조 글자색. 선택은 주황 테두리.
         const ink3 = dark ? P.ink3 : '#8A94A3';
-        g.appendChild(svgEl('rect', { x: it.x, y: it.y, width: it.w, height: it.h, rx: 8, fill: dark ? (isSel ? P.sel : P.head2) : (isSel ? '#FFF4EA' : '#FFFFFF'), stroke: idea ? (dark ? P.idea : ideaCol) : isSel ? P.accent : dark ? P.line : '#D5DAE1', 'stroke-width': isSel ? 1.5 : 1, 'stroke-dasharray': idea ? '5 3' : null }));
+        g.appendChild(svgEl('rect', { x: it.x, y: it.y, width: it.w, height: it.h, rx: 8, fill: dark ? (isSel ? P.sel : P.head2) : (isSel ? '#FFF4EA' : '#FFFFFF'), stroke: idea ? (dark ? P.idea : ideaCol) : isSel ? P.accent : dark ? P.card : '#C3CAD3', 'stroke-width': isSel ? 1.5 : 1, 'stroke-dasharray': idea ? '5 3' : null }));
         const suffix = [it.meta, dupLabel].filter(Boolean).join(' · ');
         g.appendChild(svgEl('text', { x: it.x + 12, y: it.y + 10 + it.fs, 'font-size': it.fs + 0.5, 'font-weight': '600', fill: dark ? P.ink : ink, style: 'font-variant-numeric:tabular-nums' }, [it.lines[0], suffix ? svgEl('tspan', { fill: ink3, 'font-weight': 'normal', 'font-size': it.fs - 2 }, ['  ' + suffix]) : null]));
         // 태그 요약은 핵심 정보라 주황 글자로, 자르지 않고 모두 보여 준다
         it.sum.forEach((ln, i) => g.appendChild(segText({ x: it.x + 12, y: it.y + 10 + it.fs + 2 + (i + 1) * it.sfs * 1.45 - 2, 'font-size': it.sfs, 'font-weight': '500' }, ln, dark ? P.ink3 : '#8A94A3')));
       } else if (leafOnly) {
-        g.appendChild(svgEl('rect', { x: it.x - 4, y: it.y, width: it.w, height: it.h, rx: 6, fill: isSel ? P.sel : P.bg, 'fill-opacity': isSel ? 1 : 0.001, stroke: idea ? P.idea : isSel ? P.accent : 'none', 'stroke-width': 1.1, 'stroke-dasharray': idea ? '5 3' : null }));
+        g.appendChild(svgEl('rect', { x: it.x, y: it.y, width: it.w, height: it.h, rx: 6, fill: isSel ? P.sel : P.head2, stroke: idea ? P.idea : isSel ? P.accent : P.card, 'stroke-width': isSel ? 1.5 : 1, 'stroke-dasharray': idea ? '5 3' : null }));
         // 날짜만 있는 짧은 노드는 '중복' 표시를 같은 줄에 붙인다 (줄 높이를 따로 잡지 않았으므로)
         const inl = !it.meta && dupLabel && it.lines.length === 1 && it.lines[0].length <= 12;
-        it.lines.forEach((ln, i) => { const t = svgEl('text', { x: it.x + 6, y: it.y + 10 + it.fs * (1 + i * 1.3) - 1, 'font-size': it.fs, fill: P.ink, 'font-weight': idea ? null : '500' }, [ln]); if (inl && i === 0) t.appendChild(svgEl('tspan', { fill: P.ink2, 'font-weight': 'normal', 'font-size': it.fs - 1.5 }, ['  ' + dupLabel])); g.appendChild(t); });
+        it.lines.forEach((ln, i) => { const t = svgEl('text', { x: it.x + 10, y: it.y + 10 + it.fs * (1 + i * 1.3) - 1, 'font-size': it.fs, fill: P.ink, 'font-weight': idea ? null : '500' }, [ln]); if (inl && i === 0) t.appendChild(svgEl('tspan', { fill: P.ink2, 'font-weight': 'normal', 'font-size': it.fs - 1.5 }, ['  ' + dupLabel])); g.appendChild(t); });
         const meta = [it.meta, inl ? '' : dupLabel].filter(Boolean).join(' · ');
         const tl = it.tl.length * it.fs * 1.2;
-        if (meta) g.appendChild(svgEl('text', { x: it.x + 6, y: it.y + it.hm - 9 - tl, 'font-size': it.fs - 1.5, fill: idea ? P.idea : P.ink2 }, [wrap(meta, it.fs - 1.5, it.w - 16, 1)[0]]));
-        it.tl.forEach((ln, i) => g.appendChild(segText({ x: it.x + 6, y: it.y + it.hm - 9 - (it.tl.length - 1 - i) * it.fs * 1.2, 'font-size': it.fs - 2, 'font-weight': '500' }, ln, P.ink3)));
+        if (meta) g.appendChild(svgEl('text', { x: it.x + 10, y: it.y + it.hm - 9 - tl, 'font-size': it.fs - 1.5, fill: idea ? P.idea : P.ink2 }, [wrap(meta, it.fs - 1.5, it.w - 16, 1)[0]]));
+        it.tl.forEach((ln, i) => g.appendChild(segText({ x: it.x + 10, y: it.y + it.hm - 9 - (it.tl.length - 1 - i) * it.fs * 1.2, 'font-size': it.fs - 2, 'font-weight': '500' }, ln, P.ink3)));
       } else {
-        g.appendChild(svgEl('rect', { x: it.x, y: it.y, width: it.w, height: it.h, rx: rad, fill: dark ? P.head : '#FFFFFF', stroke: isSel ? (dark ? P.accent : '#2F5FA8') : dark ? P.line : col, 'stroke-width': isSel ? sw * 2 : sw, 'stroke-dasharray': idea ? '5 3' : null }));
+        g.appendChild(svgEl('rect', { x: it.x, y: it.y, width: it.w, height: it.h, rx: rad, fill: dark ? P.head : '#FFFFFF', stroke: isSel ? (dark ? P.accent : '#2F5FA8') : dark ? P.card : col, 'stroke-width': isSel ? sw * 2 : sw, 'stroke-dasharray': idea ? '5 3' : null }));
         g.appendChild(svgEl('rect', { x: it.x + 1, y: it.y + 1, width: 5, height: it.h - 2, rx: Math.min(rad, 2.5), fill: col, 'fill-opacity': idea ? 0.45 : 0.9 }));
         it.lines.forEach((ln, i) => g.appendChild(svgEl('text', { x: it.x + 14, y: it.y + 10 + it.fs * (1 + i * 1.3) - 1, 'font-size': it.fs, fill: dark ? P.ink : ink, 'font-weight': idea ? null : '500' }, [ln])));
         const tl = it.tl.length * it.fs * 1.2;
@@ -3372,7 +3372,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
       }
       if (it.ext.length) {
         // 펼친 상세: 가는 구분선 아래에 실험명, 시료명 줄, '태그 편집'
-        const ox = it.x + (it.card ? 12 : leafOnly ? 6 : 14), ink3 = dark ? P.ink3 : '#8A94A3';
+        const ox = it.x + (it.card ? 12 : leafOnly ? 10 : 14), ink3 = dark ? P.ink3 : '#8A94A3';
         g.appendChild(svgEl('line', { x1: ox, y1: it.y + it.hm + 1, x2: it.x + it.w - 12, y2: it.y + it.hm + 1, stroke: dark ? P.line : '#E3E7EC', 'stroke-width': 1 }));
         let yy = it.y + it.hm + 8;
         for (const l of it.ext) {

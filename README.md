@@ -122,6 +122,9 @@ python -m http.server 5173
 
 ```
 index.html           앱 전체 (HTML + CSS + JS, 외부 의존성 없음) — 이 파일이 곧 소스코드
+src/datamap.js       데이터 마인드맵 탭의 원본 코드 (tools/build-inline.mjs가 index.html에 끼워 넣음)
+tools/               build-inline.mjs (데이터 마인드맵 코드를 index.html에 넣는 스크립트, 외부 패키지 없음)
+examples/            데이터 마인드맵 예시 파일 (지어낸 데이터)
 manual.html          브라우저 언어에 맞는 사용 설명서로 이동
 manual_en.html       사용 설명서 — 영어
 manual_kr.html       사용 설명서 — 한국어

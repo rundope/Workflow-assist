@@ -7,8 +7,8 @@
 | 항목 | 내용 |
 |---|---|
 | 기술 스택 | 순수 HTML + CSS + JavaScript (ES2020). **프레임워크·빌드 도구·npm 없음** |
-| 소스 코드 | `index.html` 한 파일이 소스이자 완성품입니다 (별도 소스 없음) |
-| 외부 의존성 | Google Fonts 링크 1개 (없어도 동작 — 시스템 Arial/Helvetica로 대체) |
+| 소스 코드 | `index.html`이 소스이자 완성품입니다. 단 데이터 마인드맵 코드는 `src/datamap.js`가 원본이고, `node tools/build-inline.mjs`가 그 내용을 `index.html` 끝의 `<!-- datamap:begin -->` 블록에 그대로 끼워 넣습니다 (§3-1) |
+| 외부 의존성 | Google Fonts 링크 1개 (없어도 동작 — 시스템 Arial/Helvetica로 대체). 그 밖에 앱이 스스로 보내는 외부 요청은 없음 (§10) |
 | 서버 | 필요 없음. 정적 파일 호스팅이면 어디든 (GitHub Pages, S3, Nginx, 사내 웹서버) |
 | 데이터 | 브라우저 localStorage에 자동 저장. 서버 저장이 필요하면 §4의 API로 JSON을 꺼내 DB에 넣으면 됩니다 |
 | 브라우저 | Chrome / Edge / Safari / Firefox 최신 버전 |
@@ -93,6 +93,17 @@ api.load(doc); const doc = api.getDoc(); const svg = api.exportSVG();
 **코드 스타일 메모**: 한 줄에 여러 문장을 쓴 압축된 스타일입니다. 읽기 편하게 만들려면 Prettier를 한 번 돌리면 됩니다: `npx prettier --write index.html` (동작은 바뀌지 않습니다).
 
 **렌더링 원칙**: 상태를 바꾼 뒤 `renderCanvas()`(그림만) 또는 `renderAll()`(그림 + 인스펙터)을 호출하는 단순한 "전체 다시 그리기" 모델입니다. 가상 DOM은 없지만 수백 개 요소까지는 충분히 빠릅니다.
+
+### 3-1. 데이터 마인드맵 (`src/datamap.js`)
+
+사용자가 올린 데이터(JSON, CSV·TSV, XLSX, Markdown, 텍스트 메모, Claude Sheet)에서 항목을 뽑아 태그로 분류하고 그리는 탭입니다. 손으로 그리는 기존 마인드맵 탭과는 별개입니다.
+
+- **분리 방식**: 원본은 `src/datamap.js` 한 파일(CSS 포함). 고친 뒤 `node tools/build-inline.mjs`를 실행하면 `index.html`에 그대로 들어갑니다. `--check`는 두 파일이 어긋났는지만 확인합니다. 외부 패키지는 쓰지 않습니다. 이렇게 한 이유는 `index.html` 한 파일만 내려받아 인터넷 없이 열어도 동작해야 하기 때문입니다.
+- **기존 코드와의 연결**: 기존 코드는 `window.WorkflowAssistCore`(번역 `L`, `toast`, `download`, `exportPNG`, 팔레트 `HUES`, 글꼴 `fontFamily`, 그림 규격 `style()` 등)를 내보내고, 데이터 마인드맵은 `window.WorkflowAssistDataMap`(`show/hide/exportAction/undo/redo/zoom/fit/keydown/...`)을 내보냅니다. `setMode('datamap')`, 내보내기 메뉴, 실행 취소, 확대, 단축키는 모드가 `datamap`일 때 이쪽으로 넘깁니다. 박스 모서리·선 굵기·글자 크기·글꼴은 워크플로우 문서의 `style`을 그대로 씁니다.
+- **처리 순서**: 추출(표는 행 1개 = 노드 1개, 텍스트는 제목·날짜·문단 단위) → 분류(태그) → 연결(날짜순은 그릴 때 계산, 데이터에 적힌 선행·후속은 `edges`에 저장) → 그리기.
+- **태그 원칙**: 불러온 원본에서 나온 태그(표의 태그 열·태그 제안 열, Markdown의 `#태그`·`태그:` 줄)는 모두 *제안*으로 들어가고, 사용자가 확정해야 노드에 붙습니다. 내부 형식 JSON을 다시 불러올 때만 태그가 바로 적용됩니다. 제안 출처는 규칙(기존 태그 이름이 제목·요약에 있음, `#태그`), Claude(Claude 페이지에서 `claude.use("sample")`), 사용자의 API 키(전문가용) 세 가지입니다.
+- **화면**: 보기 범위(전체 보기 / 태그별 보기), 배치(주제별 트리: 맨 위 중심 → 태그 → 아래로 노드 / 날짜 축: 가로 날짜, 태그마다 한 줄). 태그가 여러 개인 노드는 태그마다 중복으로 그리고 `중복 N` 표시, 아이디어 노드는 점선 테두리. 노드를 누르면 오른쪽 패널에 요약·원본·연결.
+- **Claude 페이지 모드**: `window.claude.use`가 있으면 `use("mcp")`로 Claude Docs 연결의 `read` 도구를 써서 **Claude Sheet**를 읽습니다(`readSheets` → `readCells`, 9,000칸씩). 플랫폼 문서상 페이지는 기존 Claude Doc을 읽을 수 없어서, Doc 링크를 넣으면 본문 읽기를 한 번 시도한 뒤 오류 코드를 보여 주고 파일 불러오기로 안내합니다. "연결 시험" 버튼은 `listTools()`·`describeTool()` 결과만 보여 주며 사용자 데이터를 읽지 않습니다. 페이지 선언(capabilities)은 `{mcp:{servers:[{server:"Claude Docs",tools:["read"]}]}, sample:{}, downloads:{}}`입니다.
 
 ## 4. API (임베드용)
 
@@ -202,6 +213,25 @@ id는 문서 안에서만 유일하면 되는 문자열입니다. 좌표 단위�
       "children":[ { "id":"t3", "text":"하위 주제", "children":[] } ] } ] } }
 ```
 
+### 5-1. 데이터 마인드맵 문서
+
+내보내기·다시 불러오기 형식입니다. 상단 "JSON 불러오기…"로 열어도 `nodes` 배열이 있으면 데이터 마인드맵으로 넘어갑니다. 예시: `examples/datamap-sample.json` (지어낸 데이터).
+
+```jsonc
+{ "format":"workflow-assist.datamap", "version":1, "title":"불러온 데이터 이름",
+  "nodes":[
+    { "id":"P-01",                 // 원본 ID, 없으면 자동 생성 (파일이름-행번호 / 파일이름-줄번호)
+      "type":"item",               // "item" | "idea"
+      "title":"설문 문항 초안 작성",
+      "date":"2026-02-02",         // 선택, YYYY-MM-DD
+      "status":"완료",             // 선택, 원본 값 그대로
+      "tags":["설문"],             // 여러 개 가능
+      "summary":"…",               // 선택. 표에서 지정하지 않은 열은 "열 이름: 값" 줄로 여기에 들어감
+      "source":{ "name":"datamap-sample.csv", "location":"2행", "link":"https://…" } } ],
+  "edges":[ { "from":"P-01", "to":"P-02", "kind":"sequence" } ],   // kind: "sequence"(선행→후속) | "idea"(아이디어→항목)
+  "tags":[ { "name":"설문", "color":"#2F6DB5", "description":"선택" } ] }
+```
+
 ## 6. 브라우저 저장소 키
 
 | 키 | 내용 |
@@ -210,8 +240,12 @@ id는 문서 안에서만 유일하면 되는 문자열입니다. 좌표 단위�
 | `figureassist.colors.v2` | 사용자 추가 색 `{fill:[],stroke:[],text:[]}` |
 | `figureassist.images` | 이미지 라이브러리 `[{id,name,src(dataURL),w,h}]` |
 | `figureassist.lang` | UI 언어 `ko` / `en` (없으면 브라우저 언어로 결정: 한국어면 `ko`, 그 외 `en`) |
-| `figureassist.mode` | 마지막 화면 `workflow` / `mindmap` |
+| `figureassist.mode` | 마지막 화면 `workflow` / `mindmap` / `datamap` |
 | `figureassist.mindmap.v1` | 마인드맵 문서 (JSON, 아래 형식) |
+| `workflowassist.datamap.v1` | 데이터 마인드맵 문서 (§5-1 형식) |
+| `workflowassist.datamap.ui.v1` | 데이터 마인드맵 보기 설정 (보기 범위·배치·연결선) |
+| `workflowassist.datamap.suggest.v1` | 확정 전 태그 제안과 거절한 제안 |
+| `workflowassist.datamap.apikey` / `.apimodel` | "API 키로 제안"에 쓰는 사용자의 Anthropic API 키와 모델 이름 (사용자가 넣었을 때만) |
 
 호스트 사이트가 문서를 서버에 저장한다면 `load()`/`getDoc()`만 쓰고 localStorage는 무시해도 됩니다.
 
@@ -239,3 +273,19 @@ python -m http.server 5173     # 또는 npx serve, 아무 정적 서버
 ```
 `http://localhost:5173/` (에디터), `http://localhost:5173/embed-example.html` (통합 예제), `http://localhost:5173/manual.html` (설명서).
 자동화 테스트는 없습니다. 수동 확인 목록: 노드 드래그 스냅 → 포트 드래그로 새 노드 → 더블클릭 편집 → 다중 선택 정렬 → 손그림 → SVG 내보내기 → 새로고침 후 복원.
+
+## 10. 외부 요청 점검 (2026-12-21)
+
+사용자 데이터는 브라우저 저장소(localStorage)와 사용자가 내려받는 파일에만 저장합니다. 점검 결과:
+
+| 위치 | 요청 | 사용자 데이터 전송 | 비고 |
+|---|---|---|---|
+| `index.html` `<head>` | `fonts.googleapis.com` 글꼴 CSS (→ `fonts.gstatic.com`) | 없음 (요청 자체로 IP·Referer는 Google에 전달됨) | 오프라인이면 실패하고 시스템 글꼴로 대체, 동작에는 영향 없음 |
+| `manual_*.html` | `fonts.googleapis.com` 글꼴 CSS | 없음 | 위와 같음 |
+| 데이터 마인드맵 "API 키로 제안" | `api.anthropic.com/v1/messages` | **있음** (노드 제목·요약 일부·태그) | 사용자가 키를 넣고, 보낼 내용을 확인 창에서 본 뒤 누를 때만. Claude 페이지에서는 CSP로 막힘 |
+| 데이터 마인드맵 Claude 페이지 모드 | `claude.use("mcp")`, `claude.use("sample")` | 있음 (claude.ai 안에서만) | Claude 페이지로 열었을 때, 사용자가 버튼을 누를 때만 |
+
+분석 도구, 추적 스크립트, 외부 이미지, `fetch`/`XMLHttpRequest`/`WebSocket`/`sendBeacon`은 위 "API 키로 제안" 1곳 외에 없습니다.
+
+참고: 임베드 API(§4)는 `postMessage(..., '*')`로 응답하므로, 앱을 iframe으로 넣은 어떤 페이지든 `getDoc`으로 워크플로우 문서를 받을 수 있습니다. 외부 서버 요청은 아니지만, 공개 주소에 올린다면 받을 origin을 제한하는 것이 안전합니다. 데이터 마인드맵 문서는 이 API로 노출하지 않습니다.
+

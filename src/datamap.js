@@ -133,9 +133,15 @@
   let pending = []; // 태그 제안: {node, tag, by:'rule'|'source'|'claude'|'api', reason}
   let rejected = new Set(); // 'nodeId\u0000tag'
   let hist = [], fut = [];
-  const ui = Object.assign({ scope: 'all', tag: null, layout: 'tree', edges: false, dateLinks: true, sel: null, br1: '', br2: '', br3: '', theme: 'dark', dir: 'down', leaf: 'date', uiv: 2 }, safeJSON(lsGet(KEY_UI)) || {});
+  /* 분류 이름 통일 (2026-12-21 DH): 예전 열 이름 대분류·중분류·소분류는 읽되 화면에는 새 이름으로 보인다 */
+  const GROUP_ALIAS = { '대분류': '실험 주제', '중분류': '실험 방법', '소분류': '실험 단계' };
+  const canonGroup = (g) => { g = str(g); return GROUP_ALIAS[g.replace(/\s+/g, '')] || g; };
+  const ui = Object.assign({ scope: 'all', tag: null, layout: 'tree', edges: true, dateLinks: true, sel: null, br1: '', br2: '', br3: '', theme: 'dark', dir: 'down', leaf: 'date', uiv: 3 }, safeJSON(lsGet(KEY_UI)) || {});
   // uiv 2: 선행·후속 연결선은 기본으로 끄고, 트리의 노드 글자는 날짜로 (2026-12-21 DH 피드백)
-  if (!(ui.uiv >= 2)) { ui.edges = false; ui.leaf = 'date'; ui.uiv = 2; }
+  if (!(ui.uiv >= 2)) { ui.leaf = 'date'; ui.uiv = 2; }
+  // uiv 3: 선행·후속 연결선은 기본으로 켠다 (2026-12-21 DH 피드백, uiv 2의 끔 기본값을 바꿈). 예전 가지 단계 이름도 새 분류 이름으로
+  if (!(ui.uiv >= 3)) { ui.edges = true; ui.uiv = 3; }
+  for (const k of ['br1', 'br2', 'br3']) if (ui[k]) ui[k] = canonGroup(ui[k]);
   let view = { x: 0, y: 0, z: 1 }, fitted = false, active = false;
 
   function safeJSON(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
@@ -158,7 +164,7 @@
     if (!name) return null;
     let t = doc.tags.find((x) => x.name === name);
     if (!t) { t = { name }; if (extra && extra.color) t.color = extra.color; if (extra && extra.description) t.description = extra.description; doc.tags.push(t); }
-    if (extra && str(extra.group) && !t.group) t.group = str(extra.group);
+    if (extra && str(extra.group) && !t.group) t.group = canonGroup(extra.group);
     return t;
   }
 
@@ -190,7 +196,7 @@
       const o = { name };
       if (t && /^#[0-9a-f]{6}$/i.test(t.color || '')) o.color = t.color;
       if (t && str(t.description)) o.description = String(t.description);
-      if (t && str(t.group)) o.group = str(t.group);
+      if (t && str(t.group)) o.group = canonGroup(t.group);
       out.tags.push(o);
     }
     for (const n of out.nodes) for (const tg of n.tags) if (!seenTag.has(tg)) { seenTag.add(tg); out.tags.push({ name: tg }); }
@@ -263,7 +269,7 @@
       }
       const eKey = new Set();
       doc.edges = doc.edges.filter((e) => !(newIds.has(e.from) && newIds.has(e.to))).concat(newDoc.edges).filter((e) => { const k = e.from + '>' + e.to; if (eKey.has(k)) return false; eKey.add(k); return true; });
-      // 태그 종류는 이번 원본을 따른다 (예: 전에는 중분류였던 태그가 이번에는 소분류). 이번 원본의 종류인데 이제 아무 노드도 안 쓰는 태그는 지운다.
+      // 태그 종류는 이번 원본을 따른다 (예: 전에는 실험 방법이던 태그가 이번에는 실험 단계). 이번 원본의 종류인데 이제 아무 노드도 안 쓰는 태그는 지운다.
       for (const t of newDoc.tags) { const old = doc.tags.find((x) => x.name === t.name); if (!old) doc.tags.push(t); else if (t.group) old.group = t.group; }
       const usedTags = new Set(doc.nodes.flatMap((n) => n.tags));
       doc.tags = doc.tags.filter((t) => usedTags.has(t.name) || !t.group);
@@ -595,7 +601,7 @@
       else if (isHttp(link0)) n.source.link = link0;
       for (const ci of [map.tags, ...(map.tagCols || [])]) {
         if (ci == null) continue;
-        const group = str(header[ci]) || '#' + (ci + 1);
+        const group = canonGroup(header[ci]) || '#' + (ci + 1);
         for (const v of splitTags(r[ci])) {
           if (direct) {
             if (!n.tags.includes(v)) n.tags.push(v);
@@ -805,12 +811,12 @@
   const sheetScore = (sh) => { const m = guessMap(sh.rows[0] || []); return Object.keys(m).length + (m.prev != null ? 1 : 0) + (m.next != null ? 1 : 0); };
 
   /* 가지로 쓸 태그 열 고르기 (최대 3단계).
-   * 1) 열 이름에 분류·주제·방법·단계(category·level·topic·method·stage)가 든 태그 열이 둘 이상이면 그 열들 (예: 실험 주제 → 실험 방법 → 실험 단계, 대분류 → 중분류 → 소분류).
+   * 1) 열 이름에 분류·주제·방법·단계(category·level·topic·method·stage)가 든 태그 열이 둘 이상이면 그 열들 (예: 실험 주제 → 실험 방법 → 실험 단계. 예전 이름 대분류·중분류·소분류는 canonGroup이 새 이름으로 바꿈).
    * 2) 없으면 첫 태그 열부터 표에서 바로 붙어 있는 태그 열들. 단 시료·측정 같은 세부 정보 열은 가지로 쓰지 않는다.
    *    (예: 실험 주제 | 실험 방법 | 세부 | 시료 | 측정법 → 실험 주제 → 실험 방법 → 세부) */
   const DETAIL_COL = /시료|샘플|sample|측정|measure|장비|instrument|시약|reagent|담당|owner/i;
   function branchCols(cols, header) {
-    const name = (j) => str(header[j]) || '#' + (j + 1);
+    const name = (j) => canonGroup(header[j]) || '#' + (j + 1);
     const byName = cols.filter((j) => /분류|주제|방법|단계|category|level|topic|method|stage/i.test(name(j)) && !DETAIL_COL.test(name(j)));
     if (byName.length >= 2) return byName.slice(0, 3).map(name);
     const cand = [...cols].sort((a, b) => a - b).filter((j) => !DETAIL_COL.test(name(j)));
@@ -1275,7 +1281,7 @@
   function visibleNodes() { return ui.scope === 'tag' && ui.tag ? doc.nodes.filter((n) => n.tags.includes(ui.tag)) : doc.nodes; }
   function groups(nodes) {
     // 태그마다 한 묶음. 태그가 여러 개인 노드는 묶음마다 중복으로 들어간다.
-    // 가지 1단계(br1)를 정하면 그 종류의 태그만 묶음이 된다 (예: 대분류).
+    // 가지 1단계(br1)를 정하면 그 종류의 태그만 묶음이 된다 (예: 실험 주제).
     const g = [];
     const b1 = br(1);
     const pool = b1 ? doc.tags.filter((t) => t.group === b1) : doc.tags;
@@ -1341,7 +1347,7 @@
   function boxSize(n) {
     const s = C.style(), fs = (s.fontSize || 12) + 3;
     // 가지로 쓰지 않은 종류의 태그(예: 시료 · 측정법)는 자르지 않고 줄을 바꿔 모두 보여 준다
-    // 날짜 축은 1단계만 줄로 쓰므로 2·3단계(중분류·소분류) 태그도 카드에 보여 준다
+    // 날짜 축은 1단계만 줄로 쓰므로 2·3단계(실험 방법·실험 단계) 태그도 카드에 보여 준다
     const used = new Set((ui.layout === 'timeline' ? [1] : [1, 2, 3]).map(br).filter(Boolean));
     const tg = tagGroups().filter((g) => !used.has(g)).map((g) => n.tags.filter((t) => groupOf(t) === g)).filter((l) => l.length);
     const ext = openSet.has(n.id) ? detailLines(n, fs) : [];
@@ -1956,6 +1962,7 @@
 #dm-stage.dm-dark #dm-banner .btn{color:#F2F4F7;border-color:#3A414D;background:transparent}
 #dm-stage.dm-dark #dm-banner .dm-x{color:#A3ACBA}
 #dm-banner .btn.sm{padding:3px 8px;font-size:12px}
+#dm-banner[hidden]{display:none}
 .dm-rec{border-left:3px solid #F28C28;padding:4px 0 4px 8px;margin:6px 0}
 .dm-rec-name{font-weight:600;font-size:13px;margin-bottom:2px}
 .dm-link.inline{display:inline;padding:0 2px}

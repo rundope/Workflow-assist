@@ -1809,6 +1809,9 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   const emptyDoc = () => ({ format: FORMAT, version: 1, title: '', nodes: [], edges: [], tags: [] });
   /* records: 노드에 딸린 상세 행(예: 실험마다 쓴 시료). {nodes:[id], tags:[태그], fields:{열 이름: 값}, sheet} */
   let doc = emptyDoc();
+  /* '태그 제안' 칸은 화면에서 숨긴다 (2026-12-21 DH: 왼쪽 패널을 단순하게). 기능 코드는 남겨 두어
+   * 태그 열이 없는 다른 사람의 데이터를 분류할 때 true로 바꿔 다시 쓸 수 있다. 숨긴 동안은 태그 열 값을 늘 바로 적용한다. */
+  const SHOW_SUGGEST = false;
   let pending = []; // 태그 제안: {node, tag, by:'rule'|'source'|'claude'|'api', reason}
   let rejected = new Set(); // 'nodeId\u0000tag'
   let hist = [], fut = [];
@@ -1988,6 +1991,8 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
       const n = nodeById(s.node), tag = str(s.tag);
       if (!n || !tag || n.tags.includes(tag) || rejected.has(n.id + '\u0000' + tag)) continue;
       if (pending.some((p) => p.node === n.id && p.tag === tag)) continue;
+      // 제안 칸을 숨긴 동안은 원본에 적힌 태그(태그 줄, #태그)를 확정 없이 바로 붙인다. 안 그러면 보이지 않는 제안으로 쌓여 사라진 것처럼 보임
+      if (!SHOW_SUGGEST) { n.tags.push(tag); ensureTag(tag, { group: s.group }); added++; continue; }
       pending.push({ node: n.id, tag, by: s.by || 'rule', reason: str(s.reason).slice(0, 200), ...(str(s.group) ? { group: str(s.group) } : {}) });
       added++;
     }
@@ -2254,7 +2259,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   }
   const splitTags = (v) => str(v).split(/[,;|·]+|\s+(?=#)/).map((x) => str(x).replace(/^#+/, '')).map(str).filter(Boolean);
   function rowsToDoc(header, rows, map, srcName, sheetName, headerRowNo, opts) {
-    const d = emptyDoc(), sugg = [], direct = !!(opts && opts.direct), link0 = opts && opts.link;
+    const d = emptyDoc(), sugg = [], direct = !SHOW_SUGGEST || !!(opts && opts.direct), link0 = opts && opts.link;
     d.title = srcName.replace(/\.[a-z0-9]+$/i, '');
     const base = slug(sheetName || srcName);
     const used = new Set(Object.values(map).filter((v) => v != null));
@@ -2575,7 +2580,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
         <label class="dm-chk"><input type="checkbox" data-header ${headerOn ? 'checked' : ''}> ${esc(L('첫 행은 열 이름'))}</label>
         <div class="dm-grid">${FIELDS.map(([f, label]) => `<div class="fld"><label>${esc(L(label))}</label>${opt(f)}</div>`).join('')}</div>
         <div class="fld"><label>${esc(L('태그 열 (열 이름이 태그 종류가 됨)'))}</label><div class="row wrap">${header.map((h, j) => `<label class="dm-chk"><input type="checkbox" data-tagcol="${j}" ${(map.tagCols || []).includes(j) ? 'checked' : ''}> ${esc(h)}</label>`).join('')}</div>
-          <label class="dm-chk"><input type="checkbox" data-direct ${direct ? 'checked' : ''}> ${esc(L('태그 열의 값을 바로 태그로 적용 (끄면 제안으로 들어가 확정해야 적용됨)'))}</label></div>
+          ${SHOW_SUGGEST ? '' : '<!--'}<label class="dm-chk"><input type="checkbox" data-direct ${direct ? 'checked' : ''}> ${esc(L('태그 열의 값을 바로 태그로 적용 (끄면 제안으로 들어가 확정해야 적용됨)'))}</label>${SHOW_SUGGEST ? '' : '-->'}</div>
         <div class="fld"><label>${esc(L('미리보기 (처음 5행)'))}</label><div class="dm-scroll"><table class="dm-table"><thead><tr>${header.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${prev.map((r) => `<tr>${header.map((_, j) => `<td>${esc(str(r[j]).slice(0, 60))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
         <p class="dm-note">${esc(L('표의 행 하나가 노드 하나가 됩니다. 지정하지 않은 열은 요약에 "열 이름: 값"으로 들어갑니다. 한 칸에 태그가 여러 개면 쉼표로 나누고, 앞의 #은 뗍니다.'))}</p>
         ${sheets.length > 1 && headerOn ? (() => { const dh = di >= 0 ? sheets[di].rows[0] || [] : []; const colSel = (k, none) => `<select class="in" data-det="${k}"><option value="-1">${esc(L(none))}</option>${dh.map((h, j) => `<option value="${j}" ${det[k] === j ? 'selected' : ''}>${esc(str(h) || '#' + (j + 1))}</option>`).join('')}</select>`; return `<div class="fld"><label>${esc(L('연결 표 (선택): 다른 시트의 행을 ID로 노드에 붙임'))}</label>
@@ -3462,13 +3467,13 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
           <button class="btn" data-dm="newtag">${esc(L('만들기'))}</button>
         </details>
       </div>
-      <div class="sec"><h4>${esc(L('태그 제안'))} <span class="sub">${pending.length}</span></h4>
+      ${SHOW_SUGGEST ? `<div class="sec"><h4>${esc(L('태그 제안'))} <span class="sub">${pending.length}</span></h4>
         <div class="row wrap"><button class="btn" data-dm="rules" ${doc.nodes.length ? '' : 'disabled'}>${esc(L('규칙으로 제안'))}</button>
         ${inClaude ? `<button class="btn" data-dm="claude" ${capState.sample && doc.nodes.length ? '' : 'disabled'}>${esc(L('Claude 제안'))}</button>` : ''}
         <button class="btn" data-dm="api" ${doc.nodes.length ? '' : 'disabled'}>${esc(L('API 키로 제안'))}</button><button class="btn ghost" data-dm="apiset" title="${esc(L('API 키 설정'))}">⚙</button></div>
         ${pending.length ? `<div class="row"><button class="btn" data-dm="accept-all">${esc(L('모두 확정'))}</button><button class="btn" data-dm="reject-all">${esc(L('모두 거절'))}</button></div>` : ''}
         <div class="dm-sugs">${pend.map((p, i) => { const n = nodeById(p.node); return n ? `<div class="dm-sug"><div><b>${esc(p.tag)}</b> ← ${esc(n.title.slice(0, 40))}<small>${esc(byLabel[p.by] || p.by)}${p.reason ? ' · ' + esc(p.reason) : ''}</small></div><span><button class="btn" data-acc="${i}" title="${esc(L('확정'))}">✓</button><button class="btn" data-rej="${i}" title="${esc(L('거절'))}">✕</button></span></div>` : ''; }).join('')}${pending.length > pend.length ? `<div class="dm-note">… +${pending.length - pend.length}</div>` : ''}</div>
-      </div>`;
+      </div>` : ''}`;
   }
 
   /* 연결 행(records) 보여 주기: 이름 열은 '명'이나 'name'이 든 첫 열 */

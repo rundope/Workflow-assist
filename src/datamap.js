@@ -1640,7 +1640,7 @@
         for (const l of it.ext) {
           yy += l.lh;
           const fill = l.kind === 'h' ? ink3 : l.kind === 'e' ? (dark ? P.accent : '#8A4A0E') : (dark ? P.ink : ink);
-          g.appendChild(svgEl('text', { x: ox, y: yy - l.size * 0.45, 'font-size': l.size, fill, 'font-weight': l.kind === 't' ? '600' : null, 'data-tagedit': l.kind === 'e' ? n.id : null, style: l.kind === 'e' ? 'cursor:pointer' : null }, [l.t]));
+          g.appendChild(svgEl('text', { x: ox, y: yy - l.size * 0.45, 'font-size': l.size, fill, 'font-weight': l.kind === 't' ? '600' : null, 'data-tagedit': l.kind === 'e' ? n.id : null, class: l.kind === 'e' ? null : 'dm-ext', style: l.kind === 'e' ? 'cursor:pointer' : null }, [l.t]));
         }
       }
       g.appendChild(svgEl('title', {}, [n.title]));
@@ -1799,6 +1799,11 @@
     let pan = null;
     svg.addEventListener('pointerdown', (ev) => {
       const nodeEl = ev.target.closest('[data-node]');
+      // 펼친 상세의 글자는 복사할 수 있게 둔다 (접기·이동 없이 브라우저 기본 선택)
+      if (ev.target.closest('.dm-ext')) return;
+      // 그 밖에서는 끌 때 글자가 선택되지 않게 한다
+      ev.preventDefault();
+      const sel = window.getSelection && window.getSelection(); if (sel && sel.rangeCount) sel.removeAllRanges();
       const te = ev.target.closest('[data-tagedit]');
       if (te) { editing = te.dataset.tagedit; ui.sel = editing; renderRight(); renderCanvas(); return; }
       if (nodeEl) {
@@ -1926,7 +1931,7 @@
 #dm-svg .dm-node.sel text{paint-order:normal}
 #dm-svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #dm-svg:active{cursor:grabbing}
-#dm-svg .dm-node{cursor:pointer}#dm-svg .dm-head{cursor:grab}
+#dm-svg{user-select:none;-webkit-user-select:none}#dm-svg .dm-ext{user-select:text;-webkit-user-select:text;cursor:text}#dm-svg .dm-node{cursor:pointer}#dm-svg .dm-head{cursor:grab}
 #dm-left .dm-tgh{font-size:11px;font-weight:bold;color:#5C6672;margin:6px 0 2px}
 #dm-svg .dm-node:hover rect:first-child{filter:drop-shadow(0 2px 4px rgba(0,0,0,.18))}
 #dm-empty[hidden]{display:none}

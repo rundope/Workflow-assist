@@ -801,6 +801,21 @@
   }
   const sheetScore = (sh) => { const m = guessMap(sh.rows[0] || []); return Object.keys(m).length + (m.prev != null ? 1 : 0) + (m.next != null ? 1 : 0); };
 
+  /* 가지로 쓸 태그 열 고르기 (최대 3단계).
+   * 1) 열 이름에 분류·category·level·단계가 든 태그 열이 둘 이상이면 그 열들.
+   * 2) 없으면 첫 태그 열부터 표에서 바로 붙어 있는 태그 열들. 단 시료·측정 같은 세부 정보 열은 가지로 쓰지 않는다.
+   *    (예: 실험 주제 | 실험 방법 | 세부 | 시료 | 측정법 → 실험 주제 → 실험 방법 → 세부) */
+  const DETAIL_COL = /시료|샘플|sample|측정|measure|장비|instrument|시약|reagent|담당|owner/i;
+  function branchCols(cols, header) {
+    const name = (j) => str(header[j]) || '#' + (j + 1);
+    const byName = cols.filter((j) => /분류|category|level|단계/i.test(name(j)));
+    if (byName.length >= 2) return byName.slice(0, 3).map(name);
+    const cand = [...cols].sort((a, b) => a - b).filter((j) => !DETAIL_COL.test(name(j)));
+    if (!cand.length) return cols.slice(0, 2).map(name);
+    const out = [cand[0]];
+    for (let k = 1; k < cand.length && out.length < 3; k++) { if (cand[k] === out[out.length - 1] + 1) out.push(cand[k]); else break; }
+    return out.map(name);
+  }
   /* 캔버스 위 한 줄 안내: 무엇을 불러왔는지 + "열 직접 지정" */
   let banner = null;
   function showBanner(text, onRemap) { banner = { text, onRemap }; renderBanner(); }
@@ -851,8 +866,7 @@
       // 태그 열이 둘 이상이면 앞의 두 열을 가지 1·2단계로 (예: 대분류 → 중분류)
       const tg = (map.tagCols || []).map((j) => str(header[j]) || '#' + (j + 1));
       // 열 이름에 '분류'가 든 태그 열(대분류·중분류·소분류)이 있으면 그 열들을 가지로 (최대 3단계)
-      const lv = tg.filter((t) => /분류|category|level|단계/i.test(t)).slice(0, 3);
-      const bs = lv.length ? lv : tg.slice(0, 2);
+      const bs = branchCols(map.tagCols || [], header);
       if (bs.length && (mode === 'replace' || !ui.br1 || auto)) { ui.br1 = bs[0]; ui.br2 = bs[1] || ''; ui.br3 = bs[2] || ''; persistUI(); }
       const rep = applyImport(r.doc, r.sugg, mode);
       const line = L('{s} {n}건', { s: sheets[si].name || name, n: r.doc.nodes.length }) + (r.doc.records ? ' · ' + L('{s} {n}행', { s: r.doc.recordsLabel, n: r.doc.records.length }) : '') + ' ' + L('불러옴') + (rep ? ` (${rep})` : '');
@@ -1230,7 +1244,9 @@
   }
 
   /* ---------- layout ---------- */
-  const NODE_W = 196, MAX_PER_COL = 10;
+  const NODE_W = 264, MAX_PER_COL = 10;
+  // 글자 크기: 그림 규격보다 한두 단계 크게 (2026-12-21 DH 피드백: 읽기 편하게)
+  const HF = [0, 16, 15, 14.5], ROOT_FS = 18;
   let measureCtx = null;
   function textW(s, size, bold) {
     measureCtx = measureCtx || document.createElement('canvas').getContext('2d');
@@ -1307,7 +1323,7 @@
     return out;
   }
   function boxSize(n) {
-    const s = C.style(), fs = s.fontSize || 12;
+    const s = C.style(), fs = (s.fontSize || 12) + 3;
     // 가지로 쓰지 않은 종류의 태그(예: 시료 · 측정법)는 자르지 않고 줄을 바꿔 모두 보여 준다
     // 날짜 축은 1단계만 줄로 쓰므로 2·3단계(중분류·소분류) 태그도 카드에 보여 준다
     const used = new Set((ui.layout === 'timeline' ? [1] : [1, 2, 3]).map(br).filter(Boolean));
@@ -1330,8 +1346,8 @@
   }
 
   function layoutTree(nodes) {
-    const G = groups(nodes), items = [], heads = [], gapX = 36, gapY = 12, top = 96, D = depth();
-    const HHs = [0, 34, 30, 28];
+    const G = groups(nodes), items = [], heads = [], gapX = 40, gapY = 14, top = 104, D = depth();
+    const HHs = [0, 40, 36, 34];
     const colW = 24 + NODE_W;
     // 노드 기둥: 위에서 아래로 쌓고, MAX_PER_COL개가 넘으면 옆 열로
     function column(g, x0, y0) {
@@ -1354,9 +1370,9 @@
     }
     // 가지 머리: 마지막 단계면 아래에 노드 기둥, 아니면 다음 단계 머리들. 머리는 글자 폭만큼, 아래 묶음의 가운데에 둔다.
     function place(g, level, x, y) {
-      const hh = HHs[level] || 28, fsz = level === 1 ? 13 : 12;
+      const hh = HHs[level] || 34, fsz = HF[level] || 14.5;
       const head = { g, y, h: hh, level };
-      const labW = textW(`${g.label}  ${g.nodes.length}`, fsz, true) + (level === 1 ? 40 : 36);
+      const labW = textW(`${g.label}  ${g.nodes.length}`, fsz, true) + 44;
       if (level < D) {
         head.kids = [];
         let sx = x;
@@ -1374,8 +1390,8 @@
     for (const g of G) { const h = place(g, 1, x, top); heads.push(h); x += h.span + gapX; }
     const totalW = Math.max(0, x - gapX);
     const rootLabel = ui.scope === 'tag' && ui.tag ? ui.tag : (doc.title || L('전체'));
-    const rw = Math.max(160, textW(rootLabel, 15, true) + 48);
-    const root = { label: rootLabel, x: totalW / 2 - rw / 2, y: 0, w: rw, h: 44 };
+    const rw = Math.max(180, textW(rootLabel, ROOT_FS, true) + 56);
+    const root = { label: rootLabel, x: totalW / 2 - rw / 2, y: 0, w: rw, h: 50 };
     return { items, heads, root, axis: null, lanes: null };
   }
 
@@ -1384,7 +1400,7 @@
     const dates = [...new Set(nodes.map((n) => n.date).filter(Boolean))].sort();
     const hasUndated = nodes.some((n) => !n.date);
     const colKeys = hasUndated ? [...dates, '\u0000nodate'] : dates;
-    const LABEL_W = 150, COL_W = NODE_W + 28, top = 70;
+    const LABEL_W = 190, COL_W = NODE_W + 28, top = 76;
     const colX = (k) => LABEL_W + colKeys.indexOf(k) * COL_W;
     let y = top;
     for (const g of G) {
@@ -1410,13 +1426,13 @@
   /* 좌우 배치: 중심(왼쪽) → 1~3단계 → 노드(오른쪽에 세로로). 부모는 자식들의 가운데에 둔다. */
   function layoutTreeRight(nodes) {
     const G = groups(nodes), items = [], heads = [], D = depth();
-    const gapX = 64, HHs = [0, 34, 30, 28];
+    const gapX = 64, HHs = [0, 40, 36, 34];
     const rootLabel = ui.scope === 'tag' && ui.tag ? ui.tag : (doc.title || L('전체'));
-    const rw = Math.max(160, textW(rootLabel, 15, true) + 48);
+    const rw = Math.max(180, textW(rootLabel, ROOT_FS, true) + 56);
     const build = (g, level) => ({ g, level, kids: level < D ? subGroups(g, level + 1).map((sg) => build(sg, level + 1)) : null });
     const T = G.map((g) => build(g, 1));
-    const wl = [0, 140, 120, 120];
-    const walk = (t) => { wl[t.level] = Math.max(wl[t.level], textW(`${t.g.label}  ${t.g.nodes.length}`, t.level === 1 ? 13 : 12, true) + (t.level === 1 ? 40 : 36)); (t.kids || []).forEach(walk); };
+    const wl = [0, 160, 140, 140];
+    const walk = (t) => { wl[t.level] = Math.max(wl[t.level], textW(`${t.g.label}  ${t.g.nodes.length}`, HF[t.level] || 14.5, true) + 44); (t.kids || []).forEach(walk); };
     T.forEach(walk);
     const xs = [0, rw + gapX];
     for (let l = 2; l <= D; l++) xs[l] = xs[l - 1] + wl[l - 1] + gapX;
@@ -1429,7 +1445,7 @@
       return [y0, y1];
     };
     function place(t) {
-      const hh = HHs[t.level] || 28;
+      const hh = HHs[t.level] || 34;
       const head = { g: t.g, x: xs[t.level], w: wl[t.level], h: hh, level: t.level };
       let a, b;
       if (t.kids && t.kids.length) {
@@ -1441,13 +1457,14 @@
     }
     for (const t of T) { heads.push(place(t)); y += 18; }
     const total = Math.max(0, y - 18);
-    const root = { label: rootLabel, x: 0, y: total / 2 - 22, w: rw, h: 44 };
+    const root = { label: rootLabel, x: 0, y: total / 2 - 25, w: rw, h: 50 };
     return { items, heads, root, axis: null, lanes: null, dir: 'right' };
   }
 
   /* 화면 색. 어두운 화면은 레퍼런스(짙은 남색 배경, 주황 중심·연결선, 잎은 글자만)를 따른다. */
   const DARK = { bg: '#161A21', accent: '#F28C28', head: '#262B35', head2: '#1E232B', ink: '#F2F4F7', ink2: '#A3ACBA', ink3: '#6B7483', edge: '#8C95A3', idea: '#B79CF0', lane: '#1C212A', line: '#2C323D', sel: '#3A2A1A' };
-  const isDark = () => ui.theme !== 'light';
+  // 밝은 화면은 없앴다 (2026-12-21 DH 피드백). 밝은 화면 코드는 남아 있지만 쓰이지 않는다.
+  const isDark = () => true;
 
   /* ---------- rendering ---------- */
   let svg, fig, lay = null;
@@ -1507,7 +1524,7 @@
       const st = dark ? P.accent : col;
       front.appendChild(svgEl('g', { 'data-tag': h.g.tag || '', class: 'dm-head' }, [
         svgEl('rect', { x: h.x, y: h.y, width: h.w, height: h.h, rx: dark ? 8 : h.h / 2, fill, stroke: st, 'stroke-opacity': dark && level === 2 ? 0.6 : 1, 'stroke-width': dark ? 1.2 : sw, 'stroke-dasharray': tagged ? null : '4 3' }),
-        svgEl('text', { x: h.x + h.w / 2, y: h.y + h.h / 2 + 4.5, 'text-anchor': 'middle', 'font-size': level === 1 ? 13 : 12, 'font-weight': 'bold', fill: dark ? P.ink : '#1A1A1A' }, [h.g.label, svgEl('tspan', { fill: dark ? P.ink3 : '#5C6672', 'font-weight': 'normal' }, [`  ${h.g.nodes.length}`])]),
+        svgEl('text', { x: h.x + h.w / 2, y: h.y + h.h / 2 + (HF[level] || 14.5) * 0.36, 'text-anchor': 'middle', 'font-size': HF[level] || 14.5, 'font-weight': 'bold', fill: dark ? P.ink : '#1A1A1A' }, [h.g.label, svgEl('tspan', { fill: dark ? P.ink3 : '#5C6672', 'font-weight': 'normal' }, [`  ${h.g.nodes.length}`])]),
       ]));
     }
 
@@ -1527,10 +1544,10 @@
         svgEl('rect', { x: r.x, y: r.y, width: r.w, height: r.h, rx: 10, fill: P.accent }),
         svgEl('circle', { cx: iconX, cy, r: 5.5, fill: 'none', stroke: '#FFFFFF', 'stroke-width': 1.6 }),
         svgEl('circle', { cx: iconX, cy, r: 1.8, fill: '#FFFFFF' }),
-        svgEl('text', { x: r.x + r.w / 2 + 8, y: cy + 5, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 'bold', fill: '#FFFFFF' }, [r.label]),
+        svgEl('text', { x: r.x + r.w / 2 + 8, y: cy + 6, 'text-anchor': 'middle', 'font-size': ROOT_FS, 'font-weight': 'bold', fill: '#FFFFFF' }, [r.label]),
       ] : [
         svgEl('rect', { x: r.x, y: r.y, width: r.w, height: r.h, rx: rad + 4, fill: '#FFFFFF', stroke, 'stroke-width': sw * 1.4 }),
-        svgEl('text', { x: r.x + r.w / 2, y: cy + 5, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 'bold', fill: s.textColor || '#1A1A1A' }, [r.label]),
+        svgEl('text', { x: r.x + r.w / 2, y: cy + 6, 'text-anchor': 'middle', 'font-size': ROOT_FS, 'font-weight': 'bold', fill: s.textColor || '#1A1A1A' }, [r.label]),
       ]));
       const drawHeads = (h) => { drawHead(h, h.level || 1); (h.kids || []).forEach(drawHeads); };
       lay.heads.forEach(drawHeads);
@@ -1546,9 +1563,9 @@
         const month = k === '\u0000nodate' ? null : k.slice(0, 7);
         if (month && month !== prevMonth) {
           back.appendChild(svgEl('line', { x1: x - 14, y1: 18, x2: x - 14, y2: a.bottom, stroke: gridCol, 'stroke-width': 1 }));
-          back.appendChild(svgEl('text', { x: x - 8, y: 30, 'font-size': 12, 'font-weight': 'bold', fill: axisInk }, [month]));
+          back.appendChild(svgEl('text', { x: x - 8, y: 30, 'font-size': 15, 'font-weight': 'bold', fill: axisInk }, [month]));
         }
-        back.appendChild(svgEl('text', { x, y: 52, 'font-size': 11, fill: axisInk }, [month ? label.slice(5) : label]));
+        back.appendChild(svgEl('text', { x, y: 56, 'font-size': 14, fill: axisInk }, [month ? label.slice(5) : label]));
         if (prevDate && month) { const gap = daysBetween(prevDate, k); if (gap > 31) back.appendChild(svgEl('text', { x: x - 14, y: 64, 'text-anchor': 'middle', 'font-size': 10, fill: faint }, [L('+{n}일', { n: gap })])); }
         if (month) { prevMonth = month; prevDate = k; }
       });
@@ -1556,8 +1573,8 @@
         back.appendChild(svgEl('rect', { x: 0, y: ln.y, width: a.width, height: ln.h, fill: dark ? (i % 2 ? P.bg : P.lane) : tint(ln.g.color), 'fill-opacity': dark ? 1 : 0.35 }));
         back.appendChild(svgEl('line', { x1: 0, y1: ln.y + ln.h, x2: a.width, y2: ln.y + ln.h, stroke: dark ? P.line : '#D8DCE4', 'stroke-width': 1 }));
         back.appendChild(svgEl('g', { 'data-tag': ln.g.tag || '', class: 'dm-head' }, [
-          svgEl('rect', { x: 8, y: ln.y + 12, width: a.labelW - 28, height: 30, rx: dark ? 8 : 15, fill: dark ? P.head : tint(ln.g.color), stroke: dark ? P.accent : ln.g.color, 'stroke-width': dark ? 1.2 : sw, 'stroke-dasharray': ln.g.tag ? null : '4 3' }),
-          svgEl('text', { x: 8 + (a.labelW - 28) / 2, y: ln.y + 31, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 'bold', fill: dark ? P.ink : '#1A1A1A' }, [wrap(`${ln.g.label}  ${ln.g.nodes.length}`, 12.5, a.labelW - 40, 1)[0]]),
+          svgEl('rect', { x: 8, y: ln.y + 12, width: a.labelW - 28, height: 36, rx: dark ? 8 : 15, fill: dark ? P.head : tint(ln.g.color), stroke: dark ? P.accent : ln.g.color, 'stroke-width': dark ? 1.2 : sw, 'stroke-dasharray': ln.g.tag ? null : '4 3' }),
+          svgEl('text', { x: 8 + (a.labelW - 28) / 2, y: ln.y + 35.5, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 'bold', fill: dark ? P.ink : '#1A1A1A' }, [wrap(`${ln.g.label}  ${ln.g.nodes.length}`, 15, a.labelW - 44, 1)[0]]),
         ]));
         if (ui.dateLinks) {
           const firsts = [];
@@ -1709,7 +1726,6 @@
       <div class="sec"><h4>${esc(L('배치'))}</h4>${seg('layout', [['tree', '주제별 트리'], ['timeline', '날짜 축']])}
         ${ui.layout === 'tree' ? seg('dir', [['down', '세로 배열'], ['right', '가로 배열']]) : ''}
         ${ui.layout === 'tree' && doc.nodes.some((n) => n.date) ? `<div class="fld"><label>${esc(L('노드 글자'))}</label>${seg('leaf', [['date', '날짜'], ['title', '제목']])}</div>` : ''}
-        ${seg('theme', [['dark', '어두운 화면'], ['light', '밝은 화면']])}
         ${tagGroups().length ? `<div class="fld"><label>${esc(L('가지 1단계 (태그 종류)'))}</label><select class="in text" data-br="br1"><option value="">${esc(L('(모든 태그)'))}</option>${tagGroups().map((g) => `<option ${g === br(1) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>
           ${br(1) && ui.layout === 'tree' ? `<div class="fld"><label>${esc(L('가지 2단계'))}</label><select class="in text" data-br="br2"><option value="">${esc(L('(없음)'))}</option>${tagGroups().filter((g) => g !== br(1)).map((g) => `<option ${g === br(2) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>` : ''}
           ${br(2) && ui.layout === 'tree' ? `<div class="fld"><label>${esc(L('가지 3단계'))}</label><select class="in text" data-br="br3"><option value="">${esc(L('(없음)'))}</option>${tagGroups().filter((g) => g !== br(1) && g !== br(2)).map((g) => `<option ${g === br(3) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>` : ''}` : ''}
@@ -1904,9 +1920,13 @@
   /* ---------- styles (이 파일 안에 둔다: 분리된 마인드맵 코드가 한 파일로 끝나게) ---------- */
   const CSS = `
 .app:not(.dm-on) .dm-only,.app.dm-on .wf-only,.app.dm-on .mm-only,.app.dm-on #rail,.app.dm-on #stage,.app.dm-on #inspector{display:none!important}
-#dm-wrap{grid-column:1/-1;display:grid;grid-template-columns:248px 1fr;min-height:0}
+#dm-wrap{grid-column:1/-1;display:grid;grid-template-columns:284px 1fr;min-height:0}
 #dm-left,#dm-right{background:var(--chrome);overflow-y:auto;padding:12px 14px 40px;display:flex;flex-direction:column;gap:16px}
-#dm-left{border-right:1px solid var(--line)}
+#dm-left{border-right:1px solid var(--line);font-size:14px}
+#dm-left h4{font-size:12.5px}#dm-left .btn{font-size:13.5px;min-height:32px}#dm-left select.in,#dm-left input.in{font-size:13.5px}#dm-left .fld label{font-size:12.5px}
+#dm-left .dm-seg button{height:34px;font-size:13.5px}#dm-left .dm-chk{font-size:13.5px}#dm-left .dm-note{font-size:12.5px}
+#dm-left .dm-tag{font-size:13.5px;height:28px;padding:2px 10px}#dm-left .dm-tag small{font-size:11.5px}#dm-left .dm-tgh{font-size:12.5px}
+#dm-banner{font-size:14px}
 #dm-right{position:fixed;right:20px;top:110px;width:320px;max-height:calc(100vh - 160px);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:20;padding:14px 16px 16px;gap:10px}
 #dm-right[hidden]{display:none!important}
 .dm-edhead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}

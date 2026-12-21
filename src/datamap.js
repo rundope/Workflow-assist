@@ -56,7 +56,12 @@
     '이 Claude Doc을 읽지 못했습니다(오류 코드: {c}). 허용 창에서 거절했거나 이 Doc을 볼 권한이 없을 수 있습니다. 대신 Doc의 표를 CSV로 내려받아 "파일 불러오기…"를 쓸 수 있습니다.': 'Could not read this Claude Doc (error code: {c}). Permission may have been declined, or you may not have access. You can download the table as CSV and use "Open file…" instead.',
     'Claude Doc, 탭 {n}개': 'Claude Doc, {n} tab(s)', '"{t}" 탭에서 표 {n}개를 찾았습니다.': 'Found {n} table(s) in the "{t}" tab.', '표 {n}': 'Table {n}', '이어 읽기': 'continuing',
     '표의 행 하나가 노드 하나가 됩니다. 지정하지 않은 열은 요약에 "열 이름: 값"으로 들어갑니다. 한 칸에 태그가 여러 개면 쉼표로 나누고, 앞의 #은 뗍니다.': 'Each table row becomes one node. Columns you do not assign go into the summary as "column: value". Several tags in one cell are split at commas, and a leading # is removed.',
-    '가지 1단계 (태그 종류)': 'Branch level 1 (tag kind)', '가지 2단계': 'Branch level 2', '방법 1. 링크로 읽기': 'Option 1. Read from the link', 'Doc 링크 얻는 법': 'How to get the Doc link',
+    '가지 1단계 (태그 종류)': 'Branch level 1 (tag kind)', '가지 2단계': 'Branch level 2', 'ID 기준으로 갱신 (같은 ID는 고치고, 새 ID는 추가)': 'Update by ID (same ID is updated, new IDs are added)',
+    '갱신 {u}개 · 새로 추가 {a}개 · 이번 원본에 없어 그대로 둔 노드 {k}개': '{u} updated · {a} added · {k} kept (not in this source)',
+    '연결 표 (선택): 다른 시트의 행을 ID로 노드에 붙임': 'Linked table (optional): attach rows of another sheet to nodes by ID', '노드 ID가 든 열': 'Column with node IDs',
+    '이 시트의 각 행이 같은 ID의 노드에 붙습니다. 태그를 누르면 그 태그가 붙은 행을 노드별로 묶어 오른쪽 패널에 보여 줍니다.': 'Each row of this sheet is attached to the node with the same ID. Clicking a tag lists its rows by node in the right panel.',
+    '연결 행 {n}개': '{n} linked rows', '연결 행': 'Linked rows', '같은 이름이 쓰인 다른 노드': 'Also used in', '이 태그가 붙은 노드 {n}개': '{n} node(s) with this tag', '{label} {n}행': '{label}: {n} row(s)',
+    '이 태그가 붙은 연결 행이 없습니다.': 'No linked rows have this tag.', '이 태그의 노드와 연결 행 보기': 'Show nodes and linked rows with this tag', '방법 1. 링크로 읽기': 'Option 1. Read from the link', 'Doc 링크 얻는 법': 'How to get the Doc link',
     'Claude 앱이나 claude.ai에서 불러올 Doc을 엽니다.': 'Open the Doc in the Claude app or on claude.ai.',
     '오른쪽 위 공유 버튼을 누르고 "비공개 링크 복사"를 누릅니다.': 'Press the Share button at the top right, then "Copy private link".',
     '아래 칸에 붙여 넣고(Ctrl+V, Mac은 ⌘+V) "읽기"를 누릅니다.': 'Paste it below (Ctrl+V, ⌘+V on Mac) and press "Read".',
@@ -123,6 +128,7 @@
 
   /* ---------- document model ---------- */
   const emptyDoc = () => ({ format: FORMAT, version: 1, title: '', nodes: [], edges: [], tags: [] });
+  /* records: 노드에 딸린 상세 행(예: 실험마다 쓴 시료). {nodes:[id], tags:[태그], fields:{열 이름: 값}, sheet} */
   let doc = emptyDoc();
   let pending = []; // 태그 제안: {node, tag, by:'rule'|'source'|'claude'|'api', reason}
   let rejected = new Set(); // 'nodeId\u0000tag'
@@ -183,6 +189,18 @@
       out.tags.push(o);
     }
     for (const n of out.nodes) for (const tg of n.tags) if (!seenTag.has(tg)) { seenTag.add(tg); out.tags.push({ name: tg }); }
+    if (d && Array.isArray(d.records)) {
+      out.records = [];
+      for (const r of d.records) {
+        if (!r || typeof r !== 'object' || !Array.isArray(r.nodes)) continue;
+        const nodesR = r.nodes.map(str).filter((x) => ids.has(x));
+        if (!nodesR.length) continue;
+        const fields = {};
+        if (r.fields && typeof r.fields === 'object') for (const [k, v] of Object.entries(r.fields)) if (str(k) && str(v)) fields[str(k)] = String(v);
+        out.records.push({ nodes: nodesR, tags: (Array.isArray(r.tags) ? r.tags : []).map(str).filter(Boolean), fields, ...(str(r.sheet) ? { sheet: str(r.sheet) } : {}) });
+      }
+      if (str(d.recordsLabel)) out.recordsLabel = str(d.recordsLabel);
+    }
     const eKey = new Set();
     for (const e of (d && Array.isArray(d.edges) ? d.edges : [])) {
       const from = str(e && e.from), to = str(e && e.to);
@@ -222,7 +240,32 @@
   /* 새 데이터 넣기: mode 'replace' | 'append' */
   function applyImport(newDoc, sugg, mode) {
     snap();
+    let report = '';
     if (mode === 'replace') { doc = newDoc; pending = []; rejected = new Set(); }
+    else if (mode === 'merge') {
+      // ID 기준 갱신: 같은 ID는 새 값으로 고치고, 새 ID는 더하고, 이번 원본에 없는 노드는 그대로 둔다.
+      const newIds = new Set(newDoc.nodes.map((n) => n.id));
+      const newGroups = new Set(newDoc.tags.map((t) => t.group).filter(Boolean));
+      let upd = 0, add = 0;
+      for (const n of newDoc.nodes) {
+        const old = nodeById(n.id);
+        if (!old) { doc.nodes.push(n); add++; continue; }
+        // 사용자가 직접 붙인 태그(종류 없음, 또는 이번 원본에 없는 종류)는 남긴다
+        const keep = old.tags.filter((t) => { const tg = doc.tags.find((x) => x.name === t); return !tg || !tg.group || !newGroups.has(tg.group); });
+        for (const k of Object.keys(old)) delete old[k];
+        Object.assign(old, n, { tags: [...new Set([...n.tags, ...keep])] });
+        upd++;
+      }
+      const eKey = new Set();
+      doc.edges = doc.edges.filter((e) => !(newIds.has(e.from) && newIds.has(e.to))).concat(newDoc.edges).filter((e) => { const k = e.from + '>' + e.to; if (eKey.has(k)) return false; eKey.add(k); return true; });
+      for (const t of newDoc.tags) { const old = doc.tags.find((x) => x.name === t.name); if (!old) doc.tags.push(t); else if (t.group && !old.group) old.group = t.group; }
+      if (newDoc.records) {
+        doc.records = (doc.records || []).filter((r) => !r.nodes.some((id) => newIds.has(id))).concat(newDoc.records);
+        if (newDoc.recordsLabel) doc.recordsLabel = newDoc.recordsLabel;
+      }
+      if (!doc.title) doc.title = newDoc.title;
+      report = L('갱신 {u}개 · 새로 추가 {a}개 · 이번 원본에 없어 그대로 둔 노드 {k}개', { u: upd, a: add, k: doc.nodes.filter((n) => !newIds.has(n.id)).length });
+    }
     else {
       const ids = new Set(doc.nodes.map((n) => n.id));
       const ren = {};
@@ -234,12 +277,14 @@
       for (const e of newDoc.edges) doc.edges.push({ from: ren[e.from] || e.from, to: ren[e.to] || e.to, kind: e.kind });
       for (const t of newDoc.tags) { const old = doc.tags.find((x) => x.name === t.name); if (!old) doc.tags.push(t); else if (t.group && !old.group) old.group = t.group; }
       for (const s of sugg) s.node = ren[s.node] || s.node;
+      if (newDoc.records) { doc.records = (doc.records || []).concat(newDoc.records.map((r) => ({ ...r, nodes: r.nodes.map((id) => ren[id] || id) }))); if (!doc.recordsLabel) doc.recordsLabel = newDoc.recordsLabel; }
       if (!doc.title) doc.title = newDoc.title;
     }
     addSuggestions(sugg);
     ui.sel = null; fitted = false;
     afterChange();
     requestAnimationFrame(fit);
+    return report;
   }
 
   /* ---------- suggestions ---------- */
@@ -560,7 +605,7 @@
   }
   function resolveRefs(d, refs) {
     const byId = new Map(d.nodes.map((n) => [n.id, n])), byTitle = new Map(d.nodes.map((n) => [n.title, n]));
-    const find = (s) => byId.get(s) || byTitle.get(s);
+    const find = (s) => { const t = str(String(s).replace(/[(（][^)）]*[)）]/g, '')); return byId.get(s) || byId.get(t) || byTitle.get(s) || byTitle.get(t); };
     for (const { n, prev, next } of refs) {
       for (const p of String(prev || '').split(/[,;|]+/).map(str).filter(Boolean)) { const m = find(p); if (m && m !== n) d.edges.push({ from: m.id, to: n.id, kind: m.type === 'idea' ? 'idea' : 'sequence' }); }
       for (const p of String(next || '').split(/[,;|]+/).map(str).filter(Boolean)) { const m = find(p); if (m && m !== n) d.edges.push({ from: n.id, to: m.id, kind: n.type === 'idea' ? 'idea' : 'sequence' }); }
@@ -702,9 +747,10 @@
       obs.observe(document.body, { childList: true });
     });
   }
-  const modeRadios = () => `<div class="fld"><label>${esc(L('불러오기 방식'))}</label>
-      <label class="dm-chk"><input type="radio" name="dm-mode" value="replace" checked> ${esc(L('지금 데이터를 바꾸기'))}</label>
-      <label class="dm-chk"><input type="radio" name="dm-mode" value="append" ${doc.nodes.length ? '' : 'disabled'}> ${esc(L('지금 데이터에 추가'))}</label></div>`;
+  const modeRadios = (withMerge) => { const def = withMerge && doc.nodes.length ? 'merge' : 'replace'; return `<div class="fld"><label>${esc(L('불러오기 방식'))}</label>
+      ${withMerge ? `<label class="dm-chk"><input type="radio" name="dm-mode" value="merge" ${def === 'merge' ? 'checked' : ''} ${doc.nodes.length ? '' : 'disabled'}> ${esc(L('ID 기준으로 갱신 (같은 ID는 고치고, 새 ID는 추가)'))}</label>` : ''}
+      <label class="dm-chk"><input type="radio" name="dm-mode" value="replace" ${def === 'replace' ? 'checked' : ''}> ${esc(L('지금 데이터를 바꾸기'))}</label>
+      <label class="dm-chk"><input type="radio" name="dm-mode" value="append" ${doc.nodes.length ? '' : 'disabled'}> ${esc(L('지금 데이터에 추가'))}</label></div>`; };
 
   function textDialog(newDoc, sugg, name, internal) {
     if (!newDoc.nodes.length) { toast(L('읽을 수 있는 항목이 없습니다.')); return; }
@@ -721,6 +767,35 @@
     void internal; void m;
   }
 
+  /* 연결 표: 다른 시트의 행을 노드 ID로 노드에 붙인다 (예: 실험마다 쓴 시료 목록) */
+  const idTokens = (v) => str(v).split(/[,;|\n]+/).map((x) => str(x.replace(/[(（][^)）]*[)）]/g, ''))).filter(Boolean);
+  function guessDetail(sheet, idSet) {
+    const rows = sheet.rows, head = rows[0] || [], body = rows.slice(1);
+    let link = -1, best = 0;
+    head.forEach((h, j) => {
+      const vals = body.map((r) => str(r[j])).filter(Boolean);
+      if (!vals.length) return;
+      const hit = vals.filter((v) => idTokens(v).some((t) => idSet.has(t))).length / vals.length;
+      if (hit > best) { best = hit; link = j; }
+    });
+    if (best < 0.5) link = -1;
+    let tag = head.findIndex((h, j) => j !== link && /태그|tag/i.test(str(h)));
+    if (tag < 0) tag = head.findIndex((h, j) => j !== link && body.some((r) => str(r[j]).startsWith('#')));
+    return { link, tag };
+  }
+  function detailRecords(sheet, det, idSet) {
+    const head = sheet.rows[0] || [], out = [];
+    for (const r of sheet.rows.slice(1)) {
+      const nodes = idTokens(r[det.link]).filter((t) => idSet.has(t));
+      if (!nodes.length) continue;
+      const fields = {};
+      head.forEach((h, j) => { if (j !== det.link && j !== det.tag && str(r[j])) fields[str(h) || '#' + (j + 1)] = str(r[j]); });
+      out.push({ nodes, tags: det.tag >= 0 ? splitTags(r[det.tag]) : [], fields, sheet: sheet.name });
+    }
+    return out;
+  }
+  const sheetScore = (sh) => { const m = guessMap(sh.rows[0] || []); return Object.keys(m).length + (m.prev != null ? 1 : 0) + (m.next != null ? 1 : 0); };
+
   function tableDialog(name, sheets, opts) {
     opts = opts || {};
     sheets = sheets.filter((s) => s.rows.length);
@@ -734,7 +809,18 @@
     };
     const pickSheet = sheets.findIndex((s) => opts.prefer && opts.prefer.test(s.name));
     if (pickSheet > 0) si = pickSheet;
-    guess();
+    else if (sheets.length > 1) { let b = -1; sheets.forEach((sh, i) => { const sc = sheetScore(sh); if (sc > b) { b = sc; si = i; } }); }
+    // 연결 표: 나머지 시트 가운데 ID 열이 맞는 것을 고른다
+    let di = -1, det = { link: -1, tag: -1 };
+    const mainIds = () => { const rows = sheets[si].rows; return new Set(map.id == null ? [] : rows.slice(headerOn ? 1 : 0).map((r) => str(r[map.id])).filter(Boolean)); };
+    const guessDet = () => {
+      di = -1; det = { link: -1, tag: -1 };
+      if (!headerOn) return;
+      const ids = mainIds();
+      if (!ids.size) return;
+      sheets.forEach((sh, i) => { if (i === si || di >= 0) return; const g = guessDetail(sh, ids); if (g.link >= 0) { di = i; det = g; } });
+    };
+    guess(); guessDet();
     const body = () => {
       const rows = sheets[si].rows;
       const width = Math.max(...rows.slice(0, 50).map((r) => r.length));
@@ -749,7 +835,11 @@
           <label class="dm-chk"><input type="checkbox" data-direct ${direct ? 'checked' : ''}> ${esc(L('태그 열의 값을 바로 태그로 적용 (끄면 제안으로 들어가 확정해야 적용됨)'))}</label></div>
         <div class="fld"><label>${esc(L('미리보기 (처음 5행)'))}</label><div class="dm-scroll"><table class="dm-table"><thead><tr>${header.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${prev.map((r) => `<tr>${header.map((_, j) => `<td>${esc(str(r[j]).slice(0, 60))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
         <p class="dm-note">${esc(L('표의 행 하나가 노드 하나가 됩니다. 지정하지 않은 열은 요약에 "열 이름: 값"으로 들어갑니다. 한 칸에 태그가 여러 개면 쉼표로 나누고, 앞의 #은 뗍니다.'))}</p>
-        ${modeRadios()}
+        ${sheets.length > 1 && headerOn ? (() => { const dh = di >= 0 ? sheets[di].rows[0] || [] : []; const colSel = (k, none) => `<select class="in" data-det="${k}"><option value="-1">${esc(L(none))}</option>${dh.map((h, j) => `<option value="${j}" ${det[k] === j ? 'selected' : ''}>${esc(str(h) || '#' + (j + 1))}</option>`).join('')}</select>`; return `<div class="fld"><label>${esc(L('연결 표 (선택): 다른 시트의 행을 ID로 노드에 붙임'))}</label>
+          <div class="dm-grid"><div class="fld"><label>${esc(L('시트'))}</label><select class="in" data-detsheet><option value="-1">${esc(L('(없음)'))}</option>${sheets.map((sh, i) => i === si ? '' : `<option value="${i}" ${i === di ? 'selected' : ''}>${esc(sh.name)}</option>`).join('')}</select></div>
+          ${di >= 0 ? `<div class="fld"><label>${esc(L('노드 ID가 든 열'))}</label>${colSel('link', '(없음)')}</div><div class="fld"><label>${esc(L('태그 열'))}</label>${colSel('tag', '(없음)')}</div>` : ''}</div>
+          ${di >= 0 ? `<p class="dm-note">${esc(L('이 시트의 각 행이 같은 ID의 노드에 붙습니다. 태그를 누르면 그 태그가 붙은 행을 노드별로 묶어 오른쪽 패널에 보여 줍니다.'))}</p>` : ''}</div>`; })() : ''}
+        ${modeRadios(true)}
         <div class="row dm-actions"><button class="btn" data-x="no">${esc(L('취소'))}</button><button class="btn primary" data-x="ok">${esc(L('불러오기'))}</button></div>`;
     };
     const m = modal(body(), (ev, close, bg) => {
@@ -763,19 +853,26 @@
       const r = rowsToDoc(header, data, map, name, sheets[si].name, headerOn ? 1 : 0, { direct, link: opts.link });
       close();
       if (!r.doc.nodes.length) { toast(L('읽을 수 있는 항목이 없습니다.')); return; }
+      if (di >= 0 && det.link >= 0) {
+        const ids = new Set(r.doc.nodes.map((n) => n.id));
+        r.doc.records = detailRecords(sheets[di], det, ids);
+        r.doc.recordsLabel = sheets[di].name;
+      }
       // 태그 열이 둘 이상이면 앞의 두 열을 가지 1·2단계로 (예: 대분류 → 중분류)
       const tg = (map.tagCols || []).map((j) => str(header[j]) || '#' + (j + 1));
       if (tg.length && (mode === 'replace' || !ui.br1)) { ui.br1 = tg[0]; ui.br2 = tg[1] || ''; persistUI(); }
-      applyImport(r.doc, r.sugg, mode);
-      toast(L('노드 {n}개를 찾았습니다.', { n: r.doc.nodes.length }));
+      const rep = applyImport(r.doc, r.sugg, mode);
+      toast(rep || L('노드 {n}개를 찾았습니다.', { n: r.doc.nodes.length }) + (r.doc.records ? ' ' + L('연결 행 {n}개', { n: r.doc.records.length }) : ''));
     });
     const dlg = m.bg.querySelector('.modal');
     dlg.addEventListener('change', (ev) => {
       const t = ev.target;
-      if (t.matches('[data-sheet]')) { si = +t.value; guess(); }
-      else if (t.matches('[data-header]')) { headerOn = t.checked; guess(); }
+      if (t.matches('[data-sheet]')) { si = +t.value; guess(); guessDet(); }
+      else if (t.matches('[data-header]')) { headerOn = t.checked; guess(); guessDet(); }
+      else if (t.matches('[data-detsheet]')) { di = +t.value; det = di >= 0 ? guessDetail(sheets[di], mainIds()) : { link: -1, tag: -1 }; }
+      else if (t.matches('[data-det]')) { det[t.dataset.det] = +t.value; return; }
       else if (t.matches('[data-direct]')) { direct = t.checked; return; }
-      else if (t.matches('[data-f]')) { if (t.value === '') delete map[t.dataset.f]; else map[t.dataset.f] = +t.value; return; }
+      else if (t.matches('[data-f]')) { if (t.value === '') delete map[t.dataset.f]; else map[t.dataset.f] = +t.value; if (t.dataset.f !== 'id') return; guessDet(); }
       else if (t.matches('[data-tagcol]')) { const j = +t.dataset.tagcol; map.tagCols = (map.tagCols || []).filter((x) => x !== j); if (t.checked) map.tagCols.push(j); return; }
       else return;
       dlg.innerHTML = body();
@@ -1163,7 +1260,10 @@
     const s = C.style(), fs = s.fontSize || 12;
     const lines = wrap(n.title, fs, NODE_W - 22, 2);
     const meta = [n.type === 'idea' ? L('아이디어') : '', n.date, n.status].filter(Boolean).join(' · ');
-    return { lines, meta, w: NODE_W, h: 12 + lines.length * fs * 1.3 + (meta ? fs * 1.25 : 0) + 8, fs };
+    // 가지로 쓰지 않은 종류의 태그(예: 시료·측정법)는 노드 안에 한 줄로 보여 준다
+    const used = new Set([br(1), br(2)].filter(Boolean));
+    const tline = tagGroups().length ? n.tags.filter((t) => { const g = (doc.tags.find((x) => x.name === t) || {}).group; return g && !used.has(g); }).map((t) => '#' + t).join(' ') : '';
+    return { lines, meta, tline, w: NODE_W, h: 12 + lines.length * fs * 1.3 + (meta ? fs * 1.25 : 0) + (tline ? fs * 1.2 : 0) + 8, fs };
   }
 
   function layoutTree(nodes) {
@@ -1450,12 +1550,16 @@
         g.appendChild(svgEl('rect', { x: it.x - 4, y: it.y, width: it.w, height: it.h, rx: 6, fill: isSel ? P.sel : P.bg, 'fill-opacity': isSel ? 1 : 0.001, stroke: idea ? P.idea : isSel ? P.accent : 'none', 'stroke-width': 1.1, 'stroke-dasharray': idea ? '5 3' : null }));
         it.lines.forEach((ln, i) => g.appendChild(svgEl('text', { x: it.x + 6, y: it.y + 10 + it.fs * (1 + i * 1.3) - 1, 'font-size': it.fs, fill: P.ink, 'font-weight': idea ? null : '500' }, [ln])));
         const meta = [it.meta, dupLabel].filter(Boolean).join(' · ');
-        if (meta) g.appendChild(svgEl('text', { x: it.x + 6, y: it.y + it.h - 9, 'font-size': it.fs - 1.5, fill: idea ? P.idea : P.ink2 }, [wrap(meta, it.fs - 1.5, it.w - 16, 1)[0]]));
+        const tl = it.tline ? it.fs * 1.2 : 0;
+        if (meta) g.appendChild(svgEl('text', { x: it.x + 6, y: it.y + it.h - 9 - tl, 'font-size': it.fs - 1.5, fill: idea ? P.idea : P.ink2 }, [wrap(meta, it.fs - 1.5, it.w - 16, 1)[0]]));
+        if (it.tline) g.appendChild(svgEl('text', { x: it.x + 6, y: it.y + it.h - 9, 'font-size': it.fs - 2, fill: P.accent, 'fill-opacity': 0.85 }, [wrap(it.tline, it.fs - 2, it.w - 16, 1)[0]]));
       } else {
         g.appendChild(svgEl('rect', { x: it.x, y: it.y, width: it.w, height: it.h, rx: rad, fill: dark ? P.head : '#FFFFFF', stroke: isSel ? (dark ? P.accent : '#2F5FA8') : dark ? P.line : col, 'stroke-width': isSel ? sw * 2 : sw, 'stroke-dasharray': idea ? '5 3' : null }));
         g.appendChild(svgEl('rect', { x: it.x + 1, y: it.y + 1, width: 5, height: it.h - 2, rx: Math.min(rad, 2.5), fill: col, 'fill-opacity': idea ? 0.45 : 0.9 }));
         it.lines.forEach((ln, i) => g.appendChild(svgEl('text', { x: it.x + 14, y: it.y + 10 + it.fs * (1 + i * 1.3) - 1, 'font-size': it.fs, fill: dark ? P.ink : ink, 'font-weight': idea ? null : '500' }, [ln])));
-        if (it.meta) g.appendChild(svgEl('text', { x: it.x + 14, y: it.y + it.h - 9, 'font-size': it.fs - 1.5, fill: idea ? ideaCol : ink2 }, [wrap(it.meta, it.fs - 1.5, it.w - 24, 1)[0]]));
+        const tl = it.tline ? it.fs * 1.2 : 0;
+        if (it.meta) g.appendChild(svgEl('text', { x: it.x + 14, y: it.y + it.h - 9 - tl, 'font-size': it.fs - 1.5, fill: idea ? ideaCol : ink2 }, [wrap(it.meta, it.fs - 1.5, it.w - 24, 1)[0]]));
+        if (it.tline) g.appendChild(svgEl('text', { x: it.x + 14, y: it.y + it.h - 9, 'font-size': it.fs - 2, fill: dark ? P.accent : '#8A4A0E' }, [wrap(it.tline, it.fs - 2, it.w - 24, 1)[0]]));
         if (dup) {
           const bw = textW(dupLabel, 9.5, true) + 10;
           g.appendChild(svgEl('rect', { x: it.x + it.w - bw - 4, y: it.y - 7, width: bw, height: 14, rx: 7, fill: dark ? P.head2 : '#FCE4D0', stroke: dark ? P.accent : '#DE7A1C', 'stroke-width': 0.8 }));
@@ -1549,10 +1653,34 @@
       </div>`;
   }
 
+  /* 연결 행(records) 보여 주기: 이름 열은 '명'이나 'name'이 든 첫 열 */
+  const recs = () => doc.records || [];
+  const recName = (r) => { const k = Object.keys(r.fields).find((x) => /명|name/i.test(x)); return k ? r.fields[k] : ''; };
+  function recHTML(r, here) {
+    const nameKey = Object.keys(r.fields).find((x) => /명|name/i.test(x));
+    const name = nameKey ? r.fields[nameKey] : '';
+    // 같은 이름이 다른 노드에도 쓰였으면 함께 보여 준다
+    const others = name ? [...new Set(recs().filter((x) => x !== r && recName(x) === name).flatMap((x) => x.nodes))].filter((id) => id !== here) : [];
+    const rest = Object.entries(r.fields).filter(([k]) => k !== nameKey);
+    return `<div class="dm-rec">${name ? `<div class="dm-rec-name">${esc(name)}</div>` : ''}<dl class="dm-dl">${rest.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${others.length ? `<div class="dm-note">${esc(L('같은 이름이 쓰인 다른 노드'))}: ${others.map((id) => { const m = nodeById(id); return `<button class="dm-link inline" data-goto="${esc(id)}">${esc(id)}${m ? ' ' + esc(m.title.slice(0, 24)) : ''}</button>`; }).join(' ')}</div>` : ''}</div>`;
+  }
+  function tagPanelHTML(tag) {
+    const list = recs().filter((r) => r.tags.includes(tag));
+    const nodesT = doc.nodes.filter((n) => n.tags.includes(tag));
+    const t = doc.tags.find((x) => x.name === tag) || {};
+    const byNode = new Map();
+    for (const r of list) for (const id of r.nodes) { if (!byNode.has(id)) byNode.set(id, []); byNode.get(id).push(r); }
+    const order = [...byNode.keys()].map(nodeById).filter(Boolean).sort(byDate);
+    return `<div class="sec"><h4>${esc(L('태그'))} <span class="sub">${esc(t.group || '')}</span></h4><div class="dm-title">#${esc(tag)}</div>
+        <div class="dm-note">${esc(L('이 태그가 붙은 노드 {n}개', { n: nodesT.length }))}${list.length ? ' · ' + esc(L('{label} {n}행', { label: doc.recordsLabel || L('연결 행'), n: list.length })) : ''}</div></div>
+      ${order.length ? order.map((n) => `<div class="sec"><button class="dm-link" data-goto="${esc(n.id)}"><b>${esc(n.id)}</b> ${esc(n.title)}${n.date ? ' · ' + esc(n.date) : ''}</button>${byNode.get(n.id).map((r) => recHTML(r, n.id)).join('')}</div>`).join('')
+        : `<div class="sec">${nodesT.map((n) => `<button class="dm-link" data-goto="${esc(n.id)}">${esc(n.id)} ${esc(n.title)}</button>`).join('')}${recs().length ? `<p class="dm-note">${esc(L('이 태그가 붙은 연결 행이 없습니다.'))}</p>` : ''}</div>`}`;
+  }
   function renderRight() {
     const el = $('#dm-right');
     if (!el) return;
     const n = ui.sel && nodeById(ui.sel);
+    if (!n && ui.scope === 'tag' && ui.tag) { el.innerHTML = tagPanelHTML(ui.tag); return; }
     if (!n) { el.innerHTML = `<div class="sec"><p class="dm-note">${esc(L('노드를 누르면 요약과 원본 링크가 여기에 표시됩니다.'))}</p></div>`; return; }
     const prev = doc.edges.filter((e) => e.to === n.id).map((e) => nodeById(e.from)).filter(Boolean);
     const next = doc.edges.filter((e) => e.from === n.id).map((e) => nodeById(e.to)).filter(Boolean);
@@ -1564,11 +1692,12 @@
         <dl class="dm-dl">${n.date ? `<dt>${esc(L('날짜'))}</dt><dd>${esc(n.date)}</dd>` : ''}${n.status ? `<dt>${esc(L('상태'))}</dt><dd>${esc(n.status)}</dd>` : ''}</dl>
       </div>
       <div class="sec"><h4>${esc(L('태그'))}</h4>
-        <div class="dm-tags">${n.tags.map((t) => `<span class="dm-tag on"><i style="background:${tagColor(t)}"></i>${esc(t)}<button class="dm-x" data-untag="${esc(t)}" title="✕">✕</button></span>`).join('') || `<span class="dm-note">${esc(L('태그 없음'))}</span>`}</div>
+        <div class="dm-tags">${n.tags.map((t) => `<span class="dm-tag on"><button class="dm-tagbtn" data-gotag="${esc(t)}" title="${esc(L('이 태그의 노드와 연결 행 보기'))}"><i style="background:${tagColor(t)}"></i>${esc(t)}</button><button class="dm-x" data-untag="${esc(t)}" title="✕">✕</button></span>`).join('') || `<span class="dm-note">${esc(L('태그 없음'))}</span>`}</div>
         <div class="row"><select class="in text" id="dm-addtag"><option value="">${esc(L('태그 추가'))}</option>${doc.tags.filter((t) => !n.tags.includes(t.name)).map((t) => `<option>${esc(t.name)}</option>`).join('')}</select></div>
         <div class="row"><input class="in text" id="dm-newtag" placeholder="${esc(L('새 태그 이름…'))}" maxlength="40"><button class="btn" data-dm="addnewtag">${esc(L('추가'))}</button></div>
         ${sug.map(([p, i]) => `<div class="dm-sug"><div><b>${esc(p.tag)}</b><small>${esc(p.reason || '')}</small></div><span><button class="btn" data-acc="${i}">✓</button><button class="btn" data-rej="${i}">✕</button></span></div>`).join('')}
       </div>
+      ${(() => { const mine = recs().filter((r) => r.nodes.includes(n.id)); if (!mine.length) return ''; const tagsR = [...new Set(mine.flatMap((r) => r.tags.length ? r.tags : ['']))]; return `<div class="sec"><h4>${esc(doc.recordsLabel || L('연결 행'))} <span class="sub">${mine.length}</span></h4>${tagsR.map((tg) => `${tg ? `<button class="dm-link" data-gotag="${esc(tg)}">#${esc(tg)}</button>` : ''}${mine.filter((r) => (tg ? r.tags.includes(tg) : !r.tags.length)).map((r) => recHTML(r, n.id)).join('')}`).join('')}</div>`; })()}
       ${n.summary ? `<div class="sec"><h4>${esc(L('요약'))}</h4><div class="dm-summary">${esc(n.summary)}</div></div>` : ''}
       ${n.source ? `<div class="sec"><h4>${esc(T('원본', 'Source'))}</h4><dl class="dm-dl">${n.source.name ? `<dt>${esc(L('이름'))}</dt><dd>${esc(n.source.name)}</dd>` : ''}${n.source.location ? `<dt>${esc(L('위치'))}</dt><dd>${esc(n.source.location)}</dd>` : ''}${link ? `<dt>${esc(L('링크'))}</dt><dd>${isHttp(link) ? `<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(L('원본 링크 열기'))}</a>` : esc(link)}</dd>` : ''}</dl></div>` : ''}
       ${prev.length || next.length ? `<div class="sec"><h4>${esc(L('연결'))}</h4>${prev.map((m) => `<button class="dm-link" data-goto="${esc(m.id)}">← ${esc(L('선행'))}: ${esc(m.title)}</button>`).join('')}${next.map((m) => `<button class="dm-link" data-goto="${esc(m.id)}">→ ${esc(L('후속'))}: ${esc(m.title)}</button>`).join('')}</div>` : ''}`;
@@ -1591,7 +1720,7 @@
     out.appendChild(g);
     return { svg: '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(out), w, h };
   }
-  const exportJSON = () => JSON.stringify({ format: FORMAT, version: 1, title: doc.title, nodes: doc.nodes, edges: doc.edges, tags: doc.tags }, null, 2);
+  const exportJSON = () => JSON.stringify({ format: FORMAT, version: 1, title: doc.title, nodes: doc.nodes, edges: doc.edges, tags: doc.tags, ...(doc.records && doc.records.length ? { records: doc.records, recordsLabel: doc.recordsLabel || '' } : {}) }, null, 2);
   function exportAction(a) {
     if (!doc.nodes.length && a !== 'export:json') { toast(L('불러온 데이터가 없습니다. 왼쪽의 "파일 불러오기…"로 JSON·CSV·엑셀·Markdown·텍스트 파일을 여세요.')); return; }
     if (a === 'export:json') { download(new Blob([exportJSON()], { type: 'application/json' }), 'datamap.json'); return; }
@@ -1676,6 +1805,7 @@
       if (!b) return;
       const n = ui.sel && nodeById(ui.sel);
       if (b.dataset.goto) { ui.sel = b.dataset.goto; renderRight(); renderCanvas(); return; }
+      if (b.dataset.gotag) { ui.scope = 'tag'; ui.tag = b.dataset.gotag; ui.sel = null; persistUI(); fitted = false; renderAll(); requestAnimationFrame(fit); return; }
       if (b.dataset.acc != null) { acceptSug([pending[+b.dataset.acc]]); return; }
       if (b.dataset.rej != null) { rejectSug([pending[+b.dataset.rej]]); return; }
       if (!n) return;
@@ -1701,6 +1831,10 @@
 #dm-left{border-right:1px solid var(--line)}#dm-right{border-left:1px solid var(--line)}
 #dm-stage{position:relative;background:var(--paper);min-width:0;min-height:0;overflow:hidden}
 #dm-stage.dm-dark{background:#161A21}
+.dm-rec{border-left:3px solid #F28C28;padding:4px 0 4px 8px;margin:6px 0}
+.dm-rec-name{font-weight:600;font-size:13px;margin-bottom:2px}
+.dm-link.inline{display:inline;padding:0 2px}
+.dm-tagbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
 .dm-way{border:1px solid var(--line,#E3E6EB);border-radius:8px;padding:10px 12px;margin:10px 0}
 .dm-way h4{margin:0 0 4px;font-size:13px}
 .dm-steps{margin:4px 0 6px;padding-left:20px}.dm-steps li{margin:2px 0}

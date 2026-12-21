@@ -140,13 +140,16 @@
 
   function safeJSON(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 
+  /* 태그 색: 같은 태그는 어디에 나오든 같은 색(가지 머리 테두리, 카드 태그, 왼쪽 목록).
+   * 이름으로 정해지므로 다시 불러와도 바뀌지 않는다. 어두운 배경에서 읽히는 채도 낮은 10색.
+   * 주황(#F28C28)은 선택·펼침 강조에만 쓰므로 팔레트에 넣지 않는다. */
+  const TAG_PAL = ['#7AA2D6', '#6FBF9F', '#D8C27A', '#C98BB9', '#8FB3C8', '#B7C36B', '#D98C8C', '#9A8FE0', '#5FB7C2', '#C9A27E'];
   function tagColor(name) {
     const t = doc.tags.find((x) => x.name === name);
     if (t && /^#[0-9a-f]{6}$/i.test(t.color || '')) return t.color;
-    // 종류가 있는 태그는 같은 종류 안에서 색이 겹치지 않게 종류 안의 순서로 색을 고른다
-    const pool = t && t.group ? doc.tags.filter((x) => x.group === t.group) : doc.tags;
-    const i = Math.max(0, pool.findIndex((x) => x.name === name));
-    return C.HUES[(i % (C.HUES.length - 1)) + 1].solid; // grey(0)은 '태그 없음'에 씀
+    let h = 2166136261; // FNV-1a
+    for (const ch of String(name)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; }
+    return TAG_PAL[h % TAG_PAL.length];
   }
   const tint = (hex) => C.mixWhite(hex, 0.86);
 
@@ -247,13 +250,13 @@
     else if (mode === 'merge') {
       // ID 기준 갱신: 같은 ID는 새 값으로 고치고, 새 ID는 더하고, 이번 원본에 없는 노드는 그대로 둔다.
       const newIds = new Set(newDoc.nodes.map((n) => n.id));
-      const newGroups = new Set(newDoc.tags.map((t) => t.group).filter(Boolean));
       let upd = 0, add = 0;
       for (const n of newDoc.nodes) {
         const old = nodeById(n.id);
         if (!old) { doc.nodes.push(n); add++; continue; }
         // 사용자가 직접 붙인 태그(종류 없음, 또는 이번 원본에 없는 종류)는 남긴다
-        const keep = old.tags.filter((t) => { const tg = doc.tags.find((x) => x.name === t); return !tg || !tg.group || !newGroups.has(tg.group); });
+        // 종류가 없는 태그(페이지에서 사용자가 만든 태그)만 남긴다. 종류가 있는 태그는 원본에서 온 것이라 원본을 따른다(칸 이름이 바뀐 경우 포함).
+        const keep = old.tags.filter((t) => { const tg = doc.tags.find((x) => x.name === t); return !tg || !tg.group; });
         for (const k of Object.keys(old)) delete old[k];
         Object.assign(old, n, { tags: [...new Set([...n.tags, ...keep])] });
         upd++;
@@ -263,7 +266,7 @@
       // 태그 종류는 이번 원본을 따른다 (예: 전에는 중분류였던 태그가 이번에는 소분류). 이번 원본의 종류인데 이제 아무 노드도 안 쓰는 태그는 지운다.
       for (const t of newDoc.tags) { const old = doc.tags.find((x) => x.name === t.name); if (!old) doc.tags.push(t); else if (t.group) old.group = t.group; }
       const usedTags = new Set(doc.nodes.flatMap((n) => n.tags));
-      doc.tags = doc.tags.filter((t) => usedTags.has(t.name) || !t.group || !newGroups.has(t.group));
+      doc.tags = doc.tags.filter((t) => usedTags.has(t.name) || !t.group);
       if (newDoc.records) {
         doc.records = (doc.records || []).filter((r) => !r.nodes.some((id) => newIds.has(id))).concat(newDoc.records);
         if (newDoc.recordsLabel) doc.recordsLabel = newDoc.recordsLabel;
@@ -802,13 +805,13 @@
   const sheetScore = (sh) => { const m = guessMap(sh.rows[0] || []); return Object.keys(m).length + (m.prev != null ? 1 : 0) + (m.next != null ? 1 : 0); };
 
   /* 가지로 쓸 태그 열 고르기 (최대 3단계).
-   * 1) 열 이름에 분류·category·level·단계가 든 태그 열이 둘 이상이면 그 열들.
+   * 1) 열 이름에 분류·주제·방법·단계(category·level·topic·method·stage)가 든 태그 열이 둘 이상이면 그 열들 (예: 실험 주제 → 실험 방법 → 실험 단계, 대분류 → 중분류 → 소분류).
    * 2) 없으면 첫 태그 열부터 표에서 바로 붙어 있는 태그 열들. 단 시료·측정 같은 세부 정보 열은 가지로 쓰지 않는다.
    *    (예: 실험 주제 | 실험 방법 | 세부 | 시료 | 측정법 → 실험 주제 → 실험 방법 → 세부) */
   const DETAIL_COL = /시료|샘플|sample|측정|measure|장비|instrument|시약|reagent|담당|owner/i;
   function branchCols(cols, header) {
     const name = (j) => str(header[j]) || '#' + (j + 1);
-    const byName = cols.filter((j) => /분류|category|level|단계/i.test(name(j)));
+    const byName = cols.filter((j) => /분류|주제|방법|단계|category|level|topic|method|stage/i.test(name(j)) && !DETAIL_COL.test(name(j)));
     if (byName.length >= 2) return byName.slice(0, 3).map(name);
     const cand = [...cols].sort((a, b) => a - b).filter((j) => !DETAIL_COL.test(name(j)));
     if (!cand.length) return cols.slice(0, 2).map(name);
@@ -863,9 +866,7 @@
       }
       // 자동 불러오기: 지금 데이터와 ID가 겹치면 ID 기준으로 갱신, 아니면 새로 바꿈
       if (auto) mode = doc.nodes.some((n) => r.doc.nodes.some((x) => x.id === n.id)) ? 'merge' : 'replace';
-      // 태그 열이 둘 이상이면 앞의 두 열을 가지 1·2단계로 (예: 대분류 → 중분류)
-      const tg = (map.tagCols || []).map((j) => str(header[j]) || '#' + (j + 1));
-      // 열 이름에 '분류'가 든 태그 열(대분류·중분류·소분류)이 있으면 그 열들을 가지로 (최대 3단계)
+            const tg = (map.tagCols || []).map((j) => str(header[j]) || '#' + (j + 1));
       const bs = branchCols(map.tagCols || [], header);
       if (bs.length && (mode === 'replace' || !ui.br1 || auto)) { ui.br1 = bs[0]; ui.br2 = bs[1] || ''; ui.br3 = bs[2] || ''; persistUI(); }
       const rep = applyImport(r.doc, r.sugg, mode);
@@ -1322,31 +1323,46 @@
     push(L('태그 편집') + ' ›', 'e', fs - 1, 1);
     return out;
   }
+  /* 태그 묶음 [[태그…] (종류별)] → 줄 목록. 줄은 [{t, c}] 조각(글자, 색). 태그 하나는 줄에서 나누지 않는다. */
+  function wrapTags(groupsOfTags, size, maxW) {
+    const toks = [];
+    groupsOfTags.forEach((l, gi) => l.forEach((t, i) => toks.push({ t: '#' + t, c: tagColor(t), sep: i < l.length - 1 ? ', ' : gi < groupsOfTags.length - 1 ? '  ·  ' : '' })));
+    const lines = []; let cur = [], w = 0;
+    for (const k of toks) {
+      const tw = textW(k.t, size), sw = textW(k.sep, size);
+      if (cur.length && w + tw > maxW) { lines.push(cur); cur = []; w = 0; }
+      cur.push({ t: k.t, c: k.c }); w += tw;
+      if (k.sep) { cur.push({ t: k.sep, c: null }); w += sw; }
+    }
+    if (cur.length) lines.push(cur);
+    return lines;
+  }
+  const segText = (attrs, line, sepCol) => svgEl('text', attrs, line.map((p) => svgEl('tspan', { fill: p.c || sepCol }, [p.t])));
   function boxSize(n) {
     const s = C.style(), fs = (s.fontSize || 12) + 3;
     // 가지로 쓰지 않은 종류의 태그(예: 시료 · 측정법)는 자르지 않고 줄을 바꿔 모두 보여 준다
     // 날짜 축은 1단계만 줄로 쓰므로 2·3단계(중분류·소분류) 태그도 카드에 보여 준다
     const used = new Set((ui.layout === 'timeline' ? [1] : [1, 2, 3]).map(br).filter(Boolean));
-    const tagTxt = tagGroups().filter((g) => !used.has(g)).map((g) => n.tags.filter((t) => groupOf(t) === g).map((t) => '#' + t).join(', ')).filter(Boolean).join(' · ');
+    const tg = tagGroups().filter((g) => !used.has(g)).map((g) => n.tags.filter((t) => groupOf(t) === g)).filter((l) => l.length);
     const ext = openSet.has(n.id) ? detailLines(n, fs) : [];
     const extH = ext.length ? 12 + ext.reduce((a, l) => a + l.lh, 0) + 2 : 0;
     if (leafIsDate(n)) {
       // 카드: 첫 줄 실험일(같은 날짜가 여럿이면 ID), 그 아래 태그 요약
       const meta = [dateCount(n.date) > 1 ? n.id : '', n.type === 'idea' ? L('아이디어') : ''].filter(Boolean).join(' · ');
       const sfs = fs - 1.5;
-      const sum = tagTxt ? wrap(tagTxt, sfs, NODE_W - 24, 99) : [];
+      const sum = wrapTags(tg, sfs, NODE_W - 24);
       const hm = 10 + fs + 2 + sum.length * sfs * 1.45 + 11;
       return { card: true, lines: [n.date], meta, sum, sfs, tl: [], w: NODE_W, hm, h: hm + extH, ext, fs };
     }
     const lines = wrap(n.title, fs, NODE_W - 22, 2);
     const meta = [n.type === 'idea' ? L('아이디어') : '', n.date, n.status].filter(Boolean).join(' · ');
-    const tl = tagTxt ? wrap(tagTxt, fs - 2, NODE_W - 24, 99) : [];
+    const tl = wrapTags(tg, fs - 2, NODE_W - 24);
     const hm = 12 + lines.length * fs * 1.3 + (meta ? fs * 1.25 : 0) + tl.length * fs * 1.2 + 8;
     return { lines, meta, tl, w: NODE_W, hm, h: hm + extH, ext, fs };
   }
 
   function layoutTree(nodes) {
-    const G = groups(nodes), items = [], heads = [], gapX = 40, gapY = 14, top = 104, D = depth();
+    const G = groups(nodes), items = [], heads = [], gapX = 40, gapY = 14, top = 0, D = depth();
     const HHs = [0, 40, 36, 34];
     const colW = 24 + NODE_W;
     // 노드 기둥: 위에서 아래로 쌓고, MAX_PER_COL개가 넘으면 옆 열로
@@ -1391,7 +1407,7 @@
     const totalW = Math.max(0, x - gapX);
     const rootLabel = ui.scope === 'tag' && ui.tag ? ui.tag : (doc.title || L('전체'));
     const rw = Math.max(180, textW(rootLabel, ROOT_FS, true) + 56);
-    const root = { label: rootLabel, x: totalW / 2 - rw / 2, y: 0, w: rw, h: 50 };
+    const root = { label: rootLabel, x: totalW / 2 - rw / 2, y: -104, w: rw, h: 50, hidden: true };
     return { items, heads, root, axis: null, lanes: null };
   }
 
@@ -1434,7 +1450,7 @@
     const wl = [0, 160, 140, 140];
     const walk = (t) => { wl[t.level] = Math.max(wl[t.level], textW(`${t.g.label}  ${t.g.nodes.length}`, HF[t.level] || 14.5, true) + 44); (t.kids || []).forEach(walk); };
     T.forEach(walk);
-    const xs = [0, rw + gapX];
+    const xs = [0, 0]; // 중심 노드를 그리지 않으므로 1단계가 맨 왼쪽
     for (let l = 2; l <= D; l++) xs[l] = xs[l - 1] + wl[l - 1] + gapX;
     const xl = xs[D] + wl[D] + gapX;
     let y = 0;
@@ -1457,12 +1473,12 @@
     }
     for (const t of T) { heads.push(place(t)); y += 18; }
     const total = Math.max(0, y - 18);
-    const root = { label: rootLabel, x: 0, y: total / 2 - 25, w: rw, h: 50 };
+    const root = { label: rootLabel, x: -rw - gapX, y: total / 2 - 25, w: rw, h: 50, hidden: true };
     return { items, heads, root, axis: null, lanes: null, dir: 'right' };
   }
 
   /* 화면 색. 어두운 화면은 레퍼런스(짙은 남색 배경, 주황 중심·연결선, 잎은 글자만)를 따른다. */
-  const DARK = { bg: '#161A21', accent: '#F28C28', head: '#262B35', head2: '#1E232B', ink: '#F2F4F7', ink2: '#A3ACBA', ink3: '#6B7483', edge: '#8C95A3', idea: '#B79CF0', lane: '#1C212A', line: '#2C323D', sel: '#3A2A1A' };
+  const DARK = { bg: '#161A21', accent: '#F28C28', branch: '#4F5B6C', head: '#262B35', head2: '#1E232B', ink: '#F2F4F7', ink2: '#A3ACBA', ink3: '#6B7483', edge: '#8C95A3', idea: '#B79CF0', lane: '#1C212A', line: '#2C323D', sel: '#3A2A1A' };
   // 밝은 화면은 없앴다 (2026-12-21 DH 피드백). 밝은 화면 코드는 남아 있지만 쓰이지 않는다.
   const isDark = () => true;
 
@@ -1490,7 +1506,8 @@
     if (dark) back.appendChild(svgEl('rect', { x: -100000, y: -100000, width: 200000, height: 200000, fill: P.bg, 'data-bg': '1' }));
 
     // 트리: 부모 → 분기점(작은 점) → 자식으로 퍼지는 곡선
-    const branchCol = (g) => (dark ? P.accent : g ? g.color : '#9AA3B2');
+    // 가지 선은 차분한 청회색. 주황은 선택·펼친 카드 강조에만 쓴다.
+    const branchCol = (g) => (dark ? P.branch : g ? g.color : '#9AA3B2');
     const dotAt = (x, y, col) => back.appendChild(svgEl('circle', { cx: x, cy: y, r: 3.6, fill: col }));
     const curve = (d, col, op) => back.appendChild(svgEl('path', { d, fill: 'none', stroke: col, 'stroke-width': dark ? 1.6 : 1.3, 'stroke-opacity': op == null ? 1 : op, 'stroke-linecap': 'round' }));
     // from = 부모 상자, kids = [{x,y,w,h}] 자식 상자. 아래로 펼칠 때는 위 가운데로, 좌우일 때는 왼쪽 가운데로 들어간다.
@@ -1521,7 +1538,7 @@
     function drawHead(h, level) {
       const col = h.g.color, tagged = !!h.g.tag;
       const fill = dark ? (level === 1 ? P.head : P.head2) : (level === 1 ? tint(col) : '#FFFFFF');
-      const st = dark ? P.accent : col;
+      const st = tagged ? col : (dark ? P.ink3 : '#9AA3B2');
       front.appendChild(svgEl('g', { 'data-tag': h.g.tag || '', class: 'dm-head' }, [
         svgEl('rect', { x: h.x, y: h.y, width: h.w, height: h.h, rx: dark ? 8 : h.h / 2, fill, stroke: st, 'stroke-opacity': dark && level === 2 ? 0.6 : 1, 'stroke-width': dark ? 1.2 : sw, 'stroke-dasharray': tagged ? null : '4 3' }),
         svgEl('text', { x: h.x + h.w / 2, y: h.y + h.h / 2 + (HF[level] || 14.5) * 0.36, 'text-anchor': 'middle', 'font-size': HF[level] || 14.5, 'font-weight': 'bold', fill: dark ? P.ink : '#1A1A1A' }, [h.g.label, svgEl('tspan', { fill: dark ? P.ink3 : '#5C6672', 'font-weight': 'normal' }, [`  ${h.g.nodes.length}`])]),
@@ -1530,7 +1547,8 @@
 
     if (lay.root) {
       const r = lay.root;
-      fan(r, lay.heads, dark ? P.accent : '#9AA3B2');
+      // 중심 노드는 그리지 않는다 (2026-12-21 DH 피드백: 헷갈림). 가지는 1단계(예: 실험 주제)부터 시작.
+      if (!r.hidden) fan(r, lay.heads, dark ? P.accent : '#9AA3B2');
       const drawTree = (h) => {
         const col = branchCol(h.g);
         if (h.kids) { fan(h, h.kids, col); h.kids.forEach(drawTree); }
@@ -1540,7 +1558,7 @@
       lay.heads.forEach(drawTree);
       // 중심 노드: 어두운 화면은 주황 바탕 + 흰 글씨 + 작은 아이콘
       const iconX = r.x + 18, cy = r.y + r.h / 2;
-      front.appendChild(svgEl('g', {}, dark ? [
+      if (!r.hidden) front.appendChild(svgEl('g', {}, dark ? [
         svgEl('rect', { x: r.x, y: r.y, width: r.w, height: r.h, rx: 10, fill: P.accent }),
         svgEl('circle', { cx: iconX, cy, r: 5.5, fill: 'none', stroke: '#FFFFFF', 'stroke-width': 1.6 }),
         svgEl('circle', { cx: iconX, cy, r: 1.8, fill: '#FFFFFF' }),
@@ -1573,7 +1591,7 @@
         back.appendChild(svgEl('rect', { x: 0, y: ln.y, width: a.width, height: ln.h, fill: dark ? (i % 2 ? P.bg : P.lane) : tint(ln.g.color), 'fill-opacity': dark ? 1 : 0.35 }));
         back.appendChild(svgEl('line', { x1: 0, y1: ln.y + ln.h, x2: a.width, y2: ln.y + ln.h, stroke: dark ? P.line : '#D8DCE4', 'stroke-width': 1 }));
         back.appendChild(svgEl('g', { 'data-tag': ln.g.tag || '', class: 'dm-head' }, [
-          svgEl('rect', { x: 8, y: ln.y + 12, width: a.labelW - 28, height: 36, rx: dark ? 8 : 15, fill: dark ? P.head : tint(ln.g.color), stroke: dark ? P.accent : ln.g.color, 'stroke-width': dark ? 1.2 : sw, 'stroke-dasharray': ln.g.tag ? null : '4 3' }),
+          svgEl('rect', { x: 8, y: ln.y + 12, width: a.labelW - 28, height: 36, rx: dark ? 8 : 15, fill: dark ? P.head : tint(ln.g.color), stroke: ln.g.tag ? ln.g.color : P.ink3, 'stroke-width': dark ? 1.2 : sw, 'stroke-dasharray': ln.g.tag ? null : '4 3' }),
           svgEl('text', { x: 8 + (a.labelW - 28) / 2, y: ln.y + 35.5, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 'bold', fill: dark ? P.ink : '#1A1A1A' }, [wrap(`${ln.g.label}  ${ln.g.nodes.length}`, 15, a.labelW - 44, 1)[0]]),
         ]));
         if (ui.dateLinks) {
@@ -1626,7 +1644,7 @@
         const suffix = [it.meta, dupLabel].filter(Boolean).join(' · ');
         g.appendChild(svgEl('text', { x: it.x + 12, y: it.y + 10 + it.fs, 'font-size': it.fs + 0.5, 'font-weight': '600', fill: dark ? P.ink : ink, style: 'font-variant-numeric:tabular-nums' }, [it.lines[0], suffix ? svgEl('tspan', { fill: ink3, 'font-weight': 'normal', 'font-size': it.fs - 2 }, ['  ' + suffix]) : null]));
         // 태그 요약은 핵심 정보라 주황 글자로, 자르지 않고 모두 보여 준다
-        it.sum.forEach((ln, i) => g.appendChild(svgEl('text', { x: it.x + 12, y: it.y + 10 + it.fs + 2 + (i + 1) * it.sfs * 1.45 - 2, 'font-size': it.sfs, fill: dark ? P.accent : '#8A4A0E' }, [ln])));
+        it.sum.forEach((ln, i) => g.appendChild(segText({ x: it.x + 12, y: it.y + 10 + it.fs + 2 + (i + 1) * it.sfs * 1.45 - 2, 'font-size': it.sfs, 'font-weight': '500' }, ln, dark ? P.ink3 : '#8A94A3')));
       } else if (leafOnly) {
         g.appendChild(svgEl('rect', { x: it.x - 4, y: it.y, width: it.w, height: it.h, rx: 6, fill: isSel ? P.sel : P.bg, 'fill-opacity': isSel ? 1 : 0.001, stroke: idea ? P.idea : isSel ? P.accent : 'none', 'stroke-width': 1.1, 'stroke-dasharray': idea ? '5 3' : null }));
         // 날짜만 있는 짧은 노드는 '중복' 표시를 같은 줄에 붙인다 (줄 높이를 따로 잡지 않았으므로)
@@ -1635,14 +1653,14 @@
         const meta = [it.meta, inl ? '' : dupLabel].filter(Boolean).join(' · ');
         const tl = it.tl.length * it.fs * 1.2;
         if (meta) g.appendChild(svgEl('text', { x: it.x + 6, y: it.y + it.hm - 9 - tl, 'font-size': it.fs - 1.5, fill: idea ? P.idea : P.ink2 }, [wrap(meta, it.fs - 1.5, it.w - 16, 1)[0]]));
-        it.tl.forEach((ln, i) => g.appendChild(svgEl('text', { x: it.x + 6, y: it.y + it.hm - 9 - (it.tl.length - 1 - i) * it.fs * 1.2, 'font-size': it.fs - 2, fill: P.accent, 'fill-opacity': 0.85 }, [ln])));
+        it.tl.forEach((ln, i) => g.appendChild(segText({ x: it.x + 6, y: it.y + it.hm - 9 - (it.tl.length - 1 - i) * it.fs * 1.2, 'font-size': it.fs - 2, 'font-weight': '500' }, ln, P.ink3)));
       } else {
         g.appendChild(svgEl('rect', { x: it.x, y: it.y, width: it.w, height: it.h, rx: rad, fill: dark ? P.head : '#FFFFFF', stroke: isSel ? (dark ? P.accent : '#2F5FA8') : dark ? P.line : col, 'stroke-width': isSel ? sw * 2 : sw, 'stroke-dasharray': idea ? '5 3' : null }));
         g.appendChild(svgEl('rect', { x: it.x + 1, y: it.y + 1, width: 5, height: it.h - 2, rx: Math.min(rad, 2.5), fill: col, 'fill-opacity': idea ? 0.45 : 0.9 }));
         it.lines.forEach((ln, i) => g.appendChild(svgEl('text', { x: it.x + 14, y: it.y + 10 + it.fs * (1 + i * 1.3) - 1, 'font-size': it.fs, fill: dark ? P.ink : ink, 'font-weight': idea ? null : '500' }, [ln])));
         const tl = it.tl.length * it.fs * 1.2;
         if (it.meta) g.appendChild(svgEl('text', { x: it.x + 14, y: it.y + it.hm - 9 - tl, 'font-size': it.fs - 1.5, fill: idea ? ideaCol : ink2 }, [wrap(it.meta, it.fs - 1.5, it.w - 24, 1)[0]]));
-        it.tl.forEach((ln, i) => g.appendChild(svgEl('text', { x: it.x + 14, y: it.y + it.hm - 9 - (it.tl.length - 1 - i) * it.fs * 1.2, 'font-size': it.fs - 2, fill: dark ? P.accent : '#8A4A0E' }, [ln])));
+        it.tl.forEach((ln, i) => g.appendChild(segText({ x: it.x + 14, y: it.y + it.hm - 9 - (it.tl.length - 1 - i) * it.fs * 1.2, 'font-size': it.fs - 2, 'font-weight': '500' }, ln, dark ? P.ink3 : '#8A94A3')));
         if (dup) {
           const bw = textW(dupLabel, 9.5, true) + 10;
           g.appendChild(svgEl('rect', { x: it.x + it.w - bw - 4, y: it.y - 7, width: bw, height: 14, rx: 7, fill: dark ? P.head2 : '#FCE4D0', stroke: dark ? P.accent : '#DE7A1C', 'stroke-width': 0.8 }));
@@ -1673,7 +1691,7 @@
     for (const it of lay.items) add(it.x, it.y - 8, it.w + 40, it.h + 8);
     const addH = (h) => { add(h.x, h.y, h.w, h.h); (h.kids || []).forEach(addH); };
     lay.heads.forEach(addH);
-    if (lay.root) add(lay.root.x, lay.root.y, lay.root.w, lay.root.h);
+    if (lay.root && !lay.root.hidden) add(lay.root.x, lay.root.y, lay.root.w, lay.root.h);
     if (lay.axis) add(0, 0, lay.axis.width, lay.axis.bottom);
     if (x1 === Infinity) return { x: 0, y: 0, w: 400, h: 300 };
     return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };

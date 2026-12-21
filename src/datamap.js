@@ -108,7 +108,7 @@
       if (n > 20000 && n < 80000) { const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 864e5); return d.toISOString().slice(0, 10); }
       return undefined;
     }
-    const s = String(v).trim();
+    const s = String(v).trim().replace(/^['‘’]+/, ''); // 시트에서 텍스트로 넣은 날짜('2026-11-24)
     let m = s.match(/^(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/) || s.match(/^(\d{4})(\d{2})(\d{2})(?!\d)/);
     let y, mo, d;
     if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
@@ -260,7 +260,10 @@
       }
       const eKey = new Set();
       doc.edges = doc.edges.filter((e) => !(newIds.has(e.from) && newIds.has(e.to))).concat(newDoc.edges).filter((e) => { const k = e.from + '>' + e.to; if (eKey.has(k)) return false; eKey.add(k); return true; });
-      for (const t of newDoc.tags) { const old = doc.tags.find((x) => x.name === t.name); if (!old) doc.tags.push(t); else if (t.group && !old.group) old.group = t.group; }
+      // 태그 종류는 이번 원본을 따른다 (예: 전에는 중분류였던 태그가 이번에는 소분류). 이번 원본의 종류인데 이제 아무 노드도 안 쓰는 태그는 지운다.
+      for (const t of newDoc.tags) { const old = doc.tags.find((x) => x.name === t.name); if (!old) doc.tags.push(t); else if (t.group) old.group = t.group; }
+      const usedTags = new Set(doc.nodes.flatMap((n) => n.tags));
+      doc.tags = doc.tags.filter((t) => usedTags.has(t.name) || !t.group || !newGroups.has(t.group));
       if (newDoc.records) {
         doc.records = (doc.records || []).filter((r) => !r.nodes.some((id) => newIds.has(id))).concat(newDoc.records);
         if (newDoc.recordsLabel) doc.recordsLabel = newDoc.recordsLabel;
@@ -942,9 +945,10 @@
   const docIdFromLink = (s) => { const m = String(s).trim().match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[A-Za-z0-9_-]{22})\/?(?:[#?].*)?$/); return m ? m[1] : String(s).trim(); };
   function cellText(v) {
     if (v == null) return '';
-    if (typeof v !== 'object') return String(v);
+    // 앞의 작은따옴표 하나는 시트에서 '텍스트로 넣기' 표시라 뗀다
+    if (typeof v !== 'object') return String(v).replace(/^'/, '');
     if (Array.isArray(v)) return v.map(cellText).join(', ');
-    if ('shown' in v) return String(v.shown);
+    if ('shown' in v) return String(v.shown).replace(/^'/, '');
     if ('number' in v) return String(v.number);
     if ('date' in v) return v.date;
     if ('dateTime' in v) return String(v.dateTime).slice(0, 10);

@@ -75,7 +75,7 @@
     '이 페이지의 Claude Docs 연결은 지금 Claude Sheet만 읽을 수 있는 것으로 보입니다(claude.ai가 페이지에서 Doc 읽기를 막음). 방법 2로 Doc의 표를 복사해 붙여 넣으세요.': 'The Claude Docs connection of this page seems to read only Claude Sheets for now (claude.ai blocks reading Docs from a page). Use option 2 to copy and paste the table.',
     '허용 창에서 거절했거나 이 Doc을 볼 권한이 없을 수 있습니다. 방법 2로 표를 복사해 붙여 넣을 수 있습니다.': 'Permission may have been declined, or you may not have access to this Doc. You can copy and paste the table with option 2.',
     '표 {r}행 × {c}열을 읽었습니다(열 이름 줄 포함).': 'Read a table of {r} rows × {c} columns (header row included).',
-    '표를 찾지 못했습니다. 표의 칸들을 선택해 복사했는지 확인하세요.': 'No table found. Check that you selected and copied the table cells.', '아래로 펼침': 'Spread down', '좌우로 펼침': 'Spread right', '어두운 화면': 'Dark', '밝은 화면': 'Light', '종류 없음': 'No kind', '(모든 태그)': '(all tags)', '{g} 없음': 'No {g}', '읽기': 'Read',
+    '표를 찾지 못했습니다. 표의 칸들을 선택해 복사했는지 확인하세요.': 'No table found. Check that you selected and copied the table cells.', '세로 배열': 'Vertical', '가로 배열': 'Horizontal', '어두운 화면': 'Dark', '밝은 화면': 'Light', '종류 없음': 'No kind', '(모든 태그)': '(all tags)', '{g} 없음': 'No {g}', '읽기': 'Read',
     '닫기': 'Close', '태그 이름을 입력하세요.': 'Enter a tag name.', '같은 이름의 태그가 있습니다.': 'A tag with this name already exists.',
     '선택한 태그가 없습니다.': 'No tag selected.', '태그를 고르세요': 'Pick a tag', '이 태그의 노드만 표시': 'Show only this tag’s nodes',
     '지어낸 예시 데이터입니다.': 'This sample data is made up.', '위치': 'Location', '링크': 'Link',
@@ -83,7 +83,7 @@
     '제목·요약에 "{t}"가 들어 있음': 'title or summary contains "{t}"', '본문의 #{t}': '#{t} in the text', '원본 열 "{c}"': 'source column "{c}"',
     '원본의 태그 줄': 'tag line in the source', '실패': 'Failed', '제목': 'Title', '유형 (항목/아이디어)': 'Type (item/idea)', '태그 열': 'Tag column', '원본 링크': 'Source link',
     '원본에서 나온 태그 {n}개는 제안으로 들어가며, 확정해야 적용됩니다.': '{n} tags found in the source become suggestions; they apply only when you accept them.',
-    '노드를 누르면 요약과 원본 링크 · 태그 머리를 누르면 그 태그만 · 빈 곳을 끌어 화면 이동 · Ctrl+휠로 확대': 'Click a node for its summary and source · click a tag header to show only that tag · drag empty space to pan · Ctrl+wheel to zoom',
+    '실험 카드를 누르면 상세가 펼쳐지고 다시 누르면 접힘 · 휠로 확대·축소 · 빈 곳을 끌어 화면 이동 · 한 태그만 보려면 왼쪽 "태그별 보기"': 'Click a card to expand details, click again to collapse · wheel to zoom · drag empty space to pan · to focus on one tag use "By tag" on the left',
     'API 키를 지웠습니다': 'API key cleared', '저장했습니다': 'Saved',
     'Claude 페이지(claude.ai)에서는 브라우저 보안 정책 때문에 이 기능이 동작하지 않으며, 대신 "Claude 제안"을 쓰면 됩니다.': 'On a Claude page (claude.ai) the browser security policy blocks this; use "Ask Claude" there instead.',
     '아래 내용을 api.anthropic.com으로 보냅니다. 노드 {n}개의 제목(최대 200자)·요약(최대 300자)·현재 태그와 태그 목록입니다.': 'The following goes to api.anthropic.com: the title (up to 200 characters), summary (up to 300 characters) and current tags of {n} nodes, and the tag list.',
@@ -1707,7 +1707,7 @@
         ${ui.scope === 'tag' ? `<select class="in text" data-dm-tagpick><option value="">${esc(L('태그를 고르세요'))}</option>${doc.tags.map((t) => `<option ${t.name === ui.tag ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>` : ''}
       </div>
       <div class="sec"><h4>${esc(L('배치'))}</h4>${seg('layout', [['tree', '주제별 트리'], ['timeline', '날짜 축']])}
-        ${ui.layout === 'tree' ? seg('dir', [['down', '아래로 펼침'], ['right', '좌우로 펼침']]) : ''}
+        ${ui.layout === 'tree' ? seg('dir', [['down', '세로 배열'], ['right', '가로 배열']]) : ''}
         ${ui.layout === 'tree' && doc.nodes.some((n) => n.date) ? `<div class="fld"><label>${esc(L('노드 글자'))}</label>${seg('leaf', [['date', '날짜'], ['title', '제목']])}</div>` : ''}
         ${seg('theme', [['dark', '어두운 화면'], ['light', '밝은 화면']])}
         ${tagGroups().length ? `<div class="fld"><label>${esc(L('가지 1단계 (태그 종류)'))}</label><select class="in text" data-br="br1"><option value="">${esc(L('(모든 태그)'))}</option>${tagGroups().map((g) => `<option ${g === br(1) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>
@@ -1798,7 +1798,7 @@
 
     let pan = null;
     svg.addEventListener('pointerdown', (ev) => {
-      const nodeEl = ev.target.closest('[data-node]'), headEl = ev.target.closest('[data-tag]');
+      const nodeEl = ev.target.closest('[data-node]');
       const te = ev.target.closest('[data-tagedit]');
       if (te) { editing = te.dataset.tagedit; ui.sel = editing; renderRight(); renderCanvas(); return; }
       if (nodeEl) {
@@ -1814,7 +1814,7 @@
         }
         return;
       }
-      if (headEl && headEl.dataset.tag) { ui.scope = 'tag'; ui.tag = headEl.dataset.tag; persistUI(); fitted = false; renderAll(); requestAnimationFrame(fit); return; }
+      // 가지 머리는 눌러도 화면을 바꾸지 않는다 (한 태그만 보기는 왼쪽 '태그별 보기'로). 끌면 화면 이동.
       pan = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y, moved: false };
       svg.setPointerCapture(ev.pointerId);
     });
@@ -1827,8 +1827,9 @@
     svg.addEventListener('pointerup', () => { if (pan && !pan.moved && ui.sel) { ui.sel = null; renderRight(); renderCanvas(); } pan = null; });
     svg.addEventListener('wheel', (ev) => {
       ev.preventDefault();
-      if (ev.ctrlKey || ev.metaKey) { const r = svg.getBoundingClientRect(); zoomAt(Math.exp(-ev.deltaY * 0.0015), ev.clientX - r.left, ev.clientY - r.top); }
-      else { view.x += ev.deltaX / view.z; view.y += ev.deltaY / view.z; applyView(); }
+      // 휠 = 마우스 위치를 중심으로 확대·축소. Shift+휠은 화면 이동.
+      if (ev.shiftKey) { view.x += (ev.deltaX || ev.deltaY) / view.z; applyView(); return; }
+      const r = svg.getBoundingClientRect(); zoomAt(Math.exp(-ev.deltaY * (ev.deltaMode === 1 ? 0.05 : 0.0015)), ev.clientX - r.left, ev.clientY - r.top);
     }, { passive: false });
 
     const left = $('#dm-left');
@@ -1925,7 +1926,7 @@
 #dm-svg .dm-node.sel text{paint-order:normal}
 #dm-svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #dm-svg:active{cursor:grabbing}
-#dm-svg .dm-node,#dm-svg .dm-head{cursor:pointer}
+#dm-svg .dm-node{cursor:pointer}#dm-svg .dm-head{cursor:grab}
 #dm-left .dm-tgh{font-size:11px;font-weight:bold;color:#5C6672;margin:6px 0 2px}
 #dm-svg .dm-node:hover rect:first-child{filter:drop-shadow(0 2px 4px rgba(0,0,0,.18))}
 #dm-empty[hidden]{display:none}
@@ -2005,7 +2006,7 @@
     show() {
       active = true;
       $('#dm-empty').textContent = L('불러온 데이터가 없습니다. 왼쪽의 "파일 불러오기…"로 JSON·CSV·엑셀·Markdown·텍스트 파일을 여세요.');
-      $('#st-hint').textContent = L('노드를 누르면 요약과 원본 링크 · 태그 머리를 누르면 그 태그만 · 빈 곳을 끌어 화면 이동 · Ctrl+휠로 확대');
+      $('#st-hint').textContent = L('실험 카드를 누르면 상세가 펼쳐지고 다시 누르면 접힘 · 휠로 확대·축소 · 빈 곳을 끌어 화면 이동 · 한 태그만 보려면 왼쪽 "태그별 보기"');
       renderAll(); updUndo();
       requestAnimationFrame(() => (fitted ? applyView() : fit()));
     },

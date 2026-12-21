@@ -23,6 +23,7 @@
   const KEY_SUG = 'workflowassist.datamap.suggest.v1';
   const KEY_API = 'workflowassist.datamap.apikey';
   const KEY_MODEL = 'workflowassist.datamap.apimodel';
+  const KEY_LINK = 'workflowassist.datamap.sheetlink'; // 마지막으로 읽은 Claude Sheet·Doc 링크 (이 브라우저에만 저장, 페이지를 열 때 다시 읽는 데 씀)
   const FORMAT = 'workflow-assist.datamap';
 
   /* ---------- English strings (Korean source text is the key) ---------- */
@@ -188,7 +189,7 @@
       n.tags = [...new Set((Array.isArray(raw.tags) ? raw.tags : (raw.tags ? String(raw.tags).split(/[,;|]/) : [])).map(str).filter(Boolean))];
       if (str(raw.summary)) n.summary = String(raw.summary);
       const s = raw.source;
-      if (s && typeof s === 'object') { const so = {}; for (const k of ['name', 'location', 'link']) if (str(s[k])) so[k] = str(s[k]); if (Object.keys(so).length) n.source = so; }
+      if (s && typeof s === 'object') { const so = {}; for (const k of ['name', 'location', 'link', 'origin']) if (str(s[k])) so[k] = str(s[k]); if (Object.keys(so).length) n.source = so; }
       else if (str(s)) n.source = isHttp(s) ? { link: str(s) } : { name: str(s) };
       out.nodes.push(n);
     }
@@ -282,7 +283,24 @@
         if (newDoc.recordsLabel) doc.recordsLabel = newDoc.recordsLabel;
       }
       if (!doc.title) doc.title = newDoc.title;
-      report = L('갱신 {u}개 · 새로 추가 {a}개 · 이번 원본에 없어 그대로 둔 노드 {k}개', { u: upd, a: add, k: doc.nodes.filter((n) => !newIds.has(n.id)).length });
+      // 같은 링크에서 다시 읽으면 그 링크가 기준이다: 그 링크에서 왔는데 이번에 없는 행(Sheet에서 지운 행)은 지운다 (2026-12-21 DH)
+      const origin = newDoc.nodes.map((n) => n.source && n.source.origin).find(Boolean);
+      let del = 0;
+      if (origin) {
+        const gone = new Set(doc.nodes.filter((n) => !newIds.has(n.id) && n.source && n.source.origin === origin).map((n) => n.id));
+        del = gone.size;
+        if (del) {
+          doc.nodes = doc.nodes.filter((n) => !gone.has(n.id));
+          doc.edges = doc.edges.filter((e) => !gone.has(e.from) && !gone.has(e.to));
+          if (doc.records) doc.records = doc.records.filter((r) => !r.nodes.every((id) => gone.has(id)));
+          const used = new Set(doc.nodes.flatMap((n) => n.tags));
+          doc.tags = doc.tags.filter((t) => used.has(t.name) || !t.group);
+        }
+      }
+      const manual = new Set(doc.nodes.flatMap((n) => n.tags.filter((t) => { const tg = doc.tags.find((x) => x.name === t); return !tg || !tg.group; })));
+      report = L('갱신 {u}개 · 새로 추가 {a}개', { u: upd, a: add }) + (del ? ' · ' + L('원본에서 지워져 뺀 노드 {d}개', { d: del }) : '')
+        + (doc.nodes.some((n) => !newIds.has(n.id)) ? ' · ' + L('다른 원본에서 온 노드 {k}개는 그대로 둠', { k: doc.nodes.filter((n) => !newIds.has(n.id)).length }) : '')
+        + (manual.size ? ' · ' + L('페이지에서 직접 붙인 태그 {m}개({t})는 남김', { m: manual.size, t: [...manual].slice(0, 3).join(', ') + (manual.size > 3 ? '…' : '') }) : '');
     }
     else {
       const ids = new Set(doc.nodes.map((n) => n.id));
@@ -603,6 +621,7 @@
       if (summary) n.summary = summary;
       n.tags = [];
       n.source = { name: srcName, location: (sheetName ? sheetName + ' · ' : '') + L('{n}행', { n: rowNo }) };
+      if (isHttp(link0)) n.source.origin = link0; // 어느 링크에서 읽었는지 (다시 읽을 때 Sheet에서 지워진 행을 찾는 데 씀)
       if (isHttp(cell('link'))) n.source.link = cell('link');
       else if (isHttp(link0)) n.source.link = link0;
       for (const ci of [map.tags, ...(map.tagCols || [])]) {
@@ -838,7 +857,7 @@
     const el = $('#dm-banner'); if (!el) return;
     el.hidden = !banner;
     if (!banner) return;
-    el.innerHTML = `<span>${esc(banner.text)}</span><button class="btn ghost sm" data-bn="remap">${esc(L('열 직접 지정'))}</button><button class="dm-x" data-bn="close" title="✕">✕</button>`;
+    el.innerHTML = `<span>${esc(banner.text)}</span>${banner.onRemap ? `<button class="btn ghost sm" data-bn="remap">${esc(L('열 직접 지정'))}</button>` : ''}<button class="dm-x" data-bn="close" title="✕">✕</button>`;
   }
   function tableDialog(name, sheets, opts) {
     opts = opts || {};
@@ -890,6 +909,7 @@
       const h = sheets[si].rows[0] || [];
       if (map.id != null && map.title != null && FIELD_HINTS.id.test(str(h[map.id])) && FIELD_HINTS.title.test(str(h[map.title]))) { doImport('merge', true); return; }
     }
+    if (opts.sync) { showBanner(L('저장된 링크의 표에서 ID·제목 열을 찾지 못해 저장된 데이터를 보여 줍니다.'), () => tableDialog(name, sheets, Object.assign({}, opts, { auto: false, sync: false }))); return; }
     const body = () => {
       const rows = sheets[si].rows;
       const width = Math.max(...rows.slice(0, 50).map((r) => r.length));
@@ -1177,8 +1197,8 @@
       for (const ref of [...new Set([link, docIdFromLink(link)])]) {
         try {
           const r = await readClaudeSheet(ref, log);
-          if (r.kind === 'sheet') { close(); tableDialog('Claude Sheet', r.sheets, { link: isHttp(link) ? link : '', auto: true }); return; }
-          if (r.kind === 'doc' && r.sheets.some((sh) => sh.rows.length > 1)) { close(); tableDialog(r.title || 'Claude Doc', r.sheets, { link: isHttp(link) ? link : '', prefer: /실험 목록|목록|list/i, auto: true }); return; }
+          if (r.kind === 'sheet') { close(); if (isHttp(link)) lsSet(KEY_LINK, link); tableDialog('Claude Sheet', r.sheets, { link: isHttp(link) ? link : '', auto: true }); return; }
+          if (r.kind === 'doc' && r.sheets.some((sh) => sh.rows.length > 1)) { close(); if (isHttp(link)) lsSet(KEY_LINK, link); tableDialog(r.title || 'Claude Doc', r.sheets, { link: isHttp(link) ? link : '', prefer: /실험 목록|목록|list/i, auto: true }); return; }
           if (r.kind === 'doc') { log(L('"{t}" 탭에 읽을 표가 없습니다. 표가 있는 탭을 첫 번째 탭이나 "Overview" 탭으로 두세요.', { t: r.tab.name })); x.disabled = false; return; }
           errs.push(`read(doc) ${r.code || '?'}`);
         } catch (e) {
@@ -2072,6 +2092,24 @@
     bind();
   }
 
+  /* 페이지를 열 때 저장된 Sheet 링크를 다시 읽어 Sheet를 기준으로 맞춘다 (2026-12-21 DH: 브라우저에 저장된 예전 값이 남아 보였음).
+   * Claude 페이지 안에서만, 데이터 마인드맵 탭을 처음 열 때 한 번. 실패하면 저장된 데이터를 그대로 보여 주고 배너로 알린다. */
+  let synced = false;
+  async function syncFromLink() {
+    if (synced) return; synced = true;
+    const link = lsGet(KEY_LINK);
+    if (!inClaude || !link || !doc.nodes.length) return;
+    showBanner(L('저장된 Sheet를 다시 읽는 중…'), null);
+    for (const ref of [...new Set([link, docIdFromLink(link)])]) {
+      try {
+        const r = await readClaudeSheet(ref, () => {});
+        if (r.kind === 'sheet') { tableDialog('Claude Sheet', r.sheets, { link, auto: true, sync: true }); return; }
+        if (r.kind === 'doc' && r.sheets.some((sh) => sh.rows.length > 1)) { tableDialog(r.title || 'Claude Doc', r.sheets, { link, prefer: /실험 목록|목록|list/i, auto: true, sync: true }); return; }
+      } catch (e) { /* 다음 방식으로 */ }
+    }
+    showBanner(L('저장된 Sheet를 다시 읽지 못해 브라우저에 저장된 데이터를 보여 줍니다. "Claude Doc 불러오기…"로 다시 불러오세요.'), null);
+  }
+
   /* ---------- public hooks (index.html의 기존 코드가 부른다) ---------- */
   loadInitial();
   mount();
@@ -2082,6 +2120,7 @@
       $('#st-hint').textContent = L('실험 카드를 누르면 상세가 펼쳐지고 다시 누르면 접힘 · 휠로 확대·축소 · 빈 곳을 끌어 화면 이동 · 한 태그만 보려면 왼쪽 "태그별 보기"');
       renderAll(); updUndo();
       requestAnimationFrame(() => (fitted ? applyView() : fit()));
+      syncFromLink();
     },
     hide() { active = false; },
     exportAction, undo, redo,

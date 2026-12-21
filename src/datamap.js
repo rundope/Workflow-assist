@@ -56,7 +56,18 @@
     '이 Claude Doc을 읽지 못했습니다(오류 코드: {c}). 허용 창에서 거절했거나 이 Doc을 볼 권한이 없을 수 있습니다. 대신 Doc의 표를 CSV로 내려받아 "파일 불러오기…"를 쓸 수 있습니다.': 'Could not read this Claude Doc (error code: {c}). Permission may have been declined, or you may not have access. You can download the table as CSV and use "Open file…" instead.',
     'Claude Doc, 탭 {n}개': 'Claude Doc, {n} tab(s)', '"{t}" 탭에서 표 {n}개를 찾았습니다.': 'Found {n} table(s) in the "{t}" tab.', '표 {n}': 'Table {n}', '이어 읽기': 'continuing',
     '표의 행 하나가 노드 하나가 됩니다. 지정하지 않은 열은 요약에 "열 이름: 값"으로 들어갑니다. 한 칸에 태그가 여러 개면 쉼표로 나누고, 앞의 #은 뗍니다.': 'Each table row becomes one node. Columns you do not assign go into the summary as "column: value". Several tags in one cell are split at commas, and a leading # is removed.',
-    '가지 1단계 (태그 종류)': 'Branch level 1 (tag kind)', '가지 2단계': 'Branch level 2', '아래로 펼침': 'Spread down', '좌우로 펼침': 'Spread right', '어두운 화면': 'Dark', '밝은 화면': 'Light', '종류 없음': 'No kind', '(모든 태그)': '(all tags)', '{g} 없음': 'No {g}', '읽기': 'Read',
+    '가지 1단계 (태그 종류)': 'Branch level 1 (tag kind)', '가지 2단계': 'Branch level 2', '방법 1. 링크로 읽기': 'Option 1. Read from the link', '방법 2. 표를 복사해 붙여 넣기': 'Option 2. Copy and paste the table',
+    'Doc을 연 브라우저 주소창이나 공유 메뉴에서 https://claude.ai/artifact/… 로 시작하는 주소를 복사해 아래 칸에 붙여 넣고 "읽기"를 누르세요. 처음 읽을 때 claude.ai가 허용 여부를 묻습니다. 읽기만 하고 원본은 바꾸지 않습니다.': 'Copy the address that starts with https://claude.ai/artifact/… from the address bar or the share menu of the Doc, paste it below and press "Read". claude.ai asks for permission on the first read. The original is only read, never changed.',
+    '링크로 읽기는 claude.ai에서 연 이 페이지에서만 됩니다. 아래 방법 2를 쓰세요.': 'Reading from a link works only when this page is opened on claude.ai. Use option 2 below.',
+    'Doc에서 표의 첫 칸(열 이름 줄)부터 마지막 칸까지 마우스로 끌어 선택하고 Ctrl+C(Mac은 ⌘+C)로 복사한 뒤, 아래 칸을 누르고 Ctrl+V(⌘+V)로 붙여 넣으세요.': 'In the Doc, drag from the first cell (the header row) to the last cell, copy with Ctrl+C (⌘+C on Mac), click the box below and paste with Ctrl+V (⌘+V).',
+    '여기에 표를 붙여 넣기': 'Paste the table here', '붙여 넣은 표로 계속': 'Continue with the pasted table', '붙여 넣은 표': 'Pasted table',
+    '링크를 붙여 넣어 주세요. Doc 주소는 https://claude.ai/artifact/ 로 시작합니다.': 'Paste a link first. A Doc address starts with https://claude.ai/artifact/.',
+    'Claude Doc 주소 형태가 아닙니다. https://claude.ai/artifact/ 로 시작하는 주소를 붙여 넣어 주세요.': 'This is not a Claude Doc address. Paste an address that starts with https://claude.ai/artifact/.',
+    '시도 {n} 실패': 'Attempt {n} failed',
+    '이 페이지의 Claude Docs 연결은 지금 Claude Sheet만 읽을 수 있는 것으로 보입니다(claude.ai가 페이지에서 Doc 읽기를 막음). 방법 2로 Doc의 표를 복사해 붙여 넣으세요.': 'The Claude Docs connection of this page seems to read only Claude Sheets for now (claude.ai blocks reading Docs from a page). Use option 2 to copy and paste the table.',
+    '허용 창에서 거절했거나 이 Doc을 볼 권한이 없을 수 있습니다. 방법 2로 표를 복사해 붙여 넣을 수 있습니다.': 'Permission may have been declined, or you may not have access to this Doc. You can copy and paste the table with option 2.',
+    '표 {r}행 × {c}열을 읽었습니다(열 이름 줄 포함).': 'Read a table of {r} rows × {c} columns (header row included).',
+    '표를 찾지 못했습니다. 표의 칸들을 선택해 복사했는지 확인하세요.': 'No table found. Check that you selected and copied the table cells.', '아래로 펼침': 'Spread down', '좌우로 펼침': 'Spread right', '어두운 화면': 'Dark', '밝은 화면': 'Light', '종류 없음': 'No kind', '(모든 태그)': '(all tags)', '{g} 없음': 'No {g}', '읽기': 'Read',
     '닫기': 'Close', '태그 이름을 입력하세요.': 'Enter a tag name.', '같은 이름의 태그가 있습니다.': 'A tag with this name already exists.',
     '선택한 태그가 없습니다.': 'No tag selected.', '태그를 고르세요': 'Pick a tag', '이 태그의 노드만 표시': 'Show only this tag’s nodes',
     '지어낸 예시 데이터입니다.': 'This sample data is made up.', '위치': 'Location', '링크': 'Link',
@@ -660,7 +671,7 @@
         const isMd = ext === 'md' || ext === 'markdown';
         const tbl = isMd ? mdTable(text) : null;
         const r = extractText(text, name, isMd);
-        if (tbl && tbl.rows.length > 1 && r.doc.nodes.length <= 1) return tableDialog(name, [{ name: '', rows: tbl.rows }]);
+        if (tbl && tbl.rows.length > 1 && (r.doc.nodes.length <= 1 || tbl.rows.length - 1 >= r.doc.nodes.length)) return tableDialog(name, [{ name: '', rows: tbl.rows }]);
         return textDialog(r.doc, r.sugg, name, false);
       }
       toast(L('이 형식은 읽을 수 없습니다. JSON, CSV, TSV, XLSX, Markdown, TXT 파일을 쓰세요.'));
@@ -949,34 +960,94 @@
     return { kind: 'doc', sheets, tabs, tab, title: str(p1 && p1.value && p1.value.name) };
   }
 
+  /* 붙여 넣은 표 읽기: 브라우저에서 표를 복사하면 HTML(<table>)과 탭으로 나뉜 글자가 함께 온다 */
+  function tableFromHTML(html) {
+    const d = new DOMParser().parseFromString(html, 'text/html'); // 화면에 넣지 않고 읽기만 함
+    let best = null;
+    for (const t of d.querySelectorAll('table')) if (!best || t.rows.length > best.rows.length) best = t;
+    if (!best) return null;
+    const cellTextOf = (c) => { c.querySelectorAll('br').forEach((b) => b.replaceWith(' ')); return (c.textContent || '').replace(/\s+/g, ' ').trim(); };
+    return [...best.rows].map((r) => [...r.cells].map(cellTextOf));
+  }
+  function tableFromText(text) {
+    text = String(text || '').replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '');
+    if (!text) return null;
+    const md = mdTable(text);
+    if (md && md.rows.length > 1) return md.rows;
+    if (text.includes('\t')) return text.split('\n').map((l) => l.split('\t').map(str));
+    const rows = parseCSV(text);
+    return rows.length > 1 && rows[0].length > 1 ? rows : null;
+  }
+  /* 붙여 넣은 링크 정리: 앞뒤 공백·따옴표·<> 제거 */
+  const cleanLink = (s) => str(s).replace(/^[<"'“‘\s]+|[>"'”’\s]+$/g, '');
+  const looksLikeArtifact = (s) => /^https:\/\/(?:preview\.)?claude\.ai\/(?:code\/)?artifact\/\S+$/i.test(s) || /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[A-Za-z0-9_-]{22})$/.test(s);
+
   function claudeSheetDialog() {
+    const canRead = inClaude && !!capState.mcp;
+    let pasted = null;
     const m = modal(`<h3>${esc(L('Claude Doc 불러오기…'))}</h3>
-      <p class="dm-note">${esc(L('Claude 페이지에서 사용자의 Claude Docs 연결로 Claude Doc의 표(Overview 탭 또는 첫 탭)나 Claude Sheet를 읽습니다. 읽기만 하고 원본은 바꾸지 않습니다. 처음 읽을 때 claude.ai가 허용 여부를 묻습니다.'))}</p>
-      <div class="fld"><label>${esc(L('Claude Doc 또는 Sheet 링크'))}</label><input class="in text" id="dm-sheetlink" placeholder="https://claude.ai/artifact/…"></div>
-      <pre class="dm-pre" id="dm-log" hidden></pre>
-      <div class="row dm-actions"><button class="btn" data-x="no">${esc(L('닫기'))}</button><button class="btn primary" data-x="ok">${esc(L('읽기'))}</button></div>`,
+      <div class="dm-way"><h4>${esc(L('방법 1. 링크로 읽기'))}</h4>
+        <p class="dm-note">${esc(canRead ? L('Doc을 연 브라우저 주소창이나 공유 메뉴에서 https://claude.ai/artifact/… 로 시작하는 주소를 복사해 아래 칸에 붙여 넣고 "읽기"를 누르세요. 처음 읽을 때 claude.ai가 허용 여부를 묻습니다. 읽기만 하고 원본은 바꾸지 않습니다.') : L('링크로 읽기는 claude.ai에서 연 이 페이지에서만 됩니다. 아래 방법 2를 쓰세요.'))}</p>
+        <div class="row"><input class="in text" id="dm-sheetlink" placeholder="https://claude.ai/artifact/…" ${canRead ? '' : 'disabled'} autocomplete="off" spellcheck="false"><button class="btn primary" data-x="ok" ${canRead ? '' : 'disabled'}>${esc(L('읽기'))}</button></div>
+        <pre class="dm-pre" id="dm-log" hidden></pre>
+      </div>
+      <div class="dm-way"><h4>${esc(L('방법 2. 표를 복사해 붙여 넣기'))}</h4>
+        <p class="dm-note">${esc(L('Doc에서 표의 첫 칸(열 이름 줄)부터 마지막 칸까지 마우스로 끌어 선택하고 Ctrl+C(Mac은 ⌘+C)로 복사한 뒤, 아래 칸을 누르고 Ctrl+V(⌘+V)로 붙여 넣으세요.'))}</p>
+        <textarea class="in text" id="dm-paste" rows="4" placeholder="${esc(L('여기에 표를 붙여 넣기'))}"></textarea>
+        <div class="dm-note" id="dm-pastemsg"></div>
+      </div>
+      <div class="row dm-actions"><button class="btn" data-x="no">${esc(L('닫기'))}</button><button class="btn primary" data-x="paste" disabled>${esc(L('붙여 넣은 표로 계속'))}</button></div>`,
     async (ev, close, bg) => {
       const x = ev.target.closest('[data-x]');
       if (!x) return;
       if (x.dataset.x === 'no') { close(); return; }
-      const link = str(bg.querySelector('#dm-sheetlink').value);
-      if (!link) return;
+      const inp = bg.querySelector('#dm-sheetlink');
+      const link = cleanLink(inp.value);
+      inp.value = link;
+      if (x.dataset.x === 'paste') {
+        if (!pasted) return;
+        close();
+        tableDialog(L('붙여 넣은 표'), [{ name: L('붙여 넣은 표'), rows: pasted }], { link: isHttp(link) ? link : '' });
+        return;
+      }
       const pre = bg.querySelector('#dm-log');
       pre.hidden = false; pre.textContent = '';
       const log = (s) => { pre.textContent += s + '\n'; };
+      if (!link) { log(L('링크를 붙여 넣어 주세요. Doc 주소는 https://claude.ai/artifact/ 로 시작합니다.')); inp.focus(); return; }
+      if (!looksLikeArtifact(link)) { log(L('Claude Doc 주소 형태가 아닙니다. https://claude.ai/artifact/ 로 시작하는 주소를 붙여 넣어 주세요.')); inp.focus(); return; }
       x.disabled = true;
-      try {
-        const r = await readClaudeSheet(link, log);
-        if (r.kind === 'sheet') { close(); tableDialog('Claude Sheet', r.sheets, { link: isHttp(link) ? link : '' }); }
-        else if (r.kind === 'doc' && r.sheets.some((sh) => sh.rows.length > 1)) { close(); tableDialog(r.title || 'Claude Doc', r.sheets, { link: isHttp(link) ? link : '', prefer: /실험 목록|목록|list/i }); }
-        else if (r.kind === 'doc') log(L('"{t}" 탭에 읽을 표가 없습니다. 표가 있는 탭을 첫 번째 탭이나 "Overview" 탭으로 두세요.', { t: r.tab.name }));
-        else if (r.kind === 'doc-blocked') log(L('이 Claude Doc을 읽지 못했습니다(오류 코드: {c}). 허용 창에서 거절했거나 이 Doc을 볼 권한이 없을 수 있습니다. 대신 Doc의 표를 CSV로 내려받아 "파일 불러오기…"를 쓸 수 있습니다.', { c: r.code || '?' }));
-      } catch (e) {
-        log(`${L('실패')}: ${(e && e.code) || ''} ${(e && e.message) || ''}`);
+      const errs = [];
+      // 링크 전체로 한 번, 안 되면 링크 끝의 id만으로 한 번 더 시도한다
+      for (const ref of [...new Set([link, docIdFromLink(link)])]) {
+        try {
+          const r = await readClaudeSheet(ref, log);
+          if (r.kind === 'sheet') { close(); tableDialog('Claude Sheet', r.sheets, { link: isHttp(link) ? link : '' }); return; }
+          if (r.kind === 'doc' && r.sheets.some((sh) => sh.rows.length > 1)) { close(); tableDialog(r.title || 'Claude Doc', r.sheets, { link: isHttp(link) ? link : '', prefer: /실험 목록|목록|list/i }); return; }
+          if (r.kind === 'doc') { log(L('"{t}" 탭에 읽을 표가 없습니다. 표가 있는 탭을 첫 번째 탭이나 "Overview" 탭으로 두세요.', { t: r.tab.name })); x.disabled = false; return; }
+          errs.push(`read(doc) ${r.code || '?'}`);
+        } catch (e) {
+          errs.push(`${(e && e.code) || ''} ${(e && e.message) || ''}`.trim());
+        }
       }
+      errs.forEach((e, i) => log(`${L('시도 {n} 실패', { n: i + 1 })}: ${e}`));
+      if (errs.some((e) => /sheet/i.test(e))) log('\n' + L('이 페이지의 Claude Docs 연결은 지금 Claude Sheet만 읽을 수 있는 것으로 보입니다(claude.ai가 페이지에서 Doc 읽기를 막음). 방법 2로 Doc의 표를 복사해 붙여 넣으세요.'));
+      else log('\n' + L('허용 창에서 거절했거나 이 Doc을 볼 권한이 없을 수 있습니다. 방법 2로 표를 복사해 붙여 넣을 수 있습니다.'));
       x.disabled = false;
     });
-    void m;
+    const ta = m.bg.querySelector('#dm-paste'), msg = m.bg.querySelector('#dm-pastemsg'), go = m.bg.querySelector('[data-x=paste]');
+    const show = (rows) => {
+      pasted = rows && rows.length > 1 ? rows.filter((r) => r.some((c) => str(c))) : null;
+      go.disabled = !pasted;
+      msg.textContent = pasted ? L('표 {r}행 × {c}열을 읽었습니다(열 이름 줄 포함).', { r: pasted.length, c: Math.max(...pasted.map((r) => r.length)) }) : (ta.value.trim() ? L('표를 찾지 못했습니다. 표의 칸들을 선택해 복사했는지 확인하세요.') : '');
+    };
+    ta.addEventListener('paste', (ev) => {
+      const cd = ev.clipboardData; if (!cd) return;
+      const html = cd.getData('text/html'), text = cd.getData('text/plain');
+      const rows = (html && tableFromHTML(html)) || tableFromText(text);
+      if (rows) { ev.preventDefault(); ta.value = text || rows.map((r) => r.join('\t')).join('\n'); show(rows); }
+    });
+    ta.addEventListener('input', () => show(tableFromText(ta.value)));
+    m.bg.querySelector('#dm-sheetlink').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') m.bg.querySelector('[data-x=ok]').click(); });
   }
 
   /* 연결 시험: 이 페이지에서 Claude Docs 연결을 쓸 수 있는지 확인한다 (사용자 데이터는 읽지 않음) */
@@ -1442,7 +1513,7 @@
     el.innerHTML = `
       <div class="sec"><h4>${esc(L('데이터'))}</h4>
         <div class="row wrap"><button class="btn primary" data-dm="open">${esc(L('파일 불러오기…'))}</button><button class="btn" data-dm="export-json" ${doc.nodes.length ? '' : 'disabled'}>${esc(L('JSON 내보내기'))}</button></div>
-        ${inClaude ? `<div class="row wrap"><button class="btn" data-dm="claude-sheet" ${capState.mcp ? '' : 'disabled'}>${esc(L('Claude Doc 불러오기…'))}</button><button class="btn" data-dm="test">${esc(L('연결 시험'))}</button></div>` : ''}
+        <div class="row wrap"><button class="btn" data-dm="claude-sheet">${esc(L('Claude Doc 불러오기…'))}</button>${inClaude ? `<button class="btn" data-dm="test">${esc(L('연결 시험'))}</button>` : ''}</div>
         <button class="btn ghost" data-dm="sample">${esc(L('예시 데이터 (지어낸 데이터)'))}</button>
         <div class="dm-note">${esc(L('노드 {n}개 · 연결 {e}개 · 태그 {t}개', { n: doc.nodes.length, e: doc.edges.length, t: doc.tags.length }))}</div>
       </div>
@@ -1627,6 +1698,10 @@
 #dm-left{border-right:1px solid var(--line)}#dm-right{border-left:1px solid var(--line)}
 #dm-stage{position:relative;background:var(--paper);min-width:0;min-height:0;overflow:hidden}
 #dm-stage.dm-dark{background:#161A21}
+.dm-way{border:1px solid var(--line,#E3E6EB);border-radius:8px;padding:10px 12px;margin:10px 0}
+.dm-way h4{margin:0 0 4px;font-size:13px}
+.dm-way .row{gap:6px}
+.dm-way textarea{width:100%;resize:vertical;font-size:12px}
 #dm-stage.dm-dark #dm-empty{color:#A3ACBA}
 #dm-svg .dm-node.sel text{paint-order:normal}
 #dm-svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}

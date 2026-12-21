@@ -1735,7 +1735,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     '이 Claude Doc을 읽지 못했습니다(오류 코드: {c}). 허용 창에서 거절했거나 이 Doc을 볼 권한이 없을 수 있습니다. 대신 Doc의 표를 CSV로 내려받아 "파일 불러오기…"를 쓸 수 있습니다.': 'Could not read this Claude Doc (error code: {c}). Permission may have been declined, or you may not have access. You can download the table as CSV and use "Open file…" instead.',
     'Claude Doc, 탭 {n}개': 'Claude Doc, {n} tab(s)', '"{t}" 탭에서 표 {n}개를 찾았습니다.': 'Found {n} table(s) in the "{t}" tab.', '표 {n}': 'Table {n}', '이어 읽기': 'continuing',
     '표의 행 하나가 노드 하나가 됩니다. 지정하지 않은 열은 요약에 "열 이름: 값"으로 들어갑니다. 한 칸에 태그가 여러 개면 쉼표로 나누고, 앞의 #은 뗍니다.': 'Each table row becomes one node. Columns you do not assign go into the summary as "column: value". Several tags in one cell are split at commas, and a leading # is removed.',
-    '가지 1단계 (태그 종류)': 'Branch level 1 (tag kind)', '가지 2단계': 'Branch level 2', 'ID 기준으로 갱신 (같은 ID는 고치고, 새 ID는 추가)': 'Update by ID (same ID is updated, new IDs are added)',
+    '가지 1단계 (태그 종류)': 'Branch level 1 (tag kind)', '가지 2단계': 'Branch level 2', '노드 글자': 'Node label', '선행·후속 연결선 표시': 'Show prev/next links', '{s} {n}건': '{s}: {n}', '{s} {n}행': '{s}: {n} rows', '불러옴': 'loaded', '열 직접 지정': 'Map columns', 'ID 기준으로 갱신 (같은 ID는 고치고, 새 ID는 추가)': 'Update by ID (same ID is updated, new IDs are added)',
     '갱신 {u}개 · 새로 추가 {a}개 · 이번 원본에 없어 그대로 둔 노드 {k}개': '{u} updated · {a} added · {k} kept (not in this source)',
     '연결 표 (선택): 다른 시트의 행을 ID로 노드에 붙임': 'Linked table (optional): attach rows of another sheet to nodes by ID', '노드 ID가 든 열': 'Column with node IDs',
     '이 시트의 각 행이 같은 ID의 노드에 붙습니다. 태그를 누르면 그 태그가 붙은 행을 노드별로 묶어 오른쪽 패널에 보여 줍니다.': 'Each row of this sheet is attached to the node with the same ID. Clicking a tag lists its rows by node in the right panel.',
@@ -1812,7 +1812,9 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   let pending = []; // 태그 제안: {node, tag, by:'rule'|'source'|'claude'|'api', reason}
   let rejected = new Set(); // 'nodeId\u0000tag'
   let hist = [], fut = [];
-  const ui = Object.assign({ scope: 'all', tag: null, layout: 'tree', edges: true, dateLinks: true, sel: null, br1: '', br2: '', theme: 'dark', dir: 'down' }, safeJSON(lsGet(KEY_UI)) || {});
+  const ui = Object.assign({ scope: 'all', tag: null, layout: 'tree', edges: false, dateLinks: true, sel: null, br1: '', br2: '', theme: 'dark', dir: 'down', leaf: 'date', uiv: 2 }, safeJSON(lsGet(KEY_UI)) || {});
+  // uiv 2: 선행·후속 연결선은 기본으로 끄고, 트리의 노드 글자는 날짜로 (2026-12-21 DH 피드백)
+  if (!(ui.uiv >= 2)) { ui.edges = false; ui.leaf = 'date'; ui.uiv = 2; }
   let view = { x: 0, y: 0, z: 1 }, fitted = false, active = false;
 
   function safeJSON(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
@@ -2475,6 +2477,15 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   }
   const sheetScore = (sh) => { const m = guessMap(sh.rows[0] || []); return Object.keys(m).length + (m.prev != null ? 1 : 0) + (m.next != null ? 1 : 0); };
 
+  /* 캔버스 위 한 줄 안내: 무엇을 불러왔는지 + "열 직접 지정" */
+  let banner = null;
+  function showBanner(text, onRemap) { banner = { text, onRemap }; renderBanner(); }
+  function renderBanner() {
+    const el = $('#dm-banner'); if (!el) return;
+    el.hidden = !banner;
+    if (!banner) return;
+    el.innerHTML = `<span>${esc(banner.text)}</span><button class="btn ghost sm" data-bn="remap">${esc(L('열 직접 지정'))}</button><button class="dm-x" data-bn="close" title="✕">✕</button>`;
+  }
   function tableDialog(name, sheets, opts) {
     opts = opts || {};
     sheets = sheets.filter((s) => s.rows.length);
@@ -2500,6 +2511,31 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
       sheets.forEach((sh, i) => { if (i === si || di >= 0) return; const g = guessDetail(sh, ids); if (g.link >= 0) { di = i; det = g; } });
     };
     guess(); guessDet();
+    const doImport = (mode, auto) => {
+      const rows = sheets[si].rows;
+      const header = headerOn ? rows[0] : rows[0].map((_, j) => `#${j + 1}`);
+      const data = headerOn ? rows.slice(1) : rows;
+      const r = rowsToDoc(header, data, map, name, sheets[si].name, headerOn ? 1 : 0, { direct, link: opts.link });
+      if (!r.doc.nodes.length) { toast(L('읽을 수 있는 항목이 없습니다.')); return; }
+      if (di >= 0 && det.link >= 0) {
+        const ids = new Set(r.doc.nodes.map((n) => n.id));
+        r.doc.records = detailRecords(sheets[di], det, ids);
+        r.doc.recordsLabel = sheets[di].name;
+      }
+      // 자동 불러오기: 지금 데이터와 ID가 겹치면 ID 기준으로 갱신, 아니면 새로 바꿈
+      if (auto) mode = doc.nodes.some((n) => r.doc.nodes.some((x) => x.id === n.id)) ? 'merge' : 'replace';
+      // 태그 열이 둘 이상이면 앞의 두 열을 가지 1·2단계로 (예: 대분류 → 중분류)
+      const tg = (map.tagCols || []).map((j) => str(header[j]) || '#' + (j + 1));
+      if (tg.length && (mode === 'replace' || !ui.br1)) { ui.br1 = tg[0]; ui.br2 = tg[1] || ''; persistUI(); }
+      const rep = applyImport(r.doc, r.sugg, mode);
+      const line = L('{s} {n}건', { s: sheets[si].name || name, n: r.doc.nodes.length }) + (r.doc.records ? ' · ' + L('{s} {n}행', { s: r.doc.recordsLabel, n: r.doc.records.length }) : '') + ' ' + L('불러옴') + (rep ? ` (${rep})` : '');
+      showBanner(line, () => tableDialog(name, sheets, Object.assign({}, opts, { auto: false })));
+    };
+    // 링크로 읽은 표: ID와 제목 칸을 열 이름으로 찾았으면 열 지정 창 없이 바로 그린다
+    if (opts.auto && headerOn) {
+      const h = sheets[si].rows[0] || [];
+      if (map.id != null && map.title != null && FIELD_HINTS.id.test(str(h[map.id])) && FIELD_HINTS.title.test(str(h[map.title]))) { doImport('merge', true); return; }
+    }
     const body = () => {
       const rows = sheets[si].rows;
       const width = Math.max(...rows.slice(0, 50).map((r) => r.length));
@@ -2525,23 +2561,9 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
       const x = ev.target.closest('[data-x]');
       if (!x) return;
       if (x.dataset.x === 'no') { close(); return; }
-      const rows = sheets[si].rows;
-      const header = headerOn ? rows[0] : rows[0].map((_, j) => `#${j + 1}`);
-      const data = headerOn ? rows.slice(1) : rows;
       const mode = (bg.querySelector('input[name=dm-mode]:checked') || {}).value || 'replace';
-      const r = rowsToDoc(header, data, map, name, sheets[si].name, headerOn ? 1 : 0, { direct, link: opts.link });
       close();
-      if (!r.doc.nodes.length) { toast(L('읽을 수 있는 항목이 없습니다.')); return; }
-      if (di >= 0 && det.link >= 0) {
-        const ids = new Set(r.doc.nodes.map((n) => n.id));
-        r.doc.records = detailRecords(sheets[di], det, ids);
-        r.doc.recordsLabel = sheets[di].name;
-      }
-      // 태그 열이 둘 이상이면 앞의 두 열을 가지 1·2단계로 (예: 대분류 → 중분류)
-      const tg = (map.tagCols || []).map((j) => str(header[j]) || '#' + (j + 1));
-      if (tg.length && (mode === 'replace' || !ui.br1)) { ui.br1 = tg[0]; ui.br2 = tg[1] || ''; persistUI(); }
-      const rep = applyImport(r.doc, r.sugg, mode);
-      toast(rep || L('노드 {n}개를 찾았습니다.', { n: r.doc.nodes.length }) + (r.doc.records ? ' ' + L('연결 행 {n}개', { n: r.doc.records.length }) : ''));
+      doImport(mode, false);
     });
     const dlg = m.bg.querySelector('.modal');
     dlg.addEventListener('change', (ev) => {
@@ -2786,7 +2808,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
       if (x.dataset.x === 'paste') {
         if (!pasted) return;
         close();
-        tableDialog(L('붙여 넣은 표'), [{ name: L('붙여 넣은 표'), rows: pasted }], { link: isHttp(link) ? link : '' });
+        tableDialog(L('붙여 넣은 표'), [{ name: L('붙여 넣은 표'), rows: pasted }], { link: isHttp(link) ? link : '', auto: true });
         return;
       }
       const pre = bg.querySelector('#dm-log');
@@ -2800,8 +2822,8 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
       for (const ref of [...new Set([link, docIdFromLink(link)])]) {
         try {
           const r = await readClaudeSheet(ref, log);
-          if (r.kind === 'sheet') { close(); tableDialog('Claude Sheet', r.sheets, { link: isHttp(link) ? link : '' }); return; }
-          if (r.kind === 'doc' && r.sheets.some((sh) => sh.rows.length > 1)) { close(); tableDialog(r.title || 'Claude Doc', r.sheets, { link: isHttp(link) ? link : '', prefer: /실험 목록|목록|list/i }); return; }
+          if (r.kind === 'sheet') { close(); tableDialog('Claude Sheet', r.sheets, { link: isHttp(link) ? link : '', auto: true }); return; }
+          if (r.kind === 'doc' && r.sheets.some((sh) => sh.rows.length > 1)) { close(); tableDialog(r.title || 'Claude Doc', r.sheets, { link: isHttp(link) ? link : '', prefer: /실험 목록|목록|list/i, auto: true }); return; }
           if (r.kind === 'doc') { log(L('"{t}" 탭에 읽을 표가 없습니다. 표가 있는 탭을 첫 번째 탭이나 "Overview" 탭으로 두세요.', { t: r.tab.name })); x.disabled = false; return; }
           errs.push(`read(doc) ${r.code || '?'}`);
         } catch (e) {
@@ -2935,8 +2957,16 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     return out;
   }
   const byDate = (a, b) => (a.date && b.date ? a.date.localeCompare(b.date) : a.date ? -1 : b.date ? 1 : 0) || a.title.localeCompare(b.title);
+  /* 트리에서 노드 글자를 날짜로 할 때: 같은 날짜가 여럿이면 ID로 구분 */
+  let dcKey = null, dcMap = new Map();
+  const dateCount = (d) => { if (dcKey !== doc.nodes) { dcKey = doc.nodes; dcMap = new Map(); for (const x of doc.nodes) if (x.date) dcMap.set(x.date, (dcMap.get(x.date) || 0) + 1); } return dcMap.get(d) || 0; };
+  const leafIsDate = (n) => ui.leaf === 'date' && ui.layout === 'tree' && !!n.date;
   function boxSize(n) {
     const s = C.style(), fs = s.fontSize || 12;
+    if (leafIsDate(n)) {
+      const meta = [n.type === 'idea' ? L('아이디어') : '', dateCount(n.date) > 1 ? n.id : ''].filter(Boolean).join(' · ');
+      return { lines: [n.date], meta, tline: '', w: 150, h: 12 + fs * 1.3 + (meta ? fs * 1.25 : 0) + 8, fs };
+    }
     const lines = wrap(n.title, fs, NODE_W - 22, 2);
     const meta = [n.type === 'idea' ? L('아이디어') : '', n.date, n.status].filter(Boolean).join(' · ');
     // 가지로 쓰지 않은 종류의 태그(예: 시료·측정법)는 노드 안에 한 줄로 보여 준다
@@ -3227,8 +3257,10 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
       const idea = n.type === 'idea';
       if (leafOnly) {
         g.appendChild(svgEl('rect', { x: it.x - 4, y: it.y, width: it.w, height: it.h, rx: 6, fill: isSel ? P.sel : P.bg, 'fill-opacity': isSel ? 1 : 0.001, stroke: idea ? P.idea : isSel ? P.accent : 'none', 'stroke-width': 1.1, 'stroke-dasharray': idea ? '5 3' : null }));
-        it.lines.forEach((ln, i) => g.appendChild(svgEl('text', { x: it.x + 6, y: it.y + 10 + it.fs * (1 + i * 1.3) - 1, 'font-size': it.fs, fill: P.ink, 'font-weight': idea ? null : '500' }, [ln])));
-        const meta = [it.meta, dupLabel].filter(Boolean).join(' · ');
+        // 날짜만 있는 짧은 노드는 '중복' 표시를 같은 줄에 붙인다 (줄 높이를 따로 잡지 않았으므로)
+        const inl = !it.meta && dupLabel && it.lines.length === 1 && it.lines[0].length <= 12;
+        it.lines.forEach((ln, i) => { const t = svgEl('text', { x: it.x + 6, y: it.y + 10 + it.fs * (1 + i * 1.3) - 1, 'font-size': it.fs, fill: P.ink, 'font-weight': idea ? null : '500' }, [ln]); if (inl && i === 0) t.appendChild(svgEl('tspan', { fill: P.ink2, 'font-weight': 'normal', 'font-size': it.fs - 1.5 }, ['  ' + dupLabel])); g.appendChild(t); });
+        const meta = [it.meta, inl ? '' : dupLabel].filter(Boolean).join(' · ');
         const tl = it.tline ? it.fs * 1.2 : 0;
         if (meta) g.appendChild(svgEl('text', { x: it.x + 6, y: it.y + it.h - 9 - tl, 'font-size': it.fs - 1.5, fill: idea ? P.idea : P.ink2 }, [wrap(meta, it.fs - 1.5, it.w - 16, 1)[0]]));
         if (it.tline) g.appendChild(svgEl('text', { x: it.x + 6, y: it.y + it.h - 9, 'font-size': it.fs - 2, fill: P.accent, 'fill-opacity': 0.85 }, [wrap(it.tline, it.fs - 2, it.w - 16, 1)[0]]));
@@ -3308,10 +3340,11 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
       </div>
       <div class="sec"><h4>${esc(L('배치'))}</h4>${seg('layout', [['tree', '주제별 트리'], ['timeline', '날짜 축']])}
         ${ui.layout === 'tree' ? seg('dir', [['down', '아래로 펼침'], ['right', '좌우로 펼침']]) : ''}
+        ${ui.layout === 'tree' && doc.nodes.some((n) => n.date) ? `<div class="fld"><label>${esc(L('노드 글자'))}</label>${seg('leaf', [['date', '날짜'], ['title', '제목']])}</div>` : ''}
         ${seg('theme', [['dark', '어두운 화면'], ['light', '밝은 화면']])}
         ${tagGroups().length ? `<div class="fld"><label>${esc(L('가지 1단계 (태그 종류)'))}</label><select class="in text" data-br="br1"><option value="">${esc(L('(모든 태그)'))}</option>${tagGroups().map((g) => `<option ${g === br(1) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>
           ${br(1) && ui.layout === 'tree' ? `<div class="fld"><label>${esc(L('가지 2단계'))}</label><select class="in text" data-br="br2"><option value="">${esc(L('(없음)'))}</option>${tagGroups().filter((g) => g !== br(1)).map((g) => `<option ${g === br(2) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>` : ''}` : ''}
-        <label class="dm-chk"><input type="checkbox" data-uichk="edges" ${ui.edges ? 'checked' : ''}> ${esc(L('연결선 표시'))}</label>
+        <label class="dm-chk"><input type="checkbox" data-uichk="edges" ${ui.edges ? 'checked' : ''}> ${esc(L('선행·후속 연결선 표시'))}</label>
         ${ui.layout === 'timeline' ? `<label class="dm-chk"><input type="checkbox" data-uichk="dateLinks" ${ui.dateLinks ? 'checked' : ''}> ${esc(L('날짜순 연결'))}</label>` : ''}
       </div>
       <div class="sec"><h4>${esc(L('태그'))} <span class="sub">${doc.tags.length}</span></h4>
@@ -3382,7 +3415,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
       ${prev.length || next.length ? `<div class="sec"><h4>${esc(L('연결'))}</h4>${prev.map((m) => `<button class="dm-link" data-goto="${esc(m.id)}">← ${esc(L('선행'))}: ${esc(m.title)}</button>`).join('')}${next.map((m) => `<button class="dm-link" data-goto="${esc(m.id)}">→ ${esc(L('후속'))}: ${esc(m.title)}</button>`).join('')}</div>` : ''}`;
   }
 
-  function renderAll() { if (!active) return; renderLeft(); renderRight(); renderCanvas(); }
+  function renderAll() { if (!active) return; renderLeft(); renderRight(); renderCanvas(); renderBanner(); }
 
   /* ---------- export ---------- */
   function exportSVG() {
@@ -3415,6 +3448,11 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     const fileIn = $('#dm-file');
     fileIn.addEventListener('change', () => { const f = fileIn.files[0]; fileIn.value = ''; if (f) importFile(f); });
     const stage = $('#dm-stage');
+    const bn = $('#dm-banner');
+    if (bn) {
+      bn.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+      bn.addEventListener('click', (ev) => { const b = ev.target.closest('[data-bn]'); if (!b) return; const cb = banner && banner.onRemap; if (b.dataset.bn === 'remap' && cb) cb(); else { banner = null; renderBanner(); } });
+    }
     stage.addEventListener('dragover', (ev) => { if ([...ev.dataTransfer.types].includes('Files')) { ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; } });
     stage.addEventListener('drop', (ev) => { const f = ev.dataTransfer.files[0]; if (!f) return; ev.preventDefault(); importFile(f); });
 
@@ -3510,6 +3548,11 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
 #dm-left{border-right:1px solid var(--line)}#dm-right{border-left:1px solid var(--line)}
 #dm-stage{position:relative;background:var(--paper);min-width:0;min-height:0;overflow:hidden}
 #dm-stage.dm-dark{background:#161A21}
+#dm-banner{position:absolute;top:10px;left:12px;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:8px;background:#FFFFFF;border:1px solid #D5DAE1;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.08);max-width:80%;z-index:3}
+#dm-stage.dm-dark #dm-banner{background:#262B35;border-color:#2C323D;color:#F2F4F7}
+#dm-stage.dm-dark #dm-banner .btn{color:#F2F4F7;border-color:#3A414D;background:transparent}
+#dm-stage.dm-dark #dm-banner .dm-x{color:#A3ACBA}
+#dm-banner .btn.sm{padding:3px 8px;font-size:12px}
 .dm-rec{border-left:3px solid #F28C28;padding:4px 0 4px 8px;margin:6px 0}
 .dm-rec-name{font-weight:600;font-size:13px;margin-bottom:2px}
 .dm-link.inline{display:inline;padding:0 2px}
@@ -3579,7 +3622,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     wrap.id = 'dm-wrap';
     wrap.className = 'dm-only';
     wrap.innerHTML = `<aside id="dm-left"></aside>
-      <div id="dm-stage"><svg id="dm-svg" xmlns="${NS}"><g id="dm-fig"></g></svg><div id="dm-empty" hidden></div></div>
+      <div id="dm-stage"><svg id="dm-svg" xmlns="${NS}"><g id="dm-fig"></g></svg><div id="dm-empty" hidden></div><div id="dm-banner" hidden></div></div>
       <aside id="dm-right"></aside>
       <input type="file" id="dm-file" hidden accept=".json,.csv,.tsv,.xlsx,.xlsm,.xls,.md,.markdown,.txt,application/json,text/csv,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">`;
     main.appendChild(wrap);

@@ -56,12 +56,15 @@
     '이 Claude Doc을 읽지 못했습니다(오류 코드: {c}). 허용 창에서 거절했거나 이 Doc을 볼 권한이 없을 수 있습니다. 대신 Doc의 표를 CSV로 내려받아 "파일 불러오기…"를 쓸 수 있습니다.': 'Could not read this Claude Doc (error code: {c}). Permission may have been declined, or you may not have access. You can download the table as CSV and use "Open file…" instead.',
     'Claude Doc, 탭 {n}개': 'Claude Doc, {n} tab(s)', '"{t}" 탭에서 표 {n}개를 찾았습니다.': 'Found {n} table(s) in the "{t}" tab.', '표 {n}': 'Table {n}', '이어 읽기': 'continuing',
     '표의 행 하나가 노드 하나가 됩니다. 지정하지 않은 열은 요약에 "열 이름: 값"으로 들어갑니다. 한 칸에 태그가 여러 개면 쉼표로 나누고, 앞의 #은 뗍니다.': 'Each table row becomes one node. Columns you do not assign go into the summary as "column: value". Several tags in one cell are split at commas, and a leading # is removed.',
-    '가지 1단계 (태그 종류)': 'Branch level 1 (tag kind)', '가지 2단계': 'Branch level 2', '방법 1. 링크로 읽기': 'Option 1. Read from the link', '방법 2. 표를 복사해 붙여 넣기': 'Option 2. Copy and paste the table',
-    'Doc을 연 브라우저 주소창이나 공유 메뉴에서 https://claude.ai/artifact/… 로 시작하는 주소를 복사해 아래 칸에 붙여 넣고 "읽기"를 누르세요. 처음 읽을 때 claude.ai가 허용 여부를 묻습니다. 읽기만 하고 원본은 바꾸지 않습니다.': 'Copy the address that starts with https://claude.ai/artifact/… from the address bar or the share menu of the Doc, paste it below and press "Read". claude.ai asks for permission on the first read. The original is only read, never changed.',
+    '가지 1단계 (태그 종류)': 'Branch level 1 (tag kind)', '가지 2단계': 'Branch level 2', '방법 1. 링크로 읽기': 'Option 1. Read from the link', 'Doc 링크 얻는 법': 'How to get the Doc link',
+    'Claude 앱이나 claude.ai에서 불러올 Doc을 엽니다.': 'Open the Doc in the Claude app or on claude.ai.',
+    '오른쪽 위 공유 버튼을 누르고 "비공개 링크 복사"를 누릅니다.': 'Press the Share button at the top right, then "Copy private link".',
+    '아래 칸에 붙여 넣고(Ctrl+V, Mac은 ⌘+V) "읽기"를 누릅니다.': 'Paste it below (Ctrl+V, ⌘+V on Mac) and press "Read".',
+    '브라우저로 열었다면 주소창의 https://claude.ai/artifact/… 주소를 복사해도 됩니다. 처음 읽을 때 claude.ai가 허용 여부를 묻고, 원본은 읽기만 합니다.': 'In a browser you can also copy the https://claude.ai/artifact/… address from the address bar. claude.ai asks for permission on the first read; the original is only read.', '방법 2. 표를 복사해 붙여 넣기': 'Option 2. Copy and paste the table',
     '링크로 읽기는 claude.ai에서 연 이 페이지에서만 됩니다. 아래 방법 2를 쓰세요.': 'Reading from a link works only when this page is opened on claude.ai. Use option 2 below.',
     'Doc에서 표의 첫 칸(열 이름 줄)부터 마지막 칸까지 마우스로 끌어 선택하고 Ctrl+C(Mac은 ⌘+C)로 복사한 뒤, 아래 칸을 누르고 Ctrl+V(⌘+V)로 붙여 넣으세요.': 'In the Doc, drag from the first cell (the header row) to the last cell, copy with Ctrl+C (⌘+C on Mac), click the box below and paste with Ctrl+V (⌘+V).',
     '여기에 표를 붙여 넣기': 'Paste the table here', '붙여 넣은 표로 계속': 'Continue with the pasted table', '붙여 넣은 표': 'Pasted table',
-    '링크를 붙여 넣어 주세요. Doc 주소는 https://claude.ai/artifact/ 로 시작합니다.': 'Paste a link first. A Doc address starts with https://claude.ai/artifact/.',
+    '링크를 붙여 넣어 주세요. Doc 오른쪽 위 공유 버튼 → "비공개 링크 복사"로 얻을 수 있고, https://claude.ai/artifact/ 로 시작합니다.': 'Paste a link first. Get it from the Share button at the top right of the Doc → "Copy private link"; it starts with https://claude.ai/artifact/.',
     'Claude Doc 주소 형태가 아닙니다. https://claude.ai/artifact/ 로 시작하는 주소를 붙여 넣어 주세요.': 'This is not a Claude Doc address. Paste an address that starts with https://claude.ai/artifact/.',
     '시도 {n} 실패': 'Attempt {n} failed',
     '이 페이지의 Claude Docs 연결은 지금 Claude Sheet만 읽을 수 있는 것으로 보입니다(claude.ai가 페이지에서 Doc 읽기를 막음). 방법 2로 Doc의 표를 복사해 붙여 넣으세요.': 'The Claude Docs connection of this page seems to read only Claude Sheets for now (claude.ai blocks reading Docs from a page). Use option 2 to copy and paste the table.',
@@ -987,7 +990,7 @@
     let pasted = null;
     const m = modal(`<h3>${esc(L('Claude Doc 불러오기…'))}</h3>
       <div class="dm-way"><h4>${esc(L('방법 1. 링크로 읽기'))}</h4>
-        <p class="dm-note">${esc(canRead ? L('Doc을 연 브라우저 주소창이나 공유 메뉴에서 https://claude.ai/artifact/… 로 시작하는 주소를 복사해 아래 칸에 붙여 넣고 "읽기"를 누르세요. 처음 읽을 때 claude.ai가 허용 여부를 묻습니다. 읽기만 하고 원본은 바꾸지 않습니다.') : L('링크로 읽기는 claude.ai에서 연 이 페이지에서만 됩니다. 아래 방법 2를 쓰세요.'))}</p>
+        ${canRead ? `<div class="dm-note"><b>${esc(L('Doc 링크 얻는 법'))}</b><ol class="dm-steps"><li>${esc(L('Claude 앱이나 claude.ai에서 불러올 Doc을 엽니다.'))}</li><li>${esc(L('오른쪽 위 공유 버튼을 누르고 "비공개 링크 복사"를 누릅니다.'))}</li><li>${esc(L('아래 칸에 붙여 넣고(Ctrl+V, Mac은 ⌘+V) "읽기"를 누릅니다.'))}</li></ol>${esc(L('브라우저로 열었다면 주소창의 https://claude.ai/artifact/… 주소를 복사해도 됩니다. 처음 읽을 때 claude.ai가 허용 여부를 묻고, 원본은 읽기만 합니다.'))}</div>` : `<p class="dm-note">${esc(L('링크로 읽기는 claude.ai에서 연 이 페이지에서만 됩니다. 아래 방법 2를 쓰세요.'))}</p>`}
         <div class="row"><input class="in text" id="dm-sheetlink" placeholder="https://claude.ai/artifact/…" ${canRead ? '' : 'disabled'} autocomplete="off" spellcheck="false"><button class="btn primary" data-x="ok" ${canRead ? '' : 'disabled'}>${esc(L('읽기'))}</button></div>
         <pre class="dm-pre" id="dm-log" hidden></pre>
       </div>
@@ -1013,7 +1016,7 @@
       const pre = bg.querySelector('#dm-log');
       pre.hidden = false; pre.textContent = '';
       const log = (s) => { pre.textContent += s + '\n'; };
-      if (!link) { log(L('링크를 붙여 넣어 주세요. Doc 주소는 https://claude.ai/artifact/ 로 시작합니다.')); inp.focus(); return; }
+      if (!link) { log(L('링크를 붙여 넣어 주세요. Doc 오른쪽 위 공유 버튼 → "비공개 링크 복사"로 얻을 수 있고, https://claude.ai/artifact/ 로 시작합니다.')); inp.focus(); return; }
       if (!looksLikeArtifact(link)) { log(L('Claude Doc 주소 형태가 아닙니다. https://claude.ai/artifact/ 로 시작하는 주소를 붙여 넣어 주세요.')); inp.focus(); return; }
       x.disabled = true;
       const errs = [];
@@ -1700,6 +1703,7 @@
 #dm-stage.dm-dark{background:#161A21}
 .dm-way{border:1px solid var(--line,#E3E6EB);border-radius:8px;padding:10px 12px;margin:10px 0}
 .dm-way h4{margin:0 0 4px;font-size:13px}
+.dm-steps{margin:4px 0 6px;padding-left:20px}.dm-steps li{margin:2px 0}
 .dm-way .row{gap:6px}
 .dm-way textarea{width:100%;resize:vertical;font-size:12px}
 #dm-stage.dm-dark #dm-empty{color:#A3ACBA}

@@ -1735,7 +1735,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     '이 Claude Doc을 읽지 못했습니다(오류 코드: {c}). 허용 창에서 거절했거나 이 Doc을 볼 권한이 없을 수 있습니다. 대신 Doc의 표를 CSV로 내려받아 "파일 불러오기…"를 쓸 수 있습니다.': 'Could not read this Claude Doc (error code: {c}). Permission may have been declined, or you may not have access. You can download the table as CSV and use "Open file…" instead.',
     'Claude Doc, 탭 {n}개': 'Claude Doc, {n} tab(s)', '"{t}" 탭에서 표 {n}개를 찾았습니다.': 'Found {n} table(s) in the "{t}" tab.', '표 {n}': 'Table {n}', '이어 읽기': 'continuing',
     '표의 행 하나가 노드 하나가 됩니다. 지정하지 않은 열은 요약에 "열 이름: 값"으로 들어갑니다. 한 칸에 태그가 여러 개면 쉼표로 나누고, 앞의 #은 뗍니다.': 'Each table row becomes one node. Columns you do not assign go into the summary as "column: value". Several tags in one cell are split at commas, and a leading # is removed.',
-    '가지 1단계 (태그 종류)': 'Branch level 1 (tag kind)', '가지 2단계': 'Branch level 2', '종류 없음': 'No kind', '(모든 태그)': '(all tags)', '{g} 없음': 'No {g}', '읽기': 'Read',
+    '가지 1단계 (태그 종류)': 'Branch level 1 (tag kind)', '가지 2단계': 'Branch level 2', '아래로 펼침': 'Spread down', '좌우로 펼침': 'Spread right', '어두운 화면': 'Dark', '밝은 화면': 'Light', '종류 없음': 'No kind', '(모든 태그)': '(all tags)', '{g} 없음': 'No {g}', '읽기': 'Read',
     '닫기': 'Close', '태그 이름을 입력하세요.': 'Enter a tag name.', '같은 이름의 태그가 있습니다.': 'A tag with this name already exists.',
     '선택한 태그가 없습니다.': 'No tag selected.', '태그를 고르세요': 'Pick a tag', '이 태그의 노드만 표시': 'Show only this tag’s nodes',
     '지어낸 예시 데이터입니다.': 'This sample data is made up.', '위치': 'Location', '링크': 'Link',
@@ -1792,7 +1792,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   let pending = []; // 태그 제안: {node, tag, by:'rule'|'source'|'claude'|'api', reason}
   let rejected = new Set(); // 'nodeId\u0000tag'
   let hist = [], fut = [];
-  const ui = Object.assign({ scope: 'all', tag: null, layout: 'tree', edges: true, dateLinks: true, sel: null, br1: '', br2: '' }, safeJSON(lsGet(KEY_UI)) || {});
+  const ui = Object.assign({ scope: 'all', tag: null, layout: 'tree', edges: true, dateLinks: true, sel: null, br1: '', br2: '', theme: 'dark', dir: 'down' }, safeJSON(lsGet(KEY_UI)) || {});
   let view = { x: 0, y: 0, z: 1 }, fitted = false, active = false;
 
   function safeJSON(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
@@ -2804,19 +2804,22 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
         for (const sg of subGroups(g)) {
           const kid = { g: sg, x: sx, y: top + HH + 44, h: KH };
           const col = column(sg, sx, kid.y + KH);
-          kid.w = Math.max(col.w, textW(`${sg.label}  ${sg.nodes.length}`, 12, true) + 36);
+          const kl = textW(`${sg.label}  ${sg.nodes.length}`, 12, true) + 36, span = Math.max(col.w, kl);
+          // 머리는 글자 폭만큼만, 아래 노드 묶음의 가운데에 둔다
+          kid.w = Math.min(span, Math.max(kl, 110)); kid.x = sx + (span - kid.w) / 2;
           kid.spines = col.spines;
           head.kids.push(kid);
-          sx += kid.w + 20;
+          sx += span + 20;
         }
-        head.w = Math.max(sx - 20 - x, labW);
+        head.span = Math.max(sx - 20 - x, labW);
       } else {
         const col = column(g, x, top + HH);
-        head.w = Math.max(col.w, labW);
+        head.span = Math.max(col.w, labW);
         head.spines = col.spines;
       }
+      head.w = Math.min(head.span, Math.max(labW, 140)); head.x = x + (head.span - head.w) / 2;
       heads.push(head);
-      x += head.w + gapX;
+      x += head.span + gapX;
     }
     const totalW = Math.max(0, x - gapX);
     const rootLabel = ui.scope === 'tag' && ui.tag ? ui.tag : (doc.title || L('전체'));
@@ -2853,91 +2856,167 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     return { items, heads: [], root: null, axis, lanes: lanesOut };
   }
 
+  /* 좌우 배치: 중심(왼쪽) → 1단계 → 2단계 → 노드(오른쪽에 세로로). 부모는 자식들의 가운데에 둔다. */
+  function layoutTreeRight(nodes) {
+    const G = groups(nodes), items = [], heads = [], two = !!br(2);
+    const gapX = 64, HH = 34, KH = 30;
+    const rootLabel = ui.scope === 'tag' && ui.tag ? ui.tag : (doc.title || L('전체'));
+    const rw = Math.max(160, textW(rootLabel, 15, true) + 48);
+    const w1 = Math.max(140, ...G.map((g) => textW(`${g.label}  ${g.nodes.length}`, 13, true) + 40));
+    const subs = new Map(G.map((g) => [g, two ? subGroups(g) : []]));
+    const w2 = two ? Math.max(120, ...[...subs.values()].flat().map((k) => textW(`${k.label}  ${k.nodes.length}`, 12, true) + 36)) : 0;
+    const x1 = rw + gapX, x2 = x1 + w1 + gapX, xl = (two ? x2 + w2 : x1 + w1) + gapX;
+    let y = 0;
+    const stack = (g) => { // 노드를 세로로 쌓고 [위, 아래]를 돌려줌
+      const y0 = y;
+      for (const n of [...g.nodes].sort(byDate)) { const b = boxSize(n); items.push({ n, g, x: xl, y, ...b }); y += b.h + 10; }
+      const y1 = y - 10; y += 8;
+      return [y0, y1];
+    };
+    for (const g of G) {
+      const head = { g, x: x1, w: w1, h: HH };
+      let top, bot;
+      if (two) {
+        head.kids = [];
+        for (const sg of subs.get(g)) {
+          const [a, b] = stack(sg);
+          head.kids.push({ g: sg, x: x2, w: w2, h: KH, y: (a + b) / 2 - KH / 2 });
+          y += 6;
+        }
+        top = head.kids[0].y; bot = head.kids[head.kids.length - 1].y + KH;
+      } else { [top, bot] = stack(g); }
+      head.y = (top + bot) / 2 - HH / 2;
+      heads.push(head);
+      y += 18;
+    }
+    const total = Math.max(0, y - 18);
+    const root = { label: rootLabel, x: 0, y: total / 2 - 22, w: rw, h: 44 };
+    return { items, heads, root, axis: null, lanes: null, dir: 'right' };
+  }
+
+  /* 화면 색. 어두운 화면은 레퍼런스(짙은 남색 배경, 주황 중심·연결선, 잎은 글자만)를 따른다. */
+  const DARK = { bg: '#161A21', accent: '#F28C28', head: '#262B35', head2: '#1E232B', ink: '#F2F4F7', ink2: '#A3ACBA', ink3: '#6B7483', edge: '#8C95A3', idea: '#B79CF0', lane: '#1C212A', line: '#2C323D', sel: '#3A2A1A' };
+  const isDark = () => ui.theme !== 'light';
+
   /* ---------- rendering ---------- */
   let svg, fig, lay = null;
   function renderCanvas() {
     if (!svg) return;
-    const s = C.style();
+    const s = C.style(), dark = isDark(), P = DARK;
     const nodes = visibleNodes();
     fig.innerHTML = '';
     fig.setAttribute('font-family', C.fontFamily());
+    const stage = $('#dm-stage'); if (stage) stage.classList.toggle('dm-dark', dark);
     const empty = $('#dm-empty');
     empty.hidden = !!doc.nodes.length;
     if (!doc.nodes.length) { lay = null; return; }
-    lay = ui.layout === 'timeline' ? layoutTimeline(nodes) : layoutTree(nodes);
-    const defs = svgEl('defs', {}, [
-      svgEl('marker', { id: 'dm-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, [svgEl('path', { d: 'M0 0L10 5L0 10z', fill: '#5C6672' })]),
-      svgEl('marker', { id: 'dm-arrow-idea', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, [svgEl('path', { d: 'M0 0L10 5L0 10z', fill: '#6F52A6' })]),
-      svgEl('marker', { id: 'dm-arrow-date', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' }, [svgEl('path', { d: 'M0 0L10 5L0 10z', fill: '#B4BCC8' })]),
-    ]);
-    fig.appendChild(defs);
+    lay = ui.layout === 'timeline' ? layoutTimeline(nodes) : ui.dir === 'right' ? layoutTreeRight(nodes) : layoutTree(nodes);
+    const right = lay.dir === 'right';
+    const ink = dark ? P.ink : (s.textColor || '#1A1A1A'), ink2 = dark ? P.ink2 : '#5C6672';
+    const edgeCol = dark ? P.edge : '#5C6672', ideaCol = dark ? P.idea : '#6F52A6';
+    const mk = (id, fill, size) => svgEl('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: size, markerHeight: size, orient: 'auto-start-reverse' }, [svgEl('path', { d: 'M0 0L10 5L0 10z', fill })]);
+    fig.appendChild(svgEl('defs', {}, [mk('dm-arrow', edgeCol, 7), mk('dm-arrow-idea', ideaCol, 7), mk('dm-arrow-date', dark ? P.ink3 : '#B4BCC8', 6)]));
     const stroke = s.stroke || '#1A1A1A', sw = s.strokeWidth || 1.2, rad = s.radius == null ? 4 : s.radius;
     const back = svgEl('g'), mid = svgEl('g'), front = svgEl('g');
     fig.append(back, mid, front);
+    if (dark) back.appendChild(svgEl('rect', { x: -100000, y: -100000, width: 200000, height: 200000, fill: P.bg, 'data-bg': '1' }));
+
+    // 트리: 부모 → 분기점(작은 점) → 자식으로 퍼지는 곡선
+    const branchCol = (g) => (dark ? P.accent : g ? g.color : '#9AA3B2');
+    const dotAt = (x, y, col) => back.appendChild(svgEl('circle', { cx: x, cy: y, r: 3.6, fill: col }));
+    const curve = (d, col, op) => back.appendChild(svgEl('path', { d, fill: 'none', stroke: col, 'stroke-width': dark ? 1.6 : 1.3, 'stroke-opacity': op == null ? 1 : op, 'stroke-linecap': 'round' }));
+    // from = 부모 상자, kids = [{x,y,w,h}] 자식 상자. 아래로 펼칠 때는 위 가운데로, 좌우일 때는 왼쪽 가운데로 들어간다.
+    function fan(from, kids, col, op) {
+      if (!kids.length) return;
+      if (right) {
+        const sx = from.x + from.w, sy = from.y + from.h / 2, dx = sx + 22;
+        curve(`M${sx} ${sy}H${dx}`, col, op); dotAt(dx, sy, col);
+        for (const k of kids) { const ky = k.y + k.h / 2, kx = k.x - 4, m = (dx + kx) / 2; curve(`M${dx} ${sy}C${m} ${sy} ${m} ${ky} ${kx} ${ky}`, col, op); }
+      } else {
+        const sx = from.x + from.w / 2, sy = from.y + from.h, dy = sy + 16;
+        curve(`M${sx} ${sy}V${dy}`, col, op); dotAt(sx, dy, col);
+        for (const k of kids) { const kx = k.x + k.w / 2, ky = k.y - 2, m = (dy + ky) / 2; curve(`M${sx} ${dy}C${sx} ${m} ${kx} ${m} ${kx} ${ky}`, col, op); }
+      }
+    }
+    // 아래로 펼친 배치의 노드 기둥: 분기점에서 각 노드 왼쪽으로 휘어 들어감
+    function column(h, col) {
+      const sx = h.x + h.w / 2, sy = h.y + h.h;
+      for (const sp of h.spines || []) {
+        const mine = lay.items.filter((it) => it.spineX === sp.x && it.g === h.g);
+        if (!mine.length) continue;
+        const dy = sy + 16;
+        curve(`M${sx} ${sy}V${dy}`, col); dotAt(sx, dy, col);
+        if (Math.abs(sp.x - sx) > 1) curve(`M${sx} ${dy}H${sp.x}`, col);
+        for (const it of mine) { const ly = it.y + it.h / 2; curve(`M${sp.x} ${dy}V${ly - 10}Q${sp.x} ${ly} ${sp.x + 10} ${ly}H${it.x - 4}`, col, 0.85); }
+      }
+    }
+    function drawHead(h, level) {
+      const col = h.g.color, tagged = !!h.g.tag;
+      const fill = dark ? (level === 1 ? P.head : P.head2) : (level === 1 ? tint(col) : '#FFFFFF');
+      const st = dark ? P.accent : col;
+      front.appendChild(svgEl('g', { 'data-tag': h.g.tag || '', class: 'dm-head' }, [
+        svgEl('rect', { x: h.x, y: h.y, width: h.w, height: h.h, rx: dark ? 8 : h.h / 2, fill, stroke: st, 'stroke-opacity': dark && level === 2 ? 0.6 : 1, 'stroke-width': dark ? 1.2 : sw, 'stroke-dasharray': tagged ? null : '4 3' }),
+        svgEl('text', { x: h.x + h.w / 2, y: h.y + h.h / 2 + 4.5, 'text-anchor': 'middle', 'font-size': level === 1 ? 13 : 12, 'font-weight': 'bold', fill: dark ? P.ink : '#1A1A1A' }, [h.g.label, svgEl('tspan', { fill: dark ? P.ink3 : '#5C6672', 'font-weight': 'normal' }, [`  ${h.g.nodes.length}`])]),
+      ]));
+    }
 
     if (lay.root) {
       const r = lay.root;
-      front.appendChild(svgEl('g', {}, [
+      fan(r, lay.heads, dark ? P.accent : '#9AA3B2');
+      for (const h of lay.heads) {
+        const col = branchCol(h.g);
+        if (h.kids) {
+          fan(h, h.kids, col);
+          for (const k of h.kids) { if (right) fan(k, lay.items.filter((it) => it.g === k.g), branchCol(k.g), 0.85); else column(k, branchCol(k.g)); }
+        } else if (right) fan(h, lay.items.filter((it) => it.g === h.g), col, 0.85);
+        else column(h, col);
+      }
+      // 중심 노드: 어두운 화면은 주황 바탕 + 흰 글씨 + 작은 아이콘
+      const iconX = r.x + 18, cy = r.y + r.h / 2;
+      front.appendChild(svgEl('g', {}, dark ? [
+        svgEl('rect', { x: r.x, y: r.y, width: r.w, height: r.h, rx: 10, fill: P.accent }),
+        svgEl('circle', { cx: iconX, cy, r: 5.5, fill: 'none', stroke: '#FFFFFF', 'stroke-width': 1.6 }),
+        svgEl('circle', { cx: iconX, cy, r: 1.8, fill: '#FFFFFF' }),
+        svgEl('text', { x: r.x + r.w / 2 + 8, y: cy + 5, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 'bold', fill: '#FFFFFF' }, [r.label]),
+      ] : [
         svgEl('rect', { x: r.x, y: r.y, width: r.w, height: r.h, rx: rad + 4, fill: '#FFFFFF', stroke, 'stroke-width': sw * 1.4 }),
-        svgEl('text', { x: r.x + r.w / 2, y: r.y + r.h / 2 + 5, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 'bold', fill: s.textColor || '#1A1A1A' }, [r.label]),
+        svgEl('text', { x: r.x + r.w / 2, y: cy + 5, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 'bold', fill: s.textColor || '#1A1A1A' }, [r.label]),
       ]));
-      const busY = r.y + r.h + 24;
-      for (const h of lay.heads) {
-        const hx = h.x + h.w / 2;
-        back.appendChild(svgEl('path', { d: `M${r.x + r.w / 2} ${r.y + r.h}V${busY}H${hx}V${h.y}`, fill: 'none', stroke: '#9AA3B2', 'stroke-width': 1.2 }));
-      }
-      const drawHead = (h, small) => {
-        front.appendChild(svgEl('g', { 'data-tag': h.g.tag || '', class: 'dm-head' }, [
-          svgEl('rect', { x: h.x, y: h.y, width: h.w, height: h.h, rx: h.h / 2, fill: small ? '#FFFFFF' : tint(h.g.color), stroke: h.g.color, 'stroke-width': sw, 'stroke-dasharray': h.g.tag ? null : '4 3' }),
-          svgEl('text', { x: h.x + h.w / 2, y: h.y + h.h / 2 + 4.5, 'text-anchor': 'middle', 'font-size': small ? 12 : 13, 'font-weight': 'bold', fill: '#1A1A1A' }, [`${h.g.label}  ${h.g.nodes.length}`]),
-        ]));
-        for (const sp of h.spines || []) {
-          back.appendChild(svgEl('path', { d: `M${h.x + h.w / 2} ${h.y + h.h}V${h.y + h.h + 12}H${sp.x}V${sp.y2}`, fill: 'none', stroke: h.g.color, 'stroke-width': 1.2, 'stroke-opacity': 0.7 }));
-        }
-      };
-      for (const h of lay.heads) {
-        drawHead(h, false);
-        for (const k of h.kids || []) {
-          const kb = h.y + h.h + 20;
-          back.appendChild(svgEl('path', { d: `M${h.x + h.w / 2} ${h.y + h.h}V${kb}H${k.x + k.w / 2}V${k.y}`, fill: 'none', stroke: h.g.color, 'stroke-width': 1.2, 'stroke-opacity': 0.8 }));
-          drawHead(k, true);
-        }
-      }
-      for (const it of lay.items) back.appendChild(svgEl('path', { d: `M${it.spineX} ${it.y + it.h / 2}H${it.x}`, fill: 'none', stroke: it.g.color, 'stroke-width': 1.2, 'stroke-opacity': 0.7 }));
+      for (const h of lay.heads) { drawHead(h, 1); for (const k of h.kids || []) drawHead(k, 2); }
     }
 
     if (lay.axis) {
       const a = lay.axis;
+      const gridCol = dark ? P.line : '#C3C9D4', axisInk = dark ? P.ink2 : '#5C6672', faint = dark ? P.ink3 : '#98A2B3';
       let prevMonth = null, prevDate = null;
-      a.keys.forEach((k, i) => {
+      a.keys.forEach((k) => {
         const x = a.colX(k);
         const label = k === '\u0000nodate' ? L('날짜 없음') : k;
         const month = k === '\u0000nodate' ? null : k.slice(0, 7);
         if (month && month !== prevMonth) {
-          back.appendChild(svgEl('line', { x1: x - 14, y1: 18, x2: x - 14, y2: a.bottom, stroke: '#C3C9D4', 'stroke-width': 1 }));
-          back.appendChild(svgEl('text', { x: x - 8, y: 30, 'font-size': 12, 'font-weight': 'bold', fill: '#5C6672' }, [month]));
+          back.appendChild(svgEl('line', { x1: x - 14, y1: 18, x2: x - 14, y2: a.bottom, stroke: gridCol, 'stroke-width': 1 }));
+          back.appendChild(svgEl('text', { x: x - 8, y: 30, 'font-size': 12, 'font-weight': 'bold', fill: axisInk }, [month]));
         }
-        back.appendChild(svgEl('text', { x, y: 52, 'font-size': 11, fill: '#5C6672' }, [month ? label.slice(5) : label]));
-        if (prevDate && month) { const gap = daysBetween(prevDate, k); if (gap > 31) back.appendChild(svgEl('text', { x: x - 14, y: 64, 'text-anchor': 'middle', 'font-size': 10, fill: '#98A2B3' }, [L('+{n}일', { n: gap })])); }
+        back.appendChild(svgEl('text', { x, y: 52, 'font-size': 11, fill: axisInk }, [month ? label.slice(5) : label]));
+        if (prevDate && month) { const gap = daysBetween(prevDate, k); if (gap > 31) back.appendChild(svgEl('text', { x: x - 14, y: 64, 'text-anchor': 'middle', 'font-size': 10, fill: faint }, [L('+{n}일', { n: gap })])); }
         if (month) { prevMonth = month; prevDate = k; }
-        void i;
       });
-      for (const ln of lay.lanes) {
-        back.appendChild(svgEl('rect', { x: 0, y: ln.y, width: a.width, height: ln.h, fill: tint(ln.g.color), 'fill-opacity': 0.35 }));
-        back.appendChild(svgEl('line', { x1: 0, y1: ln.y + ln.h, x2: a.width, y2: ln.y + ln.h, stroke: '#D8DCE4', 'stroke-width': 1 }));
+      lay.lanes.forEach((ln, i) => {
+        back.appendChild(svgEl('rect', { x: 0, y: ln.y, width: a.width, height: ln.h, fill: dark ? (i % 2 ? P.bg : P.lane) : tint(ln.g.color), 'fill-opacity': dark ? 1 : 0.35 }));
+        back.appendChild(svgEl('line', { x1: 0, y1: ln.y + ln.h, x2: a.width, y2: ln.y + ln.h, stroke: dark ? P.line : '#D8DCE4', 'stroke-width': 1 }));
         back.appendChild(svgEl('g', { 'data-tag': ln.g.tag || '', class: 'dm-head' }, [
-          svgEl('rect', { x: 8, y: ln.y + 12, width: a.labelW - 28, height: 30, rx: 15, fill: tint(ln.g.color), stroke: ln.g.color, 'stroke-width': sw }),
-          svgEl('text', { x: 8 + (a.labelW - 28) / 2, y: ln.y + 31, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 'bold', fill: '#1A1A1A' }, [wrap(`${ln.g.label}  ${ln.g.nodes.length}`, 12.5, a.labelW - 40, 1)[0]]),
+          svgEl('rect', { x: 8, y: ln.y + 12, width: a.labelW - 28, height: 30, rx: dark ? 8 : 15, fill: dark ? P.head : tint(ln.g.color), stroke: dark ? P.accent : ln.g.color, 'stroke-width': dark ? 1.2 : sw, 'stroke-dasharray': ln.g.tag ? null : '4 3' }),
+          svgEl('text', { x: 8 + (a.labelW - 28) / 2, y: ln.y + 31, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 'bold', fill: dark ? P.ink : '#1A1A1A' }, [wrap(`${ln.g.label}  ${ln.g.nodes.length}`, 12.5, a.labelW - 40, 1)[0]]),
         ]));
         if (ui.dateLinks) {
           const firsts = [];
           for (const it of ln.items) if (it.cell !== '\u0000nodate' && !firsts.some((f) => f.cell === it.cell)) firsts.push(it);
-          for (let i = 1; i < firsts.length; i++) {
-            const p = firsts[i - 1], q = firsts[i];
-            mid.appendChild(svgEl('path', { d: `M${p.x + p.w} ${p.y + p.h / 2}L${q.x - 2} ${q.y + q.h / 2}`, fill: 'none', stroke: '#B4BCC8', 'stroke-width': 1, 'marker-end': 'url(#dm-arrow-date)' }));
+          for (let j = 1; j < firsts.length; j++) {
+            const p = firsts[j - 1], q = firsts[j];
+            mid.appendChild(svgEl('path', { d: `M${p.x + p.w} ${p.y + p.h / 2}L${q.x - 2} ${q.y + q.h / 2}`, fill: 'none', stroke: dark ? P.ink3 : '#B4BCC8', 'stroke-width': 1, 'marker-end': 'url(#dm-arrow-date)' }));
           }
         }
-      }
+      });
     }
 
     // 데이터에 적힌 연결 (선행→후속, 아이디어→항목)
@@ -2952,32 +3031,41 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
         const idea = e.kind === 'idea';
         const p1 = { x: a.x + a.w, y: a.y + a.h / 2 }, p2 = { x: b.x, y: b.y + b.h / 2 };
         let d;
-        if (a.g.key === b.g.key && lay.root) { // 같은 기둥 안: 오른쪽으로 돌아 내려가는 곡선
+        if (Math.abs(a.x - b.x) < 2 && lay.root) { // 같은 기둥 안: 오른쪽으로 돌아 내려가는 곡선
           const ox = Math.max(p1.x, b.x + b.w) + 26;
           d = `M${p1.x} ${p1.y}C${ox} ${p1.y} ${ox} ${b.y + b.h / 2} ${b.x + b.w} ${b.y + b.h / 2}`;
         } else {
           const dx = Math.max(40, Math.abs(p2.x - p1.x) / 2);
           d = `M${p1.x} ${p1.y}C${p1.x + dx} ${p1.y} ${p2.x - dx} ${p2.y} ${p2.x} ${p2.y}`;
         }
-        mid.appendChild(svgEl('path', { d, fill: 'none', stroke: idea ? '#6F52A6' : '#5C6672', 'stroke-width': 1.2, 'stroke-dasharray': idea ? '4 3' : null, 'marker-end': idea ? 'url(#dm-arrow-idea)' : 'url(#dm-arrow)', class: 'dm-edge' }));
+        mid.appendChild(svgEl('path', { d, fill: 'none', stroke: idea ? ideaCol : edgeCol, 'stroke-width': 1.2, 'stroke-opacity': dark ? 0.8 : 1, 'stroke-dasharray': idea ? '4 3' : (dark ? '5 4' : null), 'marker-end': idea ? 'url(#dm-arrow-idea)' : 'url(#dm-arrow)', class: 'dm-edge' }));
       }
     }
 
-    // 노드
+    // 노드. 어두운 화면의 트리에서는 레퍼런스처럼 상자 없이 글자만 (아이디어는 점선 테두리, 선택은 주황 바탕)
     const counts = new Map();
     for (const it of lay.items) counts.set(it.n.id, (counts.get(it.n.id) || 0) + 1);
+    const leafOnly = dark && !!lay.root;
     for (const it of lay.items) {
       const n = it.n, col = it.g.color, isSel = ui.sel === n.id, dup = counts.get(n.id) > 1 || (ui.scope === 'tag' && n.tags.length > 1);
+      const dupLabel = dup ? L('중복') + (counts.get(n.id) > 1 ? ' ' + counts.get(n.id) : (ui.scope === 'tag' ? ' ' + n.tags.length : '')) : '';
       const g = svgEl('g', { 'data-node': n.id, class: 'dm-node' + (isSel ? ' sel' : '') });
-      g.appendChild(svgEl('rect', { x: it.x, y: it.y, width: it.w, height: it.h, rx: rad, fill: '#FFFFFF', stroke: isSel ? '#2F5FA8' : col, 'stroke-width': isSel ? sw * 2 : sw, 'stroke-dasharray': n.type === 'idea' ? '5 3' : null }));
-      g.appendChild(svgEl('rect', { x: it.x + 1, y: it.y + 1, width: 5, height: it.h - 2, rx: Math.min(rad, 2.5), fill: col, 'fill-opacity': n.type === 'idea' ? 0.45 : 0.9 }));
-      it.lines.forEach((ln, i) => g.appendChild(svgEl('text', { x: it.x + 14, y: it.y + 10 + it.fs * (1 + i * 1.3) - 1, 'font-size': it.fs, fill: s.textColor || '#1A1A1A', 'font-weight': n.type === 'idea' ? null : '500' }, [ln])));
-      if (it.meta) g.appendChild(svgEl('text', { x: it.x + 14, y: it.y + it.h - 9, 'font-size': it.fs - 1.5, fill: n.type === 'idea' ? '#6F52A6' : '#5C6672' }, [wrap(it.meta, it.fs - 1.5, it.w - 24, 1)[0]]));
-      if (dup) {
-        const label = L('중복') + (counts.get(n.id) > 1 ? ' ' + counts.get(n.id) : (ui.scope === 'tag' ? ' ' + n.tags.length : ''));
-        const bw = textW(label, 9.5, true) + 10;
-        g.appendChild(svgEl('rect', { x: it.x + it.w - bw - 4, y: it.y - 7, width: bw, height: 14, rx: 7, fill: '#FCE4D0', stroke: '#DE7A1C', 'stroke-width': 0.8 }));
-        g.appendChild(svgEl('text', { x: it.x + it.w - bw / 2 - 4, y: it.y + 3.2, 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 'bold', fill: '#8A4A0E' }, [label]));
+      const idea = n.type === 'idea';
+      if (leafOnly) {
+        g.appendChild(svgEl('rect', { x: it.x - 4, y: it.y, width: it.w, height: it.h, rx: 6, fill: isSel ? P.sel : P.bg, 'fill-opacity': isSel ? 1 : 0.001, stroke: idea ? P.idea : isSel ? P.accent : 'none', 'stroke-width': 1.1, 'stroke-dasharray': idea ? '5 3' : null }));
+        it.lines.forEach((ln, i) => g.appendChild(svgEl('text', { x: it.x + 6, y: it.y + 10 + it.fs * (1 + i * 1.3) - 1, 'font-size': it.fs, fill: P.ink, 'font-weight': idea ? null : '500' }, [ln])));
+        const meta = [it.meta, dupLabel].filter(Boolean).join(' · ');
+        if (meta) g.appendChild(svgEl('text', { x: it.x + 6, y: it.y + it.h - 9, 'font-size': it.fs - 1.5, fill: idea ? P.idea : P.ink2 }, [wrap(meta, it.fs - 1.5, it.w - 16, 1)[0]]));
+      } else {
+        g.appendChild(svgEl('rect', { x: it.x, y: it.y, width: it.w, height: it.h, rx: rad, fill: dark ? P.head : '#FFFFFF', stroke: isSel ? (dark ? P.accent : '#2F5FA8') : dark ? P.line : col, 'stroke-width': isSel ? sw * 2 : sw, 'stroke-dasharray': idea ? '5 3' : null }));
+        g.appendChild(svgEl('rect', { x: it.x + 1, y: it.y + 1, width: 5, height: it.h - 2, rx: Math.min(rad, 2.5), fill: col, 'fill-opacity': idea ? 0.45 : 0.9 }));
+        it.lines.forEach((ln, i) => g.appendChild(svgEl('text', { x: it.x + 14, y: it.y + 10 + it.fs * (1 + i * 1.3) - 1, 'font-size': it.fs, fill: dark ? P.ink : ink, 'font-weight': idea ? null : '500' }, [ln])));
+        if (it.meta) g.appendChild(svgEl('text', { x: it.x + 14, y: it.y + it.h - 9, 'font-size': it.fs - 1.5, fill: idea ? ideaCol : ink2 }, [wrap(it.meta, it.fs - 1.5, it.w - 24, 1)[0]]));
+        if (dup) {
+          const bw = textW(dupLabel, 9.5, true) + 10;
+          g.appendChild(svgEl('rect', { x: it.x + it.w - bw - 4, y: it.y - 7, width: bw, height: 14, rx: 7, fill: dark ? P.head2 : '#FCE4D0', stroke: dark ? P.accent : '#DE7A1C', 'stroke-width': 0.8 }));
+          g.appendChild(svgEl('text', { x: it.x + it.w - bw / 2 - 4, y: it.y + 3.2, 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 'bold', fill: dark ? P.accent : '#8A4A0E' }, [dupLabel]));
+        }
       }
       g.appendChild(svgEl('title', {}, [n.title]));
       front.appendChild(g);
@@ -3041,6 +3129,8 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
         ${ui.scope === 'tag' ? `<select class="in text" data-dm-tagpick><option value="">${esc(L('태그를 고르세요'))}</option>${doc.tags.map((t) => `<option ${t.name === ui.tag ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>` : ''}
       </div>
       <div class="sec"><h4>${esc(L('배치'))}</h4>${seg('layout', [['tree', '주제별 트리'], ['timeline', '날짜 축']])}
+        ${ui.layout === 'tree' ? seg('dir', [['down', '아래로 펼침'], ['right', '좌우로 펼침']]) : ''}
+        ${seg('theme', [['dark', '어두운 화면'], ['light', '밝은 화면']])}
         ${tagGroups().length ? `<div class="fld"><label>${esc(L('가지 1단계 (태그 종류)'))}</label><select class="in text" data-br="br1"><option value="">${esc(L('(모든 태그)'))}</option>${tagGroups().map((g) => `<option ${g === br(1) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>
           ${br(1) && ui.layout === 'tree' ? `<div class="fld"><label>${esc(L('가지 2단계'))}</label><select class="in text" data-br="br2"><option value="">${esc(L('(없음)'))}</option>${tagGroups().filter((g) => g !== br(1)).map((g) => `<option ${g === br(2) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>` : ''}` : ''}
         <label class="dm-chk"><input type="checkbox" data-uichk="edges" ${ui.edges ? 'checked' : ''}> ${esc(L('연결선 표시'))}</label>
@@ -3097,9 +3187,10 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     const b = bbox(), m = 32;
     const x = Math.floor(b.x - m), y = Math.floor(b.y - m), w = Math.ceil(b.w + m * 2), h = Math.ceil(b.h + m * 2);
     const out = svgEl('svg', { xmlns: NS, viewBox: `${x} ${y} ${w} ${h}`, width: w, height: h });
-    out.appendChild(svgEl('rect', { x, y, width: w, height: h, fill: '#FFFFFF' }));
+    out.appendChild(svgEl('rect', { x, y, width: w, height: h, fill: isDark() ? DARK.bg : '#FFFFFF' }));
     const g = fig.cloneNode(true);
     g.removeAttribute('id');
+    g.querySelectorAll('[data-bg]').forEach((e) => e.remove());
     g.querySelectorAll('[data-node],[data-tag]').forEach((e) => { e.removeAttribute('data-node'); e.removeAttribute('data-tag'); e.removeAttribute('class'); });
     g.querySelectorAll('title').forEach((e) => e.remove());
     out.appendChild(g);
@@ -3214,6 +3305,9 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
 #dm-left,#dm-right{background:var(--chrome);overflow-y:auto;padding:12px 14px 40px;display:flex;flex-direction:column;gap:16px}
 #dm-left{border-right:1px solid var(--line)}#dm-right{border-left:1px solid var(--line)}
 #dm-stage{position:relative;background:var(--paper);min-width:0;min-height:0;overflow:hidden}
+#dm-stage.dm-dark{background:#161A21}
+#dm-stage.dm-dark #dm-empty{color:#A3ACBA}
+#dm-svg .dm-node.sel text{paint-order:normal}
 #dm-svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #dm-svg:active{cursor:grabbing}
 #dm-svg .dm-node,#dm-svg .dm-head{cursor:pointer}

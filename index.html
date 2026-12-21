@@ -1735,7 +1735,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     '이 Claude Doc을 읽지 못했습니다(오류 코드: {c}). 허용 창에서 거절했거나 이 Doc을 볼 권한이 없을 수 있습니다. 대신 Doc의 표를 CSV로 내려받아 "파일 불러오기…"를 쓸 수 있습니다.': 'Could not read this Claude Doc (error code: {c}). Permission may have been declined, or you may not have access. You can download the table as CSV and use "Open file…" instead.',
     'Claude Doc, 탭 {n}개': 'Claude Doc, {n} tab(s)', '"{t}" 탭에서 표 {n}개를 찾았습니다.': 'Found {n} table(s) in the "{t}" tab.', '표 {n}': 'Table {n}', '이어 읽기': 'continuing',
     '표의 행 하나가 노드 하나가 됩니다. 지정하지 않은 열은 요약에 "열 이름: 값"으로 들어갑니다. 한 칸에 태그가 여러 개면 쉼표로 나누고, 앞의 #은 뗍니다.': 'Each table row becomes one node. Columns you do not assign go into the summary as "column: value". Several tags in one cell are split at commas, and a leading # is removed.',
-    '가지 1단계 (태그 종류)': 'Branch level 1 (tag kind)', '가지 2단계': 'Branch level 2', '노드 글자': 'Node label', '선행·후속 연결선 표시': 'Show prev/next links', '{s} {n}건': '{s}: {n}', '{s} {n}행': '{s}: {n} rows', '불러옴': 'loaded', '열 직접 지정': 'Map columns', 'ID 기준으로 갱신 (같은 ID는 고치고, 새 ID는 추가)': 'Update by ID (same ID is updated, new IDs are added)',
+    '가지 1단계 (태그 종류)': 'Branch level 1 (tag kind)', '가지 2단계': 'Branch level 2', '노드 글자': 'Node label', '가지 3단계': 'Branch level 3', '태그 편집': 'Edit tags', '제안 {n}개': '{n} suggestion(s)', '선행·후속 연결선 표시': 'Show prev/next links', '{s} {n}건': '{s}: {n}', '{s} {n}행': '{s}: {n} rows', '불러옴': 'loaded', '열 직접 지정': 'Map columns', 'ID 기준으로 갱신 (같은 ID는 고치고, 새 ID는 추가)': 'Update by ID (same ID is updated, new IDs are added)',
     '갱신 {u}개 · 새로 추가 {a}개 · 이번 원본에 없어 그대로 둔 노드 {k}개': '{u} updated · {a} added · {k} kept (not in this source)',
     '연결 표 (선택): 다른 시트의 행을 ID로 노드에 붙임': 'Linked table (optional): attach rows of another sheet to nodes by ID', '노드 ID가 든 열': 'Column with node IDs',
     '이 시트의 각 행이 같은 ID의 노드에 붙습니다. 태그를 누르면 그 태그가 붙은 행을 노드별로 묶어 오른쪽 패널에 보여 줍니다.': 'Each row of this sheet is attached to the node with the same ID. Clicking a tag lists its rows by node in the right panel.',
@@ -1812,7 +1812,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   let pending = []; // 태그 제안: {node, tag, by:'rule'|'source'|'claude'|'api', reason}
   let rejected = new Set(); // 'nodeId\u0000tag'
   let hist = [], fut = [];
-  const ui = Object.assign({ scope: 'all', tag: null, layout: 'tree', edges: false, dateLinks: true, sel: null, br1: '', br2: '', theme: 'dark', dir: 'down', leaf: 'date', uiv: 2 }, safeJSON(lsGet(KEY_UI)) || {});
+  const ui = Object.assign({ scope: 'all', tag: null, layout: 'tree', edges: false, dateLinks: true, sel: null, br1: '', br2: '', br3: '', theme: 'dark', dir: 'down', leaf: 'date', uiv: 2 }, safeJSON(lsGet(KEY_UI)) || {});
   // uiv 2: 선행·후속 연결선은 기본으로 끄고, 트리의 노드 글자는 날짜로 (2026-12-21 DH 피드백)
   if (!(ui.uiv >= 2)) { ui.edges = false; ui.leaf = 'date'; ui.uiv = 2; }
   let view = { x: 0, y: 0, z: 1 }, fitted = false, active = false;
@@ -2526,7 +2526,10 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
       if (auto) mode = doc.nodes.some((n) => r.doc.nodes.some((x) => x.id === n.id)) ? 'merge' : 'replace';
       // 태그 열이 둘 이상이면 앞의 두 열을 가지 1·2단계로 (예: 대분류 → 중분류)
       const tg = (map.tagCols || []).map((j) => str(header[j]) || '#' + (j + 1));
-      if (tg.length && (mode === 'replace' || !ui.br1)) { ui.br1 = tg[0]; ui.br2 = tg[1] || ''; persistUI(); }
+      // 열 이름에 '분류'가 든 태그 열(대분류·중분류·소분류)이 있으면 그 열들을 가지로 (최대 3단계)
+      const lv = tg.filter((t) => /분류|category|level|단계/i.test(t)).slice(0, 3);
+      const bs = lv.length ? lv : tg.slice(0, 2);
+      if (bs.length && (mode === 'replace' || !ui.br1 || auto)) { ui.br1 = bs[0]; ui.br2 = bs[1] || ''; ui.br3 = bs[2] || ''; persistUI(); }
       const rep = applyImport(r.doc, r.sugg, mode);
       const line = L('{s} {n}건', { s: sheets[si].name || name, n: r.doc.nodes.length }) + (r.doc.records ? ' · ' + L('{s} {n}행', { s: r.doc.recordsLabel, n: r.doc.records.length }) : '') + ' ' + L('불러옴') + (rep ? ` (${rep})` : '');
       showBanner(line, () => tableDialog(name, sheets, Object.assign({}, opts, { auto: false })));
@@ -2944,13 +2947,16 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   /* 태그 종류(= 표의 열 이름). 가지 단계는 문서에 있는 종류일 때만 쓴다. */
   const tagGroups = () => [...new Set(doc.tags.map((t) => t.group).filter(Boolean))];
   function br(level) {
-    const v = level === 1 ? ui.br1 : ui.br2;
+    const v = [null, ui.br1, ui.br2, ui.br3][level];
     if (!v || !tagGroups().includes(v)) return '';
-    if (level === 2 && (!br(1) || v === br(1))) return '';
+    for (let k = 1; k < level; k++) { const u = br(k); if (!u || u === v) return ''; }
     return v;
   }
-  function subGroups(g) {
-    const b2 = br(2), out = [];
+  /* 가지 단계 수 (트리). 1단계는 항상 있음 */
+  const depth = () => (br(3) ? 3 : br(2) ? 2 : 1);
+  const groupOf = (t) => (doc.tags.find((x) => x.name === t) || {}).group || '';
+  function subGroups(g, level) {
+    const b2 = br(level || 2), out = [];
     for (const t of doc.tags.filter((x) => x.group === b2)) { const list = g.nodes.filter((n) => n.tags.includes(t.name)); if (list.length) out.push({ key: g.key + '\u0001' + t.name, tag: t.name, label: t.name, color: tagColor(t.name), nodes: list }); }
     const none = g.nodes.filter((n) => !n.tags.some((t) => out.some((o) => o.tag === t)));
     if (none.length) out.push({ key: g.key + '\u0001\u0000none', tag: '', label: L('{g} 없음', { g: b2 }), color: g.color, nodes: none });
@@ -2964,8 +2970,12 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   function boxSize(n) {
     const s = C.style(), fs = s.fontSize || 12;
     if (leafIsDate(n)) {
-      const meta = [n.type === 'idea' ? L('아이디어') : '', dateCount(n.date) > 1 ? n.id : ''].filter(Boolean).join(' · ');
-      return { lines: [n.date], meta, tline: '', w: 150, h: 12 + fs * 1.3 + (meta ? fs * 1.25 : 0) + 8, fs };
+      // 카드: 첫 줄 실험일(같은 날짜가 여럿이면 ID), 둘째 줄부터 가지로 쓰지 않은 종류의 태그 요약 (예: #시료A, #시료B · #방법P)
+      const meta = [dateCount(n.date) > 1 ? n.id : '', n.type === 'idea' ? L('아이디어') : ''].filter(Boolean).join(' · ');
+      const sfs = fs - 1.5, used = new Set([1, 2, 3].map(br).filter(Boolean));
+      const sumTxt = tagGroups().filter((g) => !used.has(g)).map((g) => n.tags.filter((t) => groupOf(t) === g).map((t) => '#' + t).join(', ')).filter(Boolean).join(' · ');
+      const sum = sumTxt ? wrap(sumTxt, sfs, NODE_W - 24, 2) : [];
+      return { card: true, lines: [n.date], meta, sum, sfs, tline: '', w: NODE_W, h: 10 + fs + 2 + sum.length * sfs * 1.45 + 11, fs };
     }
     const lines = wrap(n.title, fs, NODE_W - 22, 2);
     const meta = [n.type === 'idea' ? L('아이디어') : '', n.date, n.status].filter(Boolean).join(' · ');
@@ -2976,8 +2986,8 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   }
 
   function layoutTree(nodes) {
-    const G = groups(nodes), items = [], heads = [], gapX = 36, gapY = 12, HH = 34, KH = 30, top = 96;
-    const two = !!br(2);
+    const G = groups(nodes), items = [], heads = [], gapX = 36, gapY = 12, top = 96, D = depth();
+    const HHs = [0, 34, 30, 28];
     const colW = 24 + NODE_W;
     // 노드 기둥: 위에서 아래로 쌓고, MAX_PER_COL개가 넘으면 옆 열로
     function column(g, x0, y0) {
@@ -2998,33 +3008,26 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
       }
       return { w: cols * colW + (cols - 1) * 16, spines };
     }
-    let x = 0;
-    for (const g of G) {
-      const head = { g, x, y: top, h: HH };
-      const labW = textW(`${g.label}  ${g.nodes.length}`, 13, true) + 40;
-      if (two) {
+    // 가지 머리: 마지막 단계면 아래에 노드 기둥, 아니면 다음 단계 머리들. 머리는 글자 폭만큼, 아래 묶음의 가운데에 둔다.
+    function place(g, level, x, y) {
+      const hh = HHs[level] || 28, fsz = level === 1 ? 13 : 12;
+      const head = { g, y, h: hh, level };
+      const labW = textW(`${g.label}  ${g.nodes.length}`, fsz, true) + (level === 1 ? 40 : 36);
+      if (level < D) {
         head.kids = [];
         let sx = x;
-        for (const sg of subGroups(g)) {
-          const kid = { g: sg, x: sx, y: top + HH + 44, h: KH };
-          const col = column(sg, sx, kid.y + KH);
-          const kl = textW(`${sg.label}  ${sg.nodes.length}`, 12, true) + 36, span = Math.max(col.w, kl);
-          // 머리는 글자 폭만큼만, 아래 노드 묶음의 가운데에 둔다
-          kid.w = Math.min(span, Math.max(kl, 110)); kid.x = sx + (span - kid.w) / 2;
-          kid.spines = col.spines;
-          head.kids.push(kid);
-          sx += span + 20;
-        }
+        for (const sg of subGroups(g, level + 1)) { const k = place(sg, level + 1, sx, y + hh + 44); head.kids.push(k); sx += k.span + 20; }
         head.span = Math.max(sx - 20 - x, labW);
       } else {
-        const col = column(g, x, top + HH);
+        const col = column(g, x, y + hh);
         head.span = Math.max(col.w, labW);
         head.spines = col.spines;
       }
-      head.w = Math.min(head.span, Math.max(labW, 140)); head.x = x + (head.span - head.w) / 2;
-      heads.push(head);
-      x += head.span + gapX;
+      head.w = Math.min(head.span, Math.max(labW, level === 1 ? 140 : 110)); head.x = x + (head.span - head.w) / 2;
+      return head;
     }
+    let x = 0;
+    for (const g of G) { const h = place(g, 1, x, top); heads.push(h); x += h.span + gapX; }
     const totalW = Math.max(0, x - gapX);
     const rootLabel = ui.scope === 'tag' && ui.tag ? ui.tag : (doc.title || L('전체'));
     const rw = Math.max(160, textW(rootLabel, 15, true) + 48);
@@ -3060,16 +3063,20 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     return { items, heads: [], root: null, axis, lanes: lanesOut };
   }
 
-  /* 좌우 배치: 중심(왼쪽) → 1단계 → 2단계 → 노드(오른쪽에 세로로). 부모는 자식들의 가운데에 둔다. */
+  /* 좌우 배치: 중심(왼쪽) → 1~3단계 → 노드(오른쪽에 세로로). 부모는 자식들의 가운데에 둔다. */
   function layoutTreeRight(nodes) {
-    const G = groups(nodes), items = [], heads = [], two = !!br(2);
-    const gapX = 64, HH = 34, KH = 30;
+    const G = groups(nodes), items = [], heads = [], D = depth();
+    const gapX = 64, HHs = [0, 34, 30, 28];
     const rootLabel = ui.scope === 'tag' && ui.tag ? ui.tag : (doc.title || L('전체'));
     const rw = Math.max(160, textW(rootLabel, 15, true) + 48);
-    const w1 = Math.max(140, ...G.map((g) => textW(`${g.label}  ${g.nodes.length}`, 13, true) + 40));
-    const subs = new Map(G.map((g) => [g, two ? subGroups(g) : []]));
-    const w2 = two ? Math.max(120, ...[...subs.values()].flat().map((k) => textW(`${k.label}  ${k.nodes.length}`, 12, true) + 36)) : 0;
-    const x1 = rw + gapX, x2 = x1 + w1 + gapX, xl = (two ? x2 + w2 : x1 + w1) + gapX;
+    const build = (g, level) => ({ g, level, kids: level < D ? subGroups(g, level + 1).map((sg) => build(sg, level + 1)) : null });
+    const T = G.map((g) => build(g, 1));
+    const wl = [0, 140, 120, 120];
+    const walk = (t) => { wl[t.level] = Math.max(wl[t.level], textW(`${t.g.label}  ${t.g.nodes.length}`, t.level === 1 ? 13 : 12, true) + (t.level === 1 ? 40 : 36)); (t.kids || []).forEach(walk); };
+    T.forEach(walk);
+    const xs = [0, rw + gapX];
+    for (let l = 2; l <= D; l++) xs[l] = xs[l - 1] + wl[l - 1] + gapX;
+    const xl = xs[D] + wl[D] + gapX;
     let y = 0;
     const stack = (g) => { // 노드를 세로로 쌓고 [위, 아래]를 돌려줌
       const y0 = y;
@@ -3077,22 +3084,18 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
       const y1 = y - 10; y += 8;
       return [y0, y1];
     };
-    for (const g of G) {
-      const head = { g, x: x1, w: w1, h: HH };
-      let top, bot;
-      if (two) {
-        head.kids = [];
-        for (const sg of subs.get(g)) {
-          const [a, b] = stack(sg);
-          head.kids.push({ g: sg, x: x2, w: w2, h: KH, y: (a + b) / 2 - KH / 2 });
-          y += 6;
-        }
-        top = head.kids[0].y; bot = head.kids[head.kids.length - 1].y + KH;
-      } else { [top, bot] = stack(g); }
-      head.y = (top + bot) / 2 - HH / 2;
-      heads.push(head);
-      y += 18;
+    function place(t) {
+      const hh = HHs[t.level] || 28;
+      const head = { g: t.g, x: xs[t.level], w: wl[t.level], h: hh, level: t.level };
+      let a, b;
+      if (t.kids && t.kids.length) {
+        head.kids = t.kids.map((k) => { const h = place(k); y += 6; return h; });
+        a = head.kids[0].y; const last = head.kids[head.kids.length - 1]; b = last.y + last.h;
+      } else { [a, b] = stack(t.g); }
+      head.y = (a + b) / 2 - hh / 2;
+      return head;
     }
+    for (const t of T) { heads.push(place(t)); y += 18; }
     const total = Math.max(0, y - 18);
     const root = { label: rootLabel, x: 0, y: total / 2 - 22, w: rw, h: 44 };
     return { items, heads, root, axis: null, lanes: null, dir: 'right' };
@@ -3167,14 +3170,13 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     if (lay.root) {
       const r = lay.root;
       fan(r, lay.heads, dark ? P.accent : '#9AA3B2');
-      for (const h of lay.heads) {
+      const drawTree = (h) => {
         const col = branchCol(h.g);
-        if (h.kids) {
-          fan(h, h.kids, col);
-          for (const k of h.kids) { if (right) fan(k, lay.items.filter((it) => it.g === k.g), branchCol(k.g), 0.85); else column(k, branchCol(k.g)); }
-        } else if (right) fan(h, lay.items.filter((it) => it.g === h.g), col, 0.85);
+        if (h.kids) { fan(h, h.kids, col); h.kids.forEach(drawTree); }
+        else if (right) fan(h, lay.items.filter((it) => it.g === h.g), col, 0.85);
         else column(h, col);
-      }
+      };
+      lay.heads.forEach(drawTree);
       // 중심 노드: 어두운 화면은 주황 바탕 + 흰 글씨 + 작은 아이콘
       const iconX = r.x + 18, cy = r.y + r.h / 2;
       front.appendChild(svgEl('g', {}, dark ? [
@@ -3186,7 +3188,8 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
         svgEl('rect', { x: r.x, y: r.y, width: r.w, height: r.h, rx: rad + 4, fill: '#FFFFFF', stroke, 'stroke-width': sw * 1.4 }),
         svgEl('text', { x: r.x + r.w / 2, y: cy + 5, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 'bold', fill: s.textColor || '#1A1A1A' }, [r.label]),
       ]));
-      for (const h of lay.heads) { drawHead(h, 1); for (const k of h.kids || []) drawHead(k, 2); }
+      const drawHeads = (h) => { drawHead(h, h.level || 1); (h.kids || []).forEach(drawHeads); };
+      lay.heads.forEach(drawHeads);
     }
 
     if (lay.axis) {
@@ -3255,7 +3258,14 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
       const dupLabel = dup ? L('중복') + (counts.get(n.id) > 1 ? ' ' + counts.get(n.id) : (ui.scope === 'tag' ? ' ' + n.tags.length : '')) : '';
       const g = svgEl('g', { 'data-node': n.id, class: 'dm-node' + (isSel ? ' sel' : '') });
       const idea = n.type === 'idea';
-      if (leafOnly) {
+      if (it.card) {
+        // 실험 카드: 테두리 1px, 둥근 모서리, 실험일은 굵게(숫자 폭 고정), 요약은 보조 글자색. 선택은 주황 테두리.
+        const ink3 = dark ? P.ink3 : '#8A94A3';
+        g.appendChild(svgEl('rect', { x: it.x, y: it.y, width: it.w, height: it.h, rx: 8, fill: dark ? (isSel ? P.sel : P.head2) : (isSel ? '#FFF4EA' : '#FFFFFF'), stroke: idea ? (dark ? P.idea : ideaCol) : isSel ? P.accent : dark ? P.line : '#D5DAE1', 'stroke-width': isSel ? 1.5 : 1, 'stroke-dasharray': idea ? '5 3' : null }));
+        const suffix = [it.meta, dupLabel].filter(Boolean).join(' · ');
+        g.appendChild(svgEl('text', { x: it.x + 12, y: it.y + 10 + it.fs, 'font-size': it.fs + 0.5, 'font-weight': '600', fill: dark ? P.ink : ink, style: 'font-variant-numeric:tabular-nums' }, [it.lines[0], suffix ? svgEl('tspan', { fill: ink3, 'font-weight': 'normal', 'font-size': it.fs - 2 }, ['  ' + suffix]) : null]));
+        it.sum.forEach((ln, i) => g.appendChild(svgEl('text', { x: it.x + 12, y: it.y + 10 + it.fs + 2 + (i + 1) * it.sfs * 1.45 - 2, 'font-size': it.sfs, fill: dark ? P.ink2 : ink2 }, [ln])));
+      } else if (leafOnly) {
         g.appendChild(svgEl('rect', { x: it.x - 4, y: it.y, width: it.w, height: it.h, rx: 6, fill: isSel ? P.sel : P.bg, 'fill-opacity': isSel ? 1 : 0.001, stroke: idea ? P.idea : isSel ? P.accent : 'none', 'stroke-width': 1.1, 'stroke-dasharray': idea ? '5 3' : null }));
         // 날짜만 있는 짧은 노드는 '중복' 표시를 같은 줄에 붙인다 (줄 높이를 따로 잡지 않았으므로)
         const inl = !it.meta && dupLabel && it.lines.length === 1 && it.lines[0].length <= 12;
@@ -3288,7 +3298,8 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
     const add = (x, y, w, h) => { x1 = Math.min(x1, x); y1 = Math.min(y1, y); x2 = Math.max(x2, x + w); y2 = Math.max(y2, y + h); };
     for (const it of lay.items) add(it.x, it.y - 8, it.w + 40, it.h + 8);
-    for (const h of lay.heads) { add(h.x, h.y, h.w, h.h); for (const k of h.kids || []) add(k.x, k.y, k.w, k.h); }
+    const addH = (h) => { add(h.x, h.y, h.w, h.h); (h.kids || []).forEach(addH); };
+    lay.heads.forEach(addH);
     if (lay.root) add(lay.root.x, lay.root.y, lay.root.w, lay.root.h);
     if (lay.axis) add(0, 0, lay.axis.width, lay.axis.bottom);
     if (x1 === Infinity) return { x: 0, y: 0, w: 400, h: 300 };
@@ -3304,9 +3315,10 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     if (!svg) return;
     const r = svg.getBoundingClientRect(), b = bbox(), m = 40;
     if (!r.width || !r.height) return;
-    view.z = Math.min(1.4, Math.max(0.15, Math.min(r.width / (b.w + m * 2), r.height / (b.h + m * 2))));
+    const top = banner ? 52 : 0; // 위쪽 안내 줄이 보이면 그 높이만큼 비운다 (화면 픽셀)
+    view.z = Math.min(1.4, Math.max(0.15, Math.min(r.width / (b.w + m * 2), (r.height - top) / (b.h + m * 2))));
     view.x = b.x - m - Math.max(0, (r.width / view.z - b.w - m * 2) / 2);
-    view.y = b.y - m;
+    view.y = b.y - m - top / view.z;
     fitted = true;
     applyView();
   }
@@ -3343,7 +3355,8 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
         ${ui.layout === 'tree' && doc.nodes.some((n) => n.date) ? `<div class="fld"><label>${esc(L('노드 글자'))}</label>${seg('leaf', [['date', '날짜'], ['title', '제목']])}</div>` : ''}
         ${seg('theme', [['dark', '어두운 화면'], ['light', '밝은 화면']])}
         ${tagGroups().length ? `<div class="fld"><label>${esc(L('가지 1단계 (태그 종류)'))}</label><select class="in text" data-br="br1"><option value="">${esc(L('(모든 태그)'))}</option>${tagGroups().map((g) => `<option ${g === br(1) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>
-          ${br(1) && ui.layout === 'tree' ? `<div class="fld"><label>${esc(L('가지 2단계'))}</label><select class="in text" data-br="br2"><option value="">${esc(L('(없음)'))}</option>${tagGroups().filter((g) => g !== br(1)).map((g) => `<option ${g === br(2) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>` : ''}` : ''}
+          ${br(1) && ui.layout === 'tree' ? `<div class="fld"><label>${esc(L('가지 2단계'))}</label><select class="in text" data-br="br2"><option value="">${esc(L('(없음)'))}</option>${tagGroups().filter((g) => g !== br(1)).map((g) => `<option ${g === br(2) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>` : ''}
+          ${br(2) && ui.layout === 'tree' ? `<div class="fld"><label>${esc(L('가지 3단계'))}</label><select class="in text" data-br="br3"><option value="">${esc(L('(없음)'))}</option>${tagGroups().filter((g) => g !== br(1) && g !== br(2)).map((g) => `<option ${g === br(3) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>` : ''}` : ''}
         <label class="dm-chk"><input type="checkbox" data-uichk="edges" ${ui.edges ? 'checked' : ''}> ${esc(L('선행·후속 연결선 표시'))}</label>
         ${ui.layout === 'timeline' ? `<label class="dm-chk"><input type="checkbox" data-uichk="dateLinks" ${ui.dateLinks ? 'checked' : ''}> ${esc(L('날짜순 연결'))}</label>` : ''}
       </div>
@@ -3398,19 +3411,26 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     const next = doc.edges.filter((e) => e.from === n.id).map((e) => nodeById(e.to)).filter(Boolean);
     const link = n.source && n.source.link;
     const sug = pending.map((p, i) => [p, i]).filter(([p]) => p.node === n.id);
+    // 상세: 실험일 → 실험명 → 분류 경로 → 상태와 나머지 태그 종류(시료·측정법 등) → 연결 행(시료 목록) → 요약 → 태그 편집(접힘)
+    const brs = [1, 2, 3].map(br).filter(Boolean);
+    const path = brs.map((g) => n.tags.filter((t) => groupOf(t) === g).join(', ')).filter(Boolean);
+    const others = tagGroups().filter((g) => !brs.includes(g)).map((g) => [g, n.tags.filter((t) => groupOf(t) === g)]).filter(([, l]) => l.length);
+    const chip = (t) => `<button class="dm-chip" data-gotag="${esc(t)}" title="${esc(L('이 태그의 노드와 연결 행 보기'))}">#${esc(t)}</button>`;
     el.innerHTML = `
-      <div class="sec"><h4>${esc(n.type === 'idea' ? L('아이디어') : L('항목'))} <span class="sub">${esc(n.id)}</span></h4>
+      <div class="sec dm-dhead">
+        <div class="dm-dtop"><span class="dm-ddate">${esc(n.date || (n.type === 'idea' ? L('아이디어') : L('항목')))}</span><span class="sub">${esc(n.id)}</span></div>
         <div class="dm-title">${esc(n.title)}</div>
-        <dl class="dm-dl">${n.date ? `<dt>${esc(L('날짜'))}</dt><dd>${esc(n.date)}</dd>` : ''}${n.status ? `<dt>${esc(L('상태'))}</dt><dd>${esc(n.status)}</dd>` : ''}</dl>
+        ${path.length ? `<div class="dm-path">${path.map(esc).join(' <span>›</span> ')}</div>` : ''}
+        <dl class="dm-dl">${n.status ? `<dt>${esc(L('상태'))}</dt><dd>${esc(n.status)}</dd>` : ''}${others.map(([g, l]) => `<dt>${esc(g)}</dt><dd class="dm-chips">${l.map(chip).join('')}</dd>`).join('')}${!tagGroups().length && n.tags.length ? `<dt>${esc(L('태그'))}</dt><dd class="dm-chips">${n.tags.map(chip).join('')}</dd>` : ''}</dl>
       </div>
-      <div class="sec"><h4>${esc(L('태그'))}</h4>
+      ${(() => { const mine = recs().filter((r) => r.nodes.includes(n.id)); if (!mine.length) return ''; const tagsR = [...new Set(mine.flatMap((r) => r.tags.length ? r.tags : ['']))]; return `<div class="sec"><h4>${esc(doc.recordsLabel || L('연결 행'))} <span class="sub">${mine.length}</span></h4>${tagsR.map((tg) => `${tg ? `<button class="dm-link" data-gotag="${esc(tg)}">#${esc(tg)}</button>` : ''}${mine.filter((r) => (tg ? r.tags.includes(tg) : !r.tags.length)).map((r) => recHTML(r, n.id)).join('')}`).join('')}</div>`; })()}
+      ${n.summary ? `<div class="sec"><h4>${esc(L('요약'))}</h4><div class="dm-summary">${esc(n.summary)}</div></div>` : ''}
+      <details class="sec dm-editbox" ${sug.length ? 'open' : ''}><summary>${esc(L('태그 편집'))}${sug.length ? ` <span class="sub">${esc(L('제안 {n}개', { n: sug.length }))}</span>` : ''}</summary>
         <div class="dm-tags">${n.tags.map((t) => `<span class="dm-tag on"><button class="dm-tagbtn" data-gotag="${esc(t)}" title="${esc(L('이 태그의 노드와 연결 행 보기'))}"><i style="background:${tagColor(t)}"></i>${esc(t)}</button><button class="dm-x" data-untag="${esc(t)}" title="✕">✕</button></span>`).join('') || `<span class="dm-note">${esc(L('태그 없음'))}</span>`}</div>
         <div class="row"><select class="in text" id="dm-addtag"><option value="">${esc(L('태그 추가'))}</option>${doc.tags.filter((t) => !n.tags.includes(t.name)).map((t) => `<option>${esc(t.name)}</option>`).join('')}</select></div>
         <div class="row"><input class="in text" id="dm-newtag" placeholder="${esc(L('새 태그 이름…'))}" maxlength="40"><button class="btn" data-dm="addnewtag">${esc(L('추가'))}</button></div>
         ${sug.map(([p, i]) => `<div class="dm-sug"><div><b>${esc(p.tag)}</b><small>${esc(p.reason || '')}</small></div><span><button class="btn" data-acc="${i}">✓</button><button class="btn" data-rej="${i}">✕</button></span></div>`).join('')}
-      </div>
-      ${(() => { const mine = recs().filter((r) => r.nodes.includes(n.id)); if (!mine.length) return ''; const tagsR = [...new Set(mine.flatMap((r) => r.tags.length ? r.tags : ['']))]; return `<div class="sec"><h4>${esc(doc.recordsLabel || L('연결 행'))} <span class="sub">${mine.length}</span></h4>${tagsR.map((tg) => `${tg ? `<button class="dm-link" data-gotag="${esc(tg)}">#${esc(tg)}</button>` : ''}${mine.filter((r) => (tg ? r.tags.includes(tg) : !r.tags.length)).map((r) => recHTML(r, n.id)).join('')}`).join('')}</div>`; })()}
-      ${n.summary ? `<div class="sec"><h4>${esc(L('요약'))}</h4><div class="dm-summary">${esc(n.summary)}</div></div>` : ''}
+      </details>
       ${n.source ? `<div class="sec"><h4>${esc(T('원본', 'Source'))}</h4><dl class="dm-dl">${n.source.name ? `<dt>${esc(L('이름'))}</dt><dd>${esc(n.source.name)}</dd>` : ''}${n.source.location ? `<dt>${esc(L('위치'))}</dt><dd>${esc(n.source.location)}</dd>` : ''}${link ? `<dt>${esc(L('링크'))}</dt><dd>${isHttp(link) ? `<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(L('원본 링크 열기'))}</a>` : esc(link)}</dd>` : ''}</dl></div>` : ''}
       ${prev.length || next.length ? `<div class="sec"><h4>${esc(L('연결'))}</h4>${prev.map((m) => `<button class="dm-link" data-goto="${esc(m.id)}">← ${esc(L('선행'))}: ${esc(m.title)}</button>`).join('')}${next.map((m) => `<button class="dm-link" data-goto="${esc(m.id)}">→ ${esc(L('후속'))}: ${esc(m.title)}</button>`).join('')}</div>` : ''}`;
   }
@@ -3591,6 +3611,16 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
 .dm-sug small{display:block;color:var(--muted);font-size:10.5px;margin-top:2px}
 .dm-sug span{display:flex;gap:3px;flex:none}.dm-sug .btn{height:24px;padding:0 6px}
 .dm-title{font-size:15px;font-weight:600;line-height:1.35}
+.dm-dtop{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.dm-ddate{font-size:20px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.dm-dhead .dm-title{margin:2px 0 6px}
+.dm-path{font-size:12px;color:var(--muted);margin-bottom:8px}.dm-path span{opacity:.6;padding:0 2px}
+.dm-chips{display:flex;flex-wrap:wrap;gap:4px}
+.dm-chip{all:unset;cursor:pointer;font-size:12px;padding:1px 8px;border:1px solid var(--line,#D5DAE1);border-radius:999px}
+.dm-chip:hover{border-color:#F28C28}
+.dm-editbox>summary{cursor:pointer;font-size:12px;color:var(--muted);list-style:none}
+.dm-editbox>summary::before{content:'▸ '}.dm-editbox[open]>summary::before{content:'▾ '}
+.dm-editbox[open]>summary{margin-bottom:8px}
 .dm-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:0;font-size:12px}
 .dm-dl dt{color:var(--muted)}.dm-dl dd{margin:0;word-break:break-word}
 .dm-summary{white-space:pre-wrap;font-size:12.5px;line-height:1.5;word-break:break-word}

@@ -136,11 +136,12 @@
   /* 분류 이름 통일 (2026-12-21 DH): 예전 열 이름 대분류·중분류·소분류는 읽되 화면에는 새 이름으로 보인다 */
   const GROUP_ALIAS = { '대분류': '실험 주제', '중분류': '실험 방법', '소분류': '실험 단계' };
   const canonGroup = (g) => { g = str(g); return GROUP_ALIAS[g.replace(/\s+/g, '')] || g; };
-  const ui = Object.assign({ scope: 'all', tag: null, layout: 'tree', edges: true, dateLinks: true, sel: null, br1: '', br2: '', br3: '', theme: 'dark', dir: 'down', leaf: 'date', uiv: 3 }, safeJSON(lsGet(KEY_UI)) || {});
+  const ui = Object.assign({ scope: 'all', tag: null, layout: 'tree', edges: false, dateLinks: true, sel: null, br1: '', br2: '', br3: '', theme: 'dark', dir: 'down', leaf: 'date', uiv: 4 }, safeJSON(lsGet(KEY_UI)) || {});
   // uiv 2: 선행·후속 연결선은 기본으로 끄고, 트리의 노드 글자는 날짜로 (2026-12-21 DH 피드백)
   if (!(ui.uiv >= 2)) { ui.leaf = 'date'; ui.uiv = 2; }
-  // uiv 3: 선행·후속 연결선은 기본으로 켠다 (2026-12-21 DH 피드백, uiv 2의 끔 기본값을 바꿈). 예전 가지 단계 이름도 새 분류 이름으로
-  if (!(ui.uiv >= 3)) { ui.edges = true; ui.uiv = 3; }
+  // uiv 4: 선행·후속 연결선은 기본으로 끈다. 잠시 켬 기본값(uiv 3)이 나갔다가 DH가 취소함(2026-12-21) — 그 판에서 켜진 설정도 한 번 끔으로 되돌림
+  if (!(ui.uiv >= 4)) { ui.edges = false; ui.uiv = 4; }
+  // 예전 가지 단계 이름도 새 분류 이름으로
   for (const k of ['br1', 'br2', 'br3']) if (ui[k]) ui[k] = canonGroup(ui[k]);
   let view = { x: 0, y: 0, z: 1 }, fitted = false, active = false;
 
@@ -1368,9 +1369,10 @@
   }
 
   function layoutTree(nodes) {
-    const G = groups(nodes), items = [], heads = [], gapX = 40, gapY = 14, top = 0, D = depth();
+    const G = groups(nodes), items = [], heads = [], gapX = ui.edges ? 76 : 40, gapY = 14, top = 0, D = depth();
     const HHs = [0, 40, 36, 34];
     const colW = 24 + NODE_W;
+    const subGap = ui.edges ? 60 : 20; // 연결선을 켜면 옆 기둥 사이를 넓혀 곡선이 보일 자리를 둔다
     // 노드 기둥: 위에서 아래로 쌓고, MAX_PER_COL개가 넘으면 옆 열로
     function column(g, x0, y0) {
       const sorted = [...g.nodes].sort(byDate);
@@ -1398,8 +1400,8 @@
       if (level < D) {
         head.kids = [];
         let sx = x;
-        for (const sg of subGroups(g, level + 1)) { const k = place(sg, level + 1, sx, y + hh + 44); head.kids.push(k); sx += k.span + 20; }
-        head.span = Math.max(sx - 20 - x, labW);
+        for (const sg of subGroups(g, level + 1)) { const k = place(sg, level + 1, sx, y + hh + 44); head.kids.push(k); sx += k.span + subGap; }
+        head.span = Math.max(sx - subGap - x, labW);
       } else {
         const col = column(g, x, y + hh);
         head.span = Math.max(col.w, labW);
@@ -1505,7 +1507,8 @@
     const ink = dark ? P.ink : (s.textColor || '#1A1A1A'), ink2 = dark ? P.ink2 : '#5C6672';
     const edgeCol = dark ? P.edge : '#5C6672', ideaCol = dark ? P.idea : '#6F52A6';
     const mk = (id, fill, size) => svgEl('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: size, markerHeight: size, orient: 'auto-start-reverse' }, [svgEl('path', { d: 'M0 0L10 5L0 10z', fill })]);
-    fig.appendChild(svgEl('defs', {}, [mk('dm-arrow', edgeCol, 7), mk('dm-arrow-idea', ideaCol, 7), mk('dm-arrow-date', dark ? P.ink3 : '#B4BCC8', 6)]));
+    const dot = (id, fill) => svgEl('marker', { id, viewBox: '0 0 10 10', refX: 5, refY: 5, markerWidth: 5, markerHeight: 5 }, [svgEl('circle', { cx: 5, cy: 5, r: 4, fill })]);
+    fig.appendChild(svgEl('defs', {}, [mk('dm-arrow', edgeCol, 7), mk('dm-arrow-idea', ideaCol, 7), mk('dm-arrow-date', dark ? P.ink3 : '#B4BCC8', 6), dot('dm-dot', edgeCol), dot('dm-dot-idea', ideaCol)]));
     const stroke = s.stroke || '#1A1A1A', sw = s.strokeWidth || 1.2, rad = s.radius == null ? 4 : s.radius;
     const back = svgEl('g'), mid = svgEl('g'), front = svgEl('g');
     fig.append(back, mid, front);
@@ -1621,16 +1624,31 @@
         let a = A[0], b = B[0];
         for (const x of A) { const y = B.find((z) => z.g.key === x.g.key); if (y) { a = x; b = y; break; } }
         const idea = e.kind === 'idea';
-        const p1 = { x: a.x + a.w, y: a.y + a.h / 2 }, p2 = { x: b.x, y: b.y + b.h / 2 };
+        /* 연결선 모양 (2026-12-21 DH: 옆 기둥으로 가는 선이 수평 직선이 되어 출발·도착이 안 보임).
+         * 원인: 두 카드의 가운데 높이가 같으면 제어점도 같은 높이라 베지어가 직선이 되고, 짧은 기둥 사이에서 가지 괄호선과 겹쳤다
+         * (카드를 펼치면 출발 카드의 가운데가 내려가 S자 곡선이 되어 잘 보였음).
+         * 고친 것: ① 출발은 카드 오른쪽 가장자리 아래쪽(3/4 높이), 도착은 왼쪽 가장자리 위쪽(1/3 높이)으로 높이를 늘 어긋나게 둠
+         *         ② 같은 높이여도 위로 휘는 활 모양 ③ 출발점에 점, 도착점에 화살촉 ④ 연결선을 켜면 기둥 사이를 넓힘
+         *         ⑤ 도착 카드가 같은 기둥(겹치는 가로 범위)에 있으면 오른쪽으로 돌아 들어가고, 왼쪽에 있으면 왼쪽으로 돌아감 */
+        const ay = (f) => a.y + Math.min(a.h, 64) * f, by = (f) => b.y + Math.min(b.h, 64) * f;
         let d;
-        if (Math.abs(a.x - b.x) < 2 && lay.root) { // 같은 기둥 안: 오른쪽으로 돌아 내려가는 곡선
-          const ox = Math.max(p1.x, b.x + b.w) + 26;
-          d = `M${p1.x} ${p1.y}C${ox} ${p1.y} ${ox} ${b.y + b.h / 2} ${b.x + b.w} ${b.y + b.h / 2}`;
-        } else {
-          const dx = Math.max(40, Math.abs(p2.x - p1.x) / 2);
-          d = `M${p1.x} ${p1.y}C${p1.x + dx} ${p1.y} ${p2.x - dx} ${p2.y} ${p2.x} ${p2.y}`;
+        if (b.x >= a.x + a.w + 6) { // 오른쪽 기둥·칸으로
+          const p1 = { x: a.x + a.w, y: ay(0.72) }, p2 = { x: b.x, y: by(0.34) };
+          const dx = Math.max(28, (p2.x - p1.x) * 0.45);
+          const bow = Math.abs(p2.y - p1.y) < 24 ? Math.min(70, 22 + (p2.x - p1.x) * 0.06) : 0; // 높이가 비슷하면 위로 휘게
+          d = `M${p1.x} ${p1.y}C${p1.x + dx} ${p1.y - bow} ${p2.x - dx} ${p2.y - bow} ${p2.x} ${p2.y}`;
+        } else if (b.x + b.w <= a.x - 6) { // 왼쪽으로 (거꾸로 가는 연결)
+          const p1 = { x: a.x, y: ay(0.72) }, p2 = { x: b.x + b.w, y: by(0.34) };
+          const dx = Math.max(28, (p1.x - p2.x) * 0.45);
+          const bow = Math.min(70, 22 + (p1.x - p2.x) * 0.06);
+          d = `M${p1.x} ${p1.y}C${p1.x - dx} ${p1.y + bow} ${p2.x + dx} ${p2.y + bow} ${p2.x} ${p2.y}`;
+        } else { // 같은 기둥: 오른쪽으로 돌아 들어감
+          const down = b.y >= a.y;
+          const p1 = { x: a.x + a.w, y: ay(down ? 0.72 : 0.28) }, p2 = { x: b.x + b.w, y: by(down ? 0.34 : 0.66) };
+          const ox = Math.max(p1.x, p2.x) + 22 + Math.min(40, Math.abs(p2.y - p1.y) * 0.06);
+          d = `M${p1.x} ${p1.y}C${ox} ${p1.y} ${ox} ${p2.y} ${p2.x} ${p2.y}`;
         }
-        mid.appendChild(svgEl('path', { d, fill: 'none', stroke: idea ? ideaCol : edgeCol, 'stroke-width': 1.2, 'stroke-opacity': dark ? 0.8 : 1, 'stroke-dasharray': idea ? '4 3' : (dark ? '5 4' : null), 'marker-end': idea ? 'url(#dm-arrow-idea)' : 'url(#dm-arrow)', class: 'dm-edge' }));
+        mid.appendChild(svgEl('path', { d, fill: 'none', stroke: idea ? ideaCol : edgeCol, 'stroke-width': 1.2, 'stroke-opacity': dark ? 0.8 : 1, 'stroke-dasharray': idea ? '4 3' : (dark ? '5 4' : null), 'marker-start': idea ? 'url(#dm-dot-idea)' : 'url(#dm-dot)', 'marker-end': idea ? 'url(#dm-arrow-idea)' : 'url(#dm-arrow)', class: 'dm-edge' }));
       }
     }
 

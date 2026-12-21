@@ -96,14 +96,15 @@ api.load(doc); const doc = api.getDoc(); const svg = api.exportSVG();
 
 ### 3-1. 데이터 마인드맵 (`src/datamap.js`)
 
-사용자가 올린 데이터(JSON, CSV·TSV, XLSX, Markdown, 텍스트 메모, Claude Sheet)에서 항목을 뽑아 태그로 분류하고 그리는 탭입니다. 손으로 그리는 기존 마인드맵 탭과는 별개입니다.
+사용자가 올린 데이터(JSON, CSV·TSV, XLSX, Markdown, 텍스트 메모, Claude Doc·Sheet)에서 항목을 뽑아 태그로 분류하고 그리는 탭입니다. 손으로 그리는 기존 마인드맵 탭과는 별개입니다.
 
 - **분리 방식**: 원본은 `src/datamap.js` 한 파일(CSS 포함). 고친 뒤 `node tools/build-inline.mjs`를 실행하면 `index.html`에 그대로 들어갑니다. `--check`는 두 파일이 어긋났는지만 확인합니다. 외부 패키지는 쓰지 않습니다. 이렇게 한 이유는 `index.html` 한 파일만 내려받아 인터넷 없이 열어도 동작해야 하기 때문입니다.
 - **기존 코드와의 연결**: 기존 코드는 `window.WorkflowAssistCore`(번역 `L`, `toast`, `download`, `exportPNG`, 팔레트 `HUES`, 글꼴 `fontFamily`, 그림 규격 `style()` 등)를 내보내고, 데이터 마인드맵은 `window.WorkflowAssistDataMap`(`show/hide/exportAction/undo/redo/zoom/fit/keydown/...`)을 내보냅니다. `setMode('datamap')`, 내보내기 메뉴, 실행 취소, 확대, 단축키는 모드가 `datamap`일 때 이쪽으로 넘깁니다. 박스 모서리·선 굵기·글자 크기·글꼴은 워크플로우 문서의 `style`을 그대로 씁니다.
 - **처리 순서**: 추출(표는 행 1개 = 노드 1개, 텍스트는 제목·날짜·문단 단위) → 분류(태그) → 연결(날짜순은 그릴 때 계산, 데이터에 적힌 선행·후속은 `edges`에 저장) → 그리기.
-- **태그 원칙**: 불러온 원본에서 나온 태그(표의 태그 열·태그 제안 열, Markdown의 `#태그`·`태그:` 줄)는 모두 *제안*으로 들어가고, 사용자가 확정해야 노드에 붙습니다. 내부 형식 JSON을 다시 불러올 때만 태그가 바로 적용됩니다. 제안 출처는 규칙(기존 태그 이름이 제목·요약에 있음, `#태그`), Claude(Claude 페이지에서 `claude.use("sample")`), 사용자의 API 키(전문가용) 세 가지입니다.
-- **화면**: 보기 범위(전체 보기 / 태그별 보기), 배치(주제별 트리: 맨 위 중심 → 태그 → 아래로 노드 / 날짜 축: 가로 날짜, 태그마다 한 줄). 태그가 여러 개인 노드는 태그마다 중복으로 그리고 `중복 N` 표시, 아이디어 노드는 점선 테두리. 노드를 누르면 오른쪽 패널에 요약·원본·연결.
-- **Claude 페이지 모드**: `window.claude.use`가 있으면 `use("mcp")`로 Claude Docs 연결의 `read` 도구를 써서 **Claude Sheet**를 읽습니다(`readSheets` → `readCells`, 9,000칸씩). 플랫폼 문서상 페이지는 기존 Claude Doc을 읽을 수 없어서, Doc 링크를 넣으면 본문 읽기를 한 번 시도한 뒤 오류 코드를 보여 주고 파일 불러오기로 안내합니다. "연결 시험" 버튼은 `listTools()`·`describeTool()` 결과만 보여 주며 사용자 데이터를 읽지 않습니다. 페이지 선언(capabilities)은 `{mcp:{servers:[{server:"Claude Docs",tools:["read"]}]}, sample:{}, downloads:{}}`입니다.
+- **태그 원칙**: 불러온 원본에서 나온 태그(Markdown의 `#태그`·`태그:` 줄, `#`이 없는 표의 태그 열)는 *제안*으로 들어가고, 사용자가 확정해야 노드에 붙습니다. 예외는 두 가지입니다. ① 내부 형식 JSON을 다시 불러올 때. ② 표에서 값의 절반 이상이 `#`으로 시작하는 열(사용자가 직접 적은 태그 열)이 있을 때: 열 지정 창의 "바로 태그로 적용"이 기본으로 켜지고, 끄면 제안으로 들어갑니다.
+- **태그 종류(`group`)**: 표의 태그 열 이름(예: 대분류·중분류·시료·측정법)이 태그의 `group`이 됩니다. 한 칸의 여러 태그는 쉼표(`,;|·`)나 `#` 앞 공백으로 나누고 앞의 `#`은 뗍니다. 태그 열이 둘 이상이면 앞의 두 열을 가지 1·2단계로 정합니다. 제안 출처는 규칙(기존 태그 이름이 제목·요약에 있음, `#태그`), Claude(Claude 페이지에서 `claude.use("sample")`), 사용자의 API 키(전문가용) 세 가지입니다.
+- **화면**: 보기 범위(전체 보기 / 태그별 보기), 배치(주제별 트리: 맨 위 중심 → 태그 → 아래로 노드 / 날짜 축: 가로 날짜, 태그마다 한 줄). 태그 종류가 있으면 "가지 1단계"로 묶을 종류를, 트리에서는 "가지 2단계"로 그 아래 종류를 고릅니다(예: 대분류 → 중분류 → 노드). 1단계 종류의 태그가 없는 노드는 `{종류} 없음` 묶음(점선 머리)에 들어갑니다. 태그가 여러 개인 노드는 태그마다 중복으로 그리고 `중복 N` 표시, 아이디어 노드는 점선 테두리. 노드를 누르면 오른쪽 패널에 요약·원본·연결.
+- **Claude 페이지 모드**: `window.claude.use`가 있으면 `use("mcp")`로 Claude Docs 연결의 `read` 도구를 써서 Claude Doc과 Claude Sheet를 읽습니다(읽기 전용). **Claude Doc**: `read(project)`로 탭 목록을 받고, 이름이 `Overview`·`색인`·`목록`·`index`인 탭(없으면 첫 탭)을 `projection:"outline"`으로 읽어 표 위치와 표 바로 위 제목을 찾은 뒤, 표마다 `{kind:"view", parentId:<표 id>}`로 모든 행을 읽습니다(`complete:false`면 `next`로 이어 읽음). outline이 줄여 쓴 id(`.97`)는 앞에 나온 전체 id의 앞부분을 붙여 되살립니다. 읽은 표는 열 지정 창으로 넘어가며, 이름에 "실험 목록"이 든 표를 먼저 고릅니다. 노드의 원본 링크는 Doc 링크입니다. **Claude Sheet**: `readSheets` → `readCells`(9,000칸씩). 읽기에 실패하면 오류 코드를 보여 주고 파일 불러오기로 안내합니다. "연결 시험" 버튼은 `listTools()`·`describeTool()` 결과만 보여 주며 사용자 데이터를 읽지 않습니다. 페이지 선언(capabilities)은 `{mcp:{servers:[{server:"Claude Docs",tools:["read"]}]}, sample:{}, downloads:{}}`입니다.
 
 ## 4. API (임베드용)
 
@@ -229,7 +230,7 @@ id는 문서 안에서만 유일하면 되는 문자열입니다. 좌표 단위�
       "summary":"…",               // 선택. 표에서 지정하지 않은 열은 "열 이름: 값" 줄로 여기에 들어감
       "source":{ "name":"datamap-sample.csv", "location":"2행", "link":"https://…" } } ],
   "edges":[ { "from":"P-01", "to":"P-02", "kind":"sequence" } ],   // kind: "sequence"(선행→후속) | "idea"(아이디어→항목)
-  "tags":[ { "name":"설문", "color":"#2F6DB5", "description":"선택" } ] }
+  "tags":[ { "name":"설문", "color":"#2F6DB5", "description":"선택", "group":"분류" } ] }   // color·description·group 선택. group = 태그 종류(표의 열 이름)
 ```
 
 ## 6. 브라우저 저장소 키
@@ -243,7 +244,7 @@ id는 문서 안에서만 유일하면 되는 문자열입니다. 좌표 단위�
 | `figureassist.mode` | 마지막 화면 `workflow` / `mindmap` / `datamap` |
 | `figureassist.mindmap.v1` | 마인드맵 문서 (JSON, 아래 형식) |
 | `workflowassist.datamap.v1` | 데이터 마인드맵 문서 (§5-1 형식) |
-| `workflowassist.datamap.ui.v1` | 데이터 마인드맵 보기 설정 (보기 범위·배치·연결선) |
+| `workflowassist.datamap.ui.v1` | 데이터 마인드맵 보기 설정 (보기 범위·배치·연결선·가지 단계 `br1`/`br2`) |
 | `workflowassist.datamap.suggest.v1` | 확정 전 태그 제안과 거절한 제안 |
 | `workflowassist.datamap.apikey` / `.apimodel` | "API 키로 제안"에 쓰는 사용자의 Anthropic API 키와 모델 이름 (사용자가 넣었을 때만) |
 

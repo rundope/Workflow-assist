@@ -1,6 +1,6 @@
 /* Workflow-assist · 데이터 마인드맵 (Data mind map)
  *
- * 사용자가 올린 데이터(JSON, CSV·엑셀 표, Markdown, 텍스트 메모, Claude Sheet)에서 항목을 뽑아
+ * 사용자가 올린 데이터(JSON, CSV·엑셀 표, Markdown, 텍스트 메모, Claude Doc·Sheet)에서 항목을 뽑아
  * 태그로 분류하고, 주제별 트리와 날짜 축으로 그린다.
  *
  * 이 파일이 원본이다. index.html 안의 같은 코드는 `node tools/build-inline.mjs`가 이 파일을 그대로
@@ -28,7 +28,7 @@
   /* ---------- English strings (Korean source text is the key) ---------- */
   C.addI18n({
     '데이터 마인드맵': 'Data mind map', '데이터': 'Data', '파일 불러오기…': 'Open file…', 'JSON 내보내기': 'Export JSON',
-    '예시 데이터 (지어낸 데이터)': 'Sample data (made up)', 'Claude Sheet 불러오기…': 'Open Claude Sheet…', '연결 시험': 'Connection test',
+    '예시 데이터 (지어낸 데이터)': 'Sample data (made up)', 'Claude Doc 불러오기…': 'Open Claude Doc…', '연결 시험': 'Connection test',
     '보기': 'View', '태그별 보기': 'By tag', '배치': 'Layout', '주제별 트리': 'Topic tree', '날짜 축': 'Date axis',
     '연결선 표시': 'Show links', '날짜순 연결': 'Link by date', '태그': 'Tags', '새 태그': 'New tag', '이름': 'Name',
     '설명 (선택)': 'Description (optional)', '만들기': 'Create', '태그 제안': 'Tag suggestions', '규칙으로 제안': 'Suggest by rules',
@@ -41,7 +41,7 @@
     '노드 {n}개 · 연결 {e}개 · 태그 {t}개': '{n} nodes · {e} links · {t} tags',
     '표 열 지정': 'Map table columns', '시트': 'Sheet', '첫 행은 열 이름': 'First row holds column names', '불러오기 방식': 'Load as',
     '지금 데이터를 바꾸기': 'Replace current data', '지금 데이터에 추가': 'Add to current data', '취소': 'Cancel', '불러오기': 'Load',
-    '(없음)': '(none)', '(자동 생성)': '(auto)', '태그 제안에 쓸 열': 'Columns to suggest tags from', '미리보기 (처음 5행)': 'Preview (first 5 rows)',
+    '(없음)': '(none)', '(자동 생성)': '(auto)', '태그 열 (열 이름이 태그 종류가 됨)': 'Tag columns (the column name becomes the tag kind)', '태그 열의 값을 바로 태그로 적용 (끄면 제안으로 들어가 확정해야 적용됨)': 'Apply tag column values as tags now (off: they arrive as suggestions to accept)', '미리보기 (처음 5행)': 'Preview (first 5 rows)',
     '노드 {n}개를 찾았습니다.': 'Found {n} nodes.', '읽을 수 있는 항목이 없습니다.': 'Nothing to read in this file.',
     '이 형식은 읽을 수 없습니다. JSON, CSV, TSV, XLSX, Markdown, TXT 파일을 쓰세요.': 'Unsupported format. Use JSON, CSV, TSV, XLSX, Markdown or TXT.',
     '오래된 .xls 형식은 읽을 수 없습니다. 엑셀에서 .xlsx나 .csv로 저장한 뒤 여세요.': 'Old .xls files cannot be read. Save as .xlsx or .csv in Excel first.',
@@ -50,7 +50,13 @@
     '보낼 내용 확인': 'Check what will be sent', '보내기': 'Send', '저장': 'Save', '지우기': 'Clear', '모델': 'Model',
     'API 키는 이 브라우저의 localStorage에만 저장되고, 제안을 요청할 때 api.anthropic.com으로만 보냅니다.': 'The API key is stored only in this browser (localStorage) and is sent only to api.anthropic.com when you ask for suggestions.',
     '먼저 API 키를 설정하세요.': 'Set an API key first.', '제안을 요청하는 중…': 'Asking for suggestions…', '제안 요청에 실패했습니다: ': 'Suggestion request failed: ',
-    'Claude 페이지에서만 쓸 수 있습니다.': 'Available only on a Claude page.', 'Claude Sheet 링크': 'Claude Sheet link', '읽기': 'Read',
+    'Claude 페이지에서만 쓸 수 있습니다.': 'Available only on a Claude page.', 'Claude Doc 또는 Sheet 링크': 'Claude Doc or Sheet link',
+    'Claude 페이지에서 사용자의 Claude Docs 연결로 Claude Doc의 표(Overview 탭 또는 첫 탭)나 Claude Sheet를 읽습니다. 읽기만 하고 원본은 바꾸지 않습니다. 처음 읽을 때 claude.ai가 허용 여부를 묻습니다.': 'On a Claude page, reads the tables of a Claude Doc (the Overview tab or the first tab) or a Claude Sheet through your Claude Docs connection. Read only; the original is not changed. claude.ai asks for permission on the first read.',
+    '"{t}" 탭에 읽을 표가 없습니다. 표가 있는 탭을 첫 번째 탭이나 "Overview" 탭으로 두세요.': 'The "{t}" tab has no table to read. Put the table in the first tab or in a tab named "Overview".',
+    '이 Claude Doc을 읽지 못했습니다(오류 코드: {c}). 허용 창에서 거절했거나 이 Doc을 볼 권한이 없을 수 있습니다. 대신 Doc의 표를 CSV로 내려받아 "파일 불러오기…"를 쓸 수 있습니다.': 'Could not read this Claude Doc (error code: {c}). Permission may have been declined, or you may not have access. You can download the table as CSV and use "Open file…" instead.',
+    'Claude Doc, 탭 {n}개': 'Claude Doc, {n} tab(s)', '"{t}" 탭에서 표 {n}개를 찾았습니다.': 'Found {n} table(s) in the "{t}" tab.', '표 {n}': 'Table {n}', '이어 읽기': 'continuing',
+    '표의 행 하나가 노드 하나가 됩니다. 지정하지 않은 열은 요약에 "열 이름: 값"으로 들어갑니다. 한 칸에 태그가 여러 개면 쉼표로 나누고, 앞의 #은 뗍니다.': 'Each table row becomes one node. Columns you do not assign go into the summary as "column: value". Several tags in one cell are split at commas, and a leading # is removed.',
+    '가지 1단계 (태그 종류)': 'Branch level 1 (tag kind)', '가지 2단계': 'Branch level 2', '종류 없음': 'No kind', '(모든 태그)': '(all tags)', '{g} 없음': 'No {g}', '읽기': 'Read',
     '닫기': 'Close', '태그 이름을 입력하세요.': 'Enter a tag name.', '같은 이름의 태그가 있습니다.': 'A tag with this name already exists.',
     '선택한 태그가 없습니다.': 'No tag selected.', '태그를 고르세요': 'Pick a tag', '이 태그의 노드만 표시': 'Show only this tag’s nodes',
     '지어낸 예시 데이터입니다.': 'This sample data is made up.', '위치': 'Location', '링크': 'Link',
@@ -58,7 +64,6 @@
     '제목·요약에 "{t}"가 들어 있음': 'title or summary contains "{t}"', '본문의 #{t}': '#{t} in the text', '원본 열 "{c}"': 'source column "{c}"',
     '원본의 태그 줄': 'tag line in the source', '실패': 'Failed', '제목': 'Title', '유형 (항목/아이디어)': 'Type (item/idea)', '태그 열': 'Tag column', '원본 링크': 'Source link',
     '원본에서 나온 태그 {n}개는 제안으로 들어가며, 확정해야 적용됩니다.': '{n} tags found in the source become suggestions; they apply only when you accept them.',
-    '표의 행 하나가 노드 하나가 됩니다. 지정하지 않은 열은 요약에 "열 이름: 값"으로 들어갑니다. 태그 열과 태그 제안 열의 값은 제안으로 들어가며, 확정해야 적용됩니다.': 'Each table row becomes one node. Columns you do not map go into the summary as "column: value". Values from the tag column and the suggestion columns become suggestions; they apply only when you accept them.',
     '노드를 누르면 요약과 원본 링크 · 태그 머리를 누르면 그 태그만 · 빈 곳을 끌어 화면 이동 · Ctrl+휠로 확대': 'Click a node for its summary and source · click a tag header to show only that tag · drag empty space to pan · Ctrl+wheel to zoom',
     'API 키를 지웠습니다': 'API key cleared', '저장했습니다': 'Saved',
     'Claude 페이지(claude.ai)에서는 브라우저 보안 정책 때문에 이 기능이 동작하지 않으며, 대신 "Claude 제안"을 쓰면 됩니다.': 'On a Claude page (claude.ai) the browser security policy blocks this; use "Ask Claude" there instead.',
@@ -108,7 +113,7 @@
   let pending = []; // 태그 제안: {node, tag, by:'rule'|'source'|'claude'|'api', reason}
   let rejected = new Set(); // 'nodeId\u0000tag'
   let hist = [], fut = [];
-  const ui = Object.assign({ scope: 'all', tag: null, layout: 'tree', edges: true, dateLinks: true, sel: null }, safeJSON(lsGet(KEY_UI)) || {});
+  const ui = Object.assign({ scope: 'all', tag: null, layout: 'tree', edges: true, dateLinks: true, sel: null, br1: '', br2: '' }, safeJSON(lsGet(KEY_UI)) || {});
   let view = { x: 0, y: 0, z: 1 }, fitted = false, active = false;
 
   function safeJSON(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
@@ -116,7 +121,9 @@
   function tagColor(name) {
     const t = doc.tags.find((x) => x.name === name);
     if (t && /^#[0-9a-f]{6}$/i.test(t.color || '')) return t.color;
-    const i = Math.max(0, doc.tags.findIndex((x) => x.name === name));
+    // 종류가 있는 태그는 같은 종류 안에서 색이 겹치지 않게 종류 안의 순서로 색을 고른다
+    const pool = t && t.group ? doc.tags.filter((x) => x.group === t.group) : doc.tags;
+    const i = Math.max(0, pool.findIndex((x) => x.name === name));
     return C.HUES[(i % (C.HUES.length - 1)) + 1].solid; // grey(0)은 '태그 없음'에 씀
   }
   const tint = (hex) => C.mixWhite(hex, 0.86);
@@ -126,6 +133,7 @@
     if (!name) return null;
     let t = doc.tags.find((x) => x.name === name);
     if (!t) { t = { name }; if (extra && extra.color) t.color = extra.color; if (extra && extra.description) t.description = extra.description; doc.tags.push(t); }
+    if (extra && str(extra.group) && !t.group) t.group = str(extra.group);
     return t;
   }
 
@@ -157,6 +165,7 @@
       const o = { name };
       if (t && /^#[0-9a-f]{6}$/i.test(t.color || '')) o.color = t.color;
       if (t && str(t.description)) o.description = String(t.description);
+      if (t && str(t.group)) o.group = str(t.group);
       out.tags.push(o);
     }
     for (const n of out.nodes) for (const tg of n.tags) if (!seenTag.has(tg)) { seenTag.add(tg); out.tags.push({ name: tg }); }
@@ -209,7 +218,7 @@
         doc.nodes.push(n);
       }
       for (const e of newDoc.edges) doc.edges.push({ from: ren[e.from] || e.from, to: ren[e.to] || e.to, kind: e.kind });
-      for (const t of newDoc.tags) if (!doc.tags.some((x) => x.name === t.name)) doc.tags.push(t);
+      for (const t of newDoc.tags) { const old = doc.tags.find((x) => x.name === t.name); if (!old) doc.tags.push(t); else if (t.group && !old.group) old.group = t.group; }
       for (const s of sugg) s.node = ren[s.node] || s.node;
       if (!doc.title) doc.title = newDoc.title;
     }
@@ -226,7 +235,7 @@
       const n = nodeById(s.node), tag = str(s.tag);
       if (!n || !tag || n.tags.includes(tag) || rejected.has(n.id + '\u0000' + tag)) continue;
       if (pending.some((p) => p.node === n.id && p.tag === tag)) continue;
-      pending.push({ node: n.id, tag, by: s.by || 'rule', reason: str(s.reason).slice(0, 200) });
+      pending.push({ node: n.id, tag, by: s.by || 'rule', reason: str(s.reason).slice(0, 200), ...(str(s.group) ? { group: str(s.group) } : {}) });
       added++;
     }
     return added;
@@ -235,7 +244,7 @@
     mutate(() => {
       for (const s of list) {
         const n = nodeById(s.node);
-        if (n && !n.tags.includes(s.tag)) { n.tags.push(s.tag); ensureTag(s.tag); }
+        if (n && !n.tags.includes(s.tag)) { n.tags.push(s.tag); ensureTag(s.tag, { group: s.group }); }
         pending = pending.filter((p) => !(p.node === s.node && p.tag === s.tag));
       }
     });
@@ -466,8 +475,8 @@
     tags: /^(tags?|labels?|category|categories|keywords?|태그|분류|카테고리|키워드)$/i,
     summary: /^(summary|description|notes?|memo|details?|content|요약|내용|설명|메모|비고|노트)$/i,
     link: /^(link|url|source|href|링크|출처|원본|주소)$/i,
-    prev: /^(prev|previous|after|depends( on)?|predecessors?|parent|선행|이전|선행작업|선행항목)$/i,
-    next: /^(next|successors?|then|후속|다음|후속작업|후속항목)$/i,
+    prev: /^(prev|previous|after|depends( on)?|predecessors?|parent|선행|이전|선행 ?(작업|항목|실험|단계))$/i,
+    next: /^(next|successors?|then|후속|다음|후속 ?(작업|항목|실험|단계))$/i,
   };
   const FIELDS = [['id', 'ID'], ['title', '제목'], ['type', '유형 (항목/아이디어)'], ['date', '날짜'], ['status', '상태'], ['tags', '태그 열'], ['summary', '요약'], ['link', '원본 링크'], ['prev', '선행'], ['next', '후속']];
   function guessMap(header) {
@@ -479,8 +488,20 @@
     if (map.title == null) { const i = header.findIndex((h, j) => !Object.values(map).includes(j)); if (i >= 0) map.title = i; }
     return map;
   }
-  function rowsToDoc(header, rows, map, srcName, sheetName, headerRowNo) {
-    const d = emptyDoc(), sugg = [];
+  /* 값의 절반 이상이 #해시태그인 열 = 사용자가 직접 적은 태그 열. 열마다 태그 종류 하나. */
+  function guessTagCols(header, rows, map) {
+    const taken = new Set(Object.values(map).filter((v) => typeof v === 'number'));
+    const out = [];
+    header.forEach((h, j) => {
+      if (taken.has(j)) return;
+      const vals = rows.slice(0, 200).map((r) => str(r[j])).filter(Boolean);
+      if (vals.length && vals.filter((v) => v.startsWith('#')).length / vals.length >= 0.5) out.push(j);
+    });
+    return out;
+  }
+  const splitTags = (v) => str(v).split(/[,;|·]+|\s+(?=#)/).map((x) => str(x).replace(/^#+/, '')).map(str).filter(Boolean);
+  function rowsToDoc(header, rows, map, srcName, sheetName, headerRowNo, opts) {
+    const d = emptyDoc(), sugg = [], direct = !!(opts && opts.direct), link0 = opts && opts.link;
     d.title = srcName.replace(/\.[a-z0-9]+$/i, '');
     const base = slug(sheetName || srcName);
     const used = new Set(Object.values(map).filter((v) => v != null));
@@ -504,9 +525,16 @@
       n.tags = [];
       n.source = { name: srcName, location: (sheetName ? sheetName + ' · ' : '') + L('{n}행', { n: rowNo }) };
       if (isHttp(cell('link'))) n.source.link = cell('link');
+      else if (isHttp(link0)) n.source.link = link0;
       for (const ci of [map.tags, ...(map.tagCols || [])]) {
         if (ci == null) continue;
-        for (const v of str(r[ci]).split(/[,;|/·]+/).map(str).filter(Boolean)) sugg.push({ node: n.id, tag: v, by: 'source', reason: L('원본 열 "{c}"', { c: str(header[ci]) || '#' + (ci + 1) }) });
+        const group = str(header[ci]) || '#' + (ci + 1);
+        for (const v of splitTags(r[ci])) {
+          if (direct) {
+            if (!n.tags.includes(v)) n.tags.push(v);
+            if (!d.tags.some((t) => t.name === v)) d.tags.push({ name: v, group });
+          } else sugg.push({ node: n.id, tag: v, group, by: 'source', reason: L('원본 열 "{c}"', { c: group }) });
+        }
       }
       refs.push({ n, prev: cell('prev'), next: cell('next') });
       d.nodes.push(n);
@@ -679,10 +707,20 @@
     void internal; void m;
   }
 
-  function tableDialog(name, sheets) {
+  function tableDialog(name, sheets, opts) {
+    opts = opts || {};
     sheets = sheets.filter((s) => s.rows.length);
     if (!sheets.length) { toast(L('읽을 수 있는 항목이 없습니다.')); return; }
-    let si = 0, headerOn = true, map = guessMap(sheets[0].rows[0] || []);
+    let si = 0, headerOn = true, map, direct = false;
+    const guess = () => {
+      const rows = sheets[si].rows;
+      map = headerOn ? guessMap(rows[0] || []) : { title: 0 };
+      map.tagCols = headerOn ? guessTagCols(rows[0] || [], rows.slice(1), map) : [];
+      direct = map.tagCols.length > 0; // 사용자가 #으로 직접 적은 태그 열이 있으면 바로 적용을 기본으로
+    };
+    const pickSheet = sheets.findIndex((s) => opts.prefer && opts.prefer.test(s.name));
+    if (pickSheet > 0) si = pickSheet;
+    guess();
     const body = () => {
       const rows = sheets[si].rows;
       const width = Math.max(...rows.slice(0, 50).map((r) => r.length));
@@ -693,9 +731,10 @@
         ${sheets.length > 1 ? `<div class="fld"><label>${esc(L('시트'))}</label><select class="in" data-sheet>${sheets.map((s, i) => `<option value="${i}" ${i === si ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>` : ''}
         <label class="dm-chk"><input type="checkbox" data-header ${headerOn ? 'checked' : ''}> ${esc(L('첫 행은 열 이름'))}</label>
         <div class="dm-grid">${FIELDS.map(([f, label]) => `<div class="fld"><label>${esc(L(label))}</label>${opt(f)}</div>`).join('')}</div>
-        <div class="fld"><label>${esc(L('태그 제안에 쓸 열'))}</label><div class="row wrap">${header.map((h, j) => `<label class="dm-chk"><input type="checkbox" data-tagcol="${j}" ${(map.tagCols || []).includes(j) ? 'checked' : ''}> ${esc(h)}</label>`).join('')}</div></div>
+        <div class="fld"><label>${esc(L('태그 열 (열 이름이 태그 종류가 됨)'))}</label><div class="row wrap">${header.map((h, j) => `<label class="dm-chk"><input type="checkbox" data-tagcol="${j}" ${(map.tagCols || []).includes(j) ? 'checked' : ''}> ${esc(h)}</label>`).join('')}</div>
+          <label class="dm-chk"><input type="checkbox" data-direct ${direct ? 'checked' : ''}> ${esc(L('태그 열의 값을 바로 태그로 적용 (끄면 제안으로 들어가 확정해야 적용됨)'))}</label></div>
         <div class="fld"><label>${esc(L('미리보기 (처음 5행)'))}</label><div class="dm-scroll"><table class="dm-table"><thead><tr>${header.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${prev.map((r) => `<tr>${header.map((_, j) => `<td>${esc(str(r[j]).slice(0, 60))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
-        <p class="dm-note">${esc(L('표의 행 하나가 노드 하나가 됩니다. 지정하지 않은 열은 요약에 "열 이름: 값"으로 들어갑니다. 태그 열과 태그 제안 열의 값은 제안으로 들어가며, 확정해야 적용됩니다.'))}</p>
+        <p class="dm-note">${esc(L('표의 행 하나가 노드 하나가 됩니다. 지정하지 않은 열은 요약에 "열 이름: 값"으로 들어갑니다. 한 칸에 태그가 여러 개면 쉼표로 나누고, 앞의 #은 뗍니다.'))}</p>
         ${modeRadios()}
         <div class="row dm-actions"><button class="btn" data-x="no">${esc(L('취소'))}</button><button class="btn primary" data-x="ok">${esc(L('불러오기'))}</button></div>`;
     };
@@ -707,17 +746,21 @@
       const header = headerOn ? rows[0] : rows[0].map((_, j) => `#${j + 1}`);
       const data = headerOn ? rows.slice(1) : rows;
       const mode = (bg.querySelector('input[name=dm-mode]:checked') || {}).value || 'replace';
-      const r = rowsToDoc(header, data, map, name, sheets[si].name, headerOn ? 1 : 0);
+      const r = rowsToDoc(header, data, map, name, sheets[si].name, headerOn ? 1 : 0, { direct, link: opts.link });
       close();
       if (!r.doc.nodes.length) { toast(L('읽을 수 있는 항목이 없습니다.')); return; }
+      // 태그 열이 둘 이상이면 앞의 두 열을 가지 1·2단계로 (예: 대분류 → 중분류)
+      const tg = (map.tagCols || []).map((j) => str(header[j]) || '#' + (j + 1));
+      if (tg.length && (mode === 'replace' || !ui.br1)) { ui.br1 = tg[0]; ui.br2 = tg[1] || ''; persistUI(); }
       applyImport(r.doc, r.sugg, mode);
       toast(L('노드 {n}개를 찾았습니다.', { n: r.doc.nodes.length }));
     });
     const dlg = m.bg.querySelector('.modal');
     dlg.addEventListener('change', (ev) => {
       const t = ev.target;
-      if (t.matches('[data-sheet]')) { si = +t.value; map = guessMap(sheets[si].rows[0] || []); }
-      else if (t.matches('[data-header]')) { headerOn = t.checked; map = headerOn ? guessMap(sheets[si].rows[0] || []) : { title: 0 }; }
+      if (t.matches('[data-sheet]')) { si = +t.value; guess(); }
+      else if (t.matches('[data-header]')) { headerOn = t.checked; guess(); }
+      else if (t.matches('[data-direct]')) { direct = t.checked; return; }
       else if (t.matches('[data-f]')) { if (t.value === '') delete map[t.dataset.f]; else map[t.dataset.f] = +t.value; return; }
       else if (t.matches('[data-tagcol]')) { const j = +t.dataset.tagcol; map.tagCols = (map.tagCols || []).filter((x) => x !== j); if (t.checked) map.tagCols.push(j); return; }
       else return;
@@ -791,13 +834,9 @@
     log && log(`read(project) → engine=${content ? content.engine : '?'}, files=${Array.isArray(files) ? files.length : 0}`);
     if (!content) throw new Error('no files in answer');
     if (content.engine !== 'workbook') {
-      // Claude Doc: 플랫폼 문서상 페이지는 기존 Doc을 읽을 수 없다. 실제로 막히는지 시험한다.
-      try {
-        await mcp.callTool('Claude Docs', 'read', { ref: { object: 'node', id: content.id }, engine: content.engine, container: { kind: 'project', id: slugId }, payload: { projection: 'outline' } });
-        log && log('read(doc body) → OK (Doc 본문 읽기가 허용됨. 표 추출은 아직 구현하지 않음)');
-        return { kind: 'doc-readable' };
-      } catch (e) {
-        log && log(`read(doc body) → ${e && e.code} ${e && e.message ? String(e.message).slice(0, 160) : ''}`);
+      try { return await readClaudeDoc(mcp, p1, files, slugId, log); }
+      catch (e) {
+        log && log(`read(doc) → ${(e && e.code) || ''} ${e && e.message ? String(e.message).slice(0, 160) : ''}`);
         return { kind: 'doc-blocked', code: e && e.code };
       }
     }
@@ -826,10 +865,94 @@
     return { kind: 'sheet', sheets: out };
   }
 
+  /* ---------- Claude Doc: 탭의 표 읽기 ----------
+   * read(project) → 탭 목록. 고른 탭을 outline으로 읽어 표 위치와 표 바로 위 제목을 찾고,
+   * 표마다 view(parentId)로 전체 행을 읽는다(complete:false면 next로 이어 읽음). */
+  const PREFER_TAB = /^(overview|색인|목록|index)$/i;
+  function xmlOf(payload) { const x = dig(payload, 'xml', 4); return typeof x === 'string' ? x : ''; }
+  function parseXML(x) { const d = new DOMParser().parseFromString(x, 'application/xml'); if (d.getElementsByTagName('parsererror').length) throw new Error('XML parse error'); return d; }
+  /* outline은 같은 세션의 id를 '.97'처럼 줄여 쓴다: 앞에 나온 전체 id의 앞부분을 붙여 되살린다 */
+  function fullIds(xdoc) {
+    const out = new Map();
+    let prefix = '';
+    for (const el of xdoc.getElementsByTagName('*')) {
+      const id = el.getAttribute('id');
+      if (!id) continue;
+      if (id.startsWith('.')) out.set(el, prefix + id);
+      else { const k = id.lastIndexOf('.'); if (k > 0) prefix = id.slice(0, k); out.set(el, id); }
+    }
+    return out;
+  }
+  function inlineText(el) {
+    let s = '';
+    for (const c of el.childNodes) {
+      if (c.nodeType === 3) { s += c.nodeValue; continue; }
+      if (c.nodeType !== 1) continue;
+      const tag = c.localName;
+      if (tag === 'text') s += c.textContent;
+      else if (tag === 'mention') s += c.getAttribute('name') || c.getAttribute('label') || c.textContent || '';
+      else if (tag === 'date') s += c.getAttribute('value') || c.textContent || '';
+      else if (tag === 'dropdown' || tag === 'chip') s += c.getAttribute('name') || c.getAttribute('label') || c.getAttribute('value') || c.textContent || '';
+      else if (tag === 'break' || tag === 'br') s += '\n';
+      else s += inlineText(c) || c.getAttribute('name') || c.getAttribute('label') || '';
+    }
+    return s;
+  }
+  function cellOf(cell) {
+    const paras = [...cell.children].filter((c) => c.localName === 'paragraph' || c.localName === 'list' || c.localName === 'listItem');
+    return (paras.length ? paras.map(inlineText) : [inlineText(cell)]).map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+  }
+  async function readAll(mcp, args, log, what) {
+    const xs = [];
+    let payload = { ...args.payload };
+    for (let k = 0; k < 60; k++) {
+      const r = await mcp.callTool('Claude Docs', 'read', { ...args, payload });
+      xs.push(xmlOf(r.payload));
+      if (dig(r.payload, 'complete', 4) !== false) break;
+      const nx = dig(r.payload, 'next', 4);
+      if (!nx || typeof nx !== 'object') break;
+      payload = { ...payload, ...nx };
+      log && log(`${what}: ${L('이어 읽기')} ${k + 2}`);
+    }
+    return xs.filter(Boolean);
+  }
+  async function readClaudeDoc(mcp, p1, files, slugId, log, tabId) {
+    const tabsMap = dig(p1, 'tabs', 4) || {};
+    const tabs = files.filter((f) => f && f.content && f.content.engine === 'prose').map((f) => ({ id: f.id, name: str((tabsMap[f.id] || {}).name) || str(f.name), order: str((tabsMap[f.id] || {}).order), body: f.content.id }));
+    tabs.sort((a, b) => (a.order && b.order ? a.order.localeCompare(b.order) : a.order ? -1 : b.order ? 1 : 0));
+    log && log(`read(project) → ${L('Claude Doc, 탭 {n}개', { n: tabs.length })}: ${tabs.map((t) => t.name).join(', ')}`);
+    if (!tabs.length) throw new Error('no prose tab');
+    const tab = tabs.find((t) => t.id === tabId) || tabs.find((t) => PREFER_TAB.test(t.name)) || tabs[0];
+    const CT = { kind: 'project', id: slugId };
+    const outline = await readAll(mcp, { ref: { object: 'node', id: tab.body }, engine: 'prose', container: CT, payload: { projection: 'outline' } }, log, 'outline');
+    const found = [];
+    for (const x of outline) {
+      const xd = parseXML(x), ids = fullIds(xd);
+      let heading = '';
+      for (const el of xd.getElementsByTagName('*')) {
+        if (el.localName === 'paragraph' && el.getAttribute('heading')) heading = el.textContent.trim();
+        if (el.localName === 'table' && ids.get(el)) found.push({ id: ids.get(el), heading });
+      }
+    }
+    log && log(L('"{t}" 탭에서 표 {n}개를 찾았습니다.', { t: tab.name, n: found.length }));
+    const sheets = [];
+    for (const [i, t] of found.entries()) {
+      const pages = await readAll(mcp, { ref: { object: 'node', id: tab.body }, engine: 'prose', container: CT, payload: { kind: 'view', parentId: t.id } }, log, `table ${i + 1}`);
+      const rows = [];
+      for (const x of pages) {
+        const xd = parseXML(x);
+        for (const tb of xd.getElementsByTagName('table')) for (const row of [...tb.children].filter((c) => c.localName === 'row')) rows.push([...row.children].filter((c) => c.localName === 'cell').map(cellOf));
+      }
+      sheets.push({ name: `${tab.name} · ${t.heading || L('표 {n}', { n: i + 1 })}`, rows: rows.filter((r) => r.some((c) => str(c))) });
+      log && log(`${sheets[sheets.length - 1].name} → ${L('{n}행', { n: rows.length })}`);
+    }
+    return { kind: 'doc', sheets, tabs, tab, title: str(p1 && p1.value && p1.value.name) };
+  }
+
   function claudeSheetDialog() {
-    const m = modal(`<h3>${esc(L('Claude Sheet 불러오기…'))}</h3>
-      <p class="dm-note">${esc(L('Claude 페이지에서 사용자의 Claude Docs 연결로 Claude Sheet의 표를 읽습니다(읽기 전용). 처음 읽을 때 claude.ai가 허용 여부를 묻습니다.'))}</p>
-      <div class="fld"><label>${esc(L('Claude Sheet 링크'))}</label><input class="in text" id="dm-sheetlink" placeholder="https://claude.ai/artifact/…"></div>
+    const m = modal(`<h3>${esc(L('Claude Doc 불러오기…'))}</h3>
+      <p class="dm-note">${esc(L('Claude 페이지에서 사용자의 Claude Docs 연결로 Claude Doc의 표(Overview 탭 또는 첫 탭)나 Claude Sheet를 읽습니다. 읽기만 하고 원본은 바꾸지 않습니다. 처음 읽을 때 claude.ai가 허용 여부를 묻습니다.'))}</p>
+      <div class="fld"><label>${esc(L('Claude Doc 또는 Sheet 링크'))}</label><input class="in text" id="dm-sheetlink" placeholder="https://claude.ai/artifact/…"></div>
       <pre class="dm-pre" id="dm-log" hidden></pre>
       <div class="row dm-actions"><button class="btn" data-x="no">${esc(L('닫기'))}</button><button class="btn primary" data-x="ok">${esc(L('읽기'))}</button></div>`,
     async (ev, close, bg) => {
@@ -844,9 +967,10 @@
       x.disabled = true;
       try {
         const r = await readClaudeSheet(link, log);
-        if (r.kind === 'sheet') { close(); tableDialog('Claude Sheet', r.sheets); }
-        else if (r.kind === 'doc-blocked') log(L('이 링크는 Claude Doc입니다. 페이지에서는 Claude Doc을 읽을 수 없습니다(오류 코드: {c}). Doc의 표를 Claude Sheet로 옮기거나, CSV로 내려받아 "파일 불러오기…"를 쓰세요.', { c: r.code || '?' }));
-        else log(L('Claude Doc 본문 읽기는 허용되었지만, Doc 표 추출은 아직 구현하지 않았습니다. 지금은 CSV로 내려받아 "파일 불러오기…"를 쓰세요.'));
+        if (r.kind === 'sheet') { close(); tableDialog('Claude Sheet', r.sheets, { link: isHttp(link) ? link : '' }); }
+        else if (r.kind === 'doc' && r.sheets.some((sh) => sh.rows.length > 1)) { close(); tableDialog(r.title || 'Claude Doc', r.sheets, { link: isHttp(link) ? link : '', prefer: /실험 목록|목록|list/i }); }
+        else if (r.kind === 'doc') log(L('"{t}" 탭에 읽을 표가 없습니다. 표가 있는 탭을 첫 번째 탭이나 "Overview" 탭으로 두세요.', { t: r.tab.name }));
+        else if (r.kind === 'doc-blocked') log(L('이 Claude Doc을 읽지 못했습니다(오류 코드: {c}). 허용 창에서 거절했거나 이 Doc을 볼 권한이 없을 수 있습니다. 대신 Doc의 표를 CSV로 내려받아 "파일 불러오기…"를 쓸 수 있습니다.', { c: r.code || '?' }));
       } catch (e) {
         log(`${L('실패')}: ${(e && e.code) || ''} ${(e && e.message) || ''}`);
       }
@@ -934,12 +1058,31 @@
   function visibleNodes() { return ui.scope === 'tag' && ui.tag ? doc.nodes.filter((n) => n.tags.includes(ui.tag)) : doc.nodes; }
   function groups(nodes) {
     // 태그마다 한 묶음. 태그가 여러 개인 노드는 묶음마다 중복으로 들어간다.
+    // 가지 1단계(br1)를 정하면 그 종류의 태그만 묶음이 된다 (예: 대분류).
     const g = [];
-    const tagNames = ui.scope === 'tag' && ui.tag ? [ui.tag] : doc.tags.map((t) => t.name);
-    for (const name of tagNames) { const list = nodes.filter((n) => n.tags.includes(name)); if (list.length) g.push({ key: name, label: name, color: tagColor(name), nodes: list }); }
-    const none = nodes.filter((n) => !n.tags.length);
-    if (none.length && ui.scope !== 'tag') g.push({ key: '\u0000none', label: L('태그 없음'), color: C.HUES[0].solid, nodes: none });
+    const b1 = br(1);
+    const pool = b1 ? doc.tags.filter((t) => t.group === b1) : doc.tags;
+    const tagNames = ui.scope === 'tag' && ui.tag ? [ui.tag] : pool.map((t) => t.name);
+    for (const name of tagNames) { const list = nodes.filter((n) => n.tags.includes(name)); if (list.length) g.push({ key: name, tag: name, label: name, color: tagColor(name), nodes: list }); }
+    const set = new Set(tagNames);
+    const none = nodes.filter((n) => !n.tags.some((t) => set.has(t)));
+    if (none.length && ui.scope !== 'tag') g.push({ key: '\u0000none', tag: '', label: b1 ? L('{g} 없음', { g: b1 }) : L('태그 없음'), color: C.HUES[0].solid, nodes: none });
     return g;
+  }
+  /* 태그 종류(= 표의 열 이름). 가지 단계는 문서에 있는 종류일 때만 쓴다. */
+  const tagGroups = () => [...new Set(doc.tags.map((t) => t.group).filter(Boolean))];
+  function br(level) {
+    const v = level === 1 ? ui.br1 : ui.br2;
+    if (!v || !tagGroups().includes(v)) return '';
+    if (level === 2 && (!br(1) || v === br(1))) return '';
+    return v;
+  }
+  function subGroups(g) {
+    const b2 = br(2), out = [];
+    for (const t of doc.tags.filter((x) => x.group === b2)) { const list = g.nodes.filter((n) => n.tags.includes(t.name)); if (list.length) out.push({ key: g.key + '\u0001' + t.name, tag: t.name, label: t.name, color: tagColor(t.name), nodes: list }); }
+    const none = g.nodes.filter((n) => !n.tags.some((t) => out.some((o) => o.tag === t)));
+    if (none.length) out.push({ key: g.key + '\u0001\u0000none', tag: '', label: L('{g} 없음', { g: b2 }), color: g.color, nodes: none });
+    return out;
   }
   const byDate = (a, b) => (a.date && b.date ? a.date.localeCompare(b.date) : a.date ? -1 : b.date ? 1 : 0) || a.title.localeCompare(b.title);
   function boxSize(n) {
@@ -950,29 +1093,50 @@
   }
 
   function layoutTree(nodes) {
-    const G = groups(nodes), items = [], heads = [], gapX = 36, gapY = 12;
-    let x = 0;
-    const top = 96;
-    for (const g of G) {
+    const G = groups(nodes), items = [], heads = [], gapX = 36, gapY = 12, HH = 34, KH = 30, top = 96;
+    const two = !!br(2);
+    const colW = 24 + NODE_W;
+    // 노드 기둥: 위에서 아래로 쌓고, MAX_PER_COL개가 넘으면 옆 열로
+    function column(g, x0, y0) {
       const sorted = [...g.nodes].sort(byDate);
-      const cols = Math.ceil(sorted.length / MAX_PER_COL);
-      const colW = 24 + NODE_W;
-      const width = cols * colW + (cols - 1) * 16;
-      const head = { g, x, y: top, w: Math.max(width, textW(g.label, 13, true) + 40), h: 34 };
-      heads.push(head);
+      const cols = Math.max(1, Math.ceil(sorted.length / MAX_PER_COL));
+      const spines = [];
       for (let c = 0; c < cols; c++) {
-        let y = top + head.h + 24;
-        const part = sorted.slice(c * MAX_PER_COL, (c + 1) * MAX_PER_COL);
-        const cx = x + c * (colW + 16);
-        const spine = { x: cx + 10, y1: top + head.h, y2: y };
-        for (const n of part) {
+        let y = y0 + 24;
+        const cx = x0 + c * (colW + 16);
+        const spine = { x: cx + 10, y2: y };
+        for (const n of sorted.slice(c * MAX_PER_COL, (c + 1) * MAX_PER_COL)) {
           const b = boxSize(n);
           items.push({ n, g, x: cx + 24, y, ...b, spineX: cx + 10 });
           spine.y2 = y + b.h / 2;
           y += b.h + gapY;
         }
-        head.spines = (head.spines || []).concat([spine]);
+        spines.push(spine);
       }
+      return { w: cols * colW + (cols - 1) * 16, spines };
+    }
+    let x = 0;
+    for (const g of G) {
+      const head = { g, x, y: top, h: HH };
+      const labW = textW(`${g.label}  ${g.nodes.length}`, 13, true) + 40;
+      if (two) {
+        head.kids = [];
+        let sx = x;
+        for (const sg of subGroups(g)) {
+          const kid = { g: sg, x: sx, y: top + HH + 44, h: KH };
+          const col = column(sg, sx, kid.y + KH);
+          kid.w = Math.max(col.w, textW(`${sg.label}  ${sg.nodes.length}`, 12, true) + 36);
+          kid.spines = col.spines;
+          head.kids.push(kid);
+          sx += kid.w + 20;
+        }
+        head.w = Math.max(sx - 20 - x, labW);
+      } else {
+        const col = column(g, x, top + HH);
+        head.w = Math.max(col.w, labW);
+        head.spines = col.spines;
+      }
+      heads.push(head);
       x += head.w + gapX;
     }
     const totalW = Math.max(0, x - gapX);
@@ -1043,13 +1207,21 @@
         const hx = h.x + h.w / 2;
         back.appendChild(svgEl('path', { d: `M${r.x + r.w / 2} ${r.y + r.h}V${busY}H${hx}V${h.y}`, fill: 'none', stroke: '#9AA3B2', 'stroke-width': 1.2 }));
       }
-      for (const h of lay.heads) {
-        front.appendChild(svgEl('g', { 'data-tag': h.g.key === '\u0000none' ? '' : h.g.key, class: 'dm-head' }, [
-          svgEl('rect', { x: h.x, y: h.y, width: h.w, height: h.h, rx: h.h / 2, fill: tint(h.g.color), stroke: h.g.color, 'stroke-width': sw }),
-          svgEl('text', { x: h.x + h.w / 2, y: h.y + h.h / 2 + 4.5, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 'bold', fill: '#1A1A1A' }, [`${h.g.label}  ${h.g.nodes.length}`]),
+      const drawHead = (h, small) => {
+        front.appendChild(svgEl('g', { 'data-tag': h.g.tag || '', class: 'dm-head' }, [
+          svgEl('rect', { x: h.x, y: h.y, width: h.w, height: h.h, rx: h.h / 2, fill: small ? '#FFFFFF' : tint(h.g.color), stroke: h.g.color, 'stroke-width': sw, 'stroke-dasharray': h.g.tag ? null : '4 3' }),
+          svgEl('text', { x: h.x + h.w / 2, y: h.y + h.h / 2 + 4.5, 'text-anchor': 'middle', 'font-size': small ? 12 : 13, 'font-weight': 'bold', fill: '#1A1A1A' }, [`${h.g.label}  ${h.g.nodes.length}`]),
         ]));
         for (const sp of h.spines || []) {
           back.appendChild(svgEl('path', { d: `M${h.x + h.w / 2} ${h.y + h.h}V${h.y + h.h + 12}H${sp.x}V${sp.y2}`, fill: 'none', stroke: h.g.color, 'stroke-width': 1.2, 'stroke-opacity': 0.7 }));
+        }
+      };
+      for (const h of lay.heads) {
+        drawHead(h, false);
+        for (const k of h.kids || []) {
+          const kb = h.y + h.h + 20;
+          back.appendChild(svgEl('path', { d: `M${h.x + h.w / 2} ${h.y + h.h}V${kb}H${k.x + k.w / 2}V${k.y}`, fill: 'none', stroke: h.g.color, 'stroke-width': 1.2, 'stroke-opacity': 0.8 }));
+          drawHead(k, true);
         }
       }
       for (const it of lay.items) back.appendChild(svgEl('path', { d: `M${it.spineX} ${it.y + it.h / 2}H${it.x}`, fill: 'none', stroke: it.g.color, 'stroke-width': 1.2, 'stroke-opacity': 0.7 }));
@@ -1074,7 +1246,7 @@
       for (const ln of lay.lanes) {
         back.appendChild(svgEl('rect', { x: 0, y: ln.y, width: a.width, height: ln.h, fill: tint(ln.g.color), 'fill-opacity': 0.35 }));
         back.appendChild(svgEl('line', { x1: 0, y1: ln.y + ln.h, x2: a.width, y2: ln.y + ln.h, stroke: '#D8DCE4', 'stroke-width': 1 }));
-        back.appendChild(svgEl('g', { 'data-tag': ln.g.key === '\u0000none' ? '' : ln.g.key, class: 'dm-head' }, [
+        back.appendChild(svgEl('g', { 'data-tag': ln.g.tag || '', class: 'dm-head' }, [
           svgEl('rect', { x: 8, y: ln.y + 12, width: a.labelW - 28, height: 30, rx: 15, fill: tint(ln.g.color), stroke: ln.g.color, 'stroke-width': sw }),
           svgEl('text', { x: 8 + (a.labelW - 28) / 2, y: ln.y + 31, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 'bold', fill: '#1A1A1A' }, [wrap(`${ln.g.label}  ${ln.g.nodes.length}`, 12.5, a.labelW - 40, 1)[0]]),
         ]));
@@ -1139,7 +1311,7 @@
     let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
     const add = (x, y, w, h) => { x1 = Math.min(x1, x); y1 = Math.min(y1, y); x2 = Math.max(x2, x + w); y2 = Math.max(y2, y + h); };
     for (const it of lay.items) add(it.x, it.y - 8, it.w + 40, it.h + 8);
-    for (const h of lay.heads) add(h.x, h.y, h.w, h.h);
+    for (const h of lay.heads) { add(h.x, h.y, h.w, h.h); for (const k of h.kids || []) add(k.x, k.y, k.w, k.h); }
     if (lay.root) add(lay.root.x, lay.root.y, lay.root.w, lay.root.h);
     if (lay.axis) add(0, 0, lay.axis.width, lay.axis.bottom);
     if (x1 === Infinity) return { x: 0, y: 0, w: 400, h: 300 };
@@ -1182,7 +1354,7 @@
     el.innerHTML = `
       <div class="sec"><h4>${esc(L('데이터'))}</h4>
         <div class="row wrap"><button class="btn primary" data-dm="open">${esc(L('파일 불러오기…'))}</button><button class="btn" data-dm="export-json" ${doc.nodes.length ? '' : 'disabled'}>${esc(L('JSON 내보내기'))}</button></div>
-        ${inClaude ? `<div class="row wrap"><button class="btn" data-dm="claude-sheet" ${capState.mcp ? '' : 'disabled'}>${esc(L('Claude Sheet 불러오기…'))}</button><button class="btn" data-dm="test">${esc(L('연결 시험'))}</button></div>` : ''}
+        ${inClaude ? `<div class="row wrap"><button class="btn" data-dm="claude-sheet" ${capState.mcp ? '' : 'disabled'}>${esc(L('Claude Doc 불러오기…'))}</button><button class="btn" data-dm="test">${esc(L('연결 시험'))}</button></div>` : ''}
         <button class="btn ghost" data-dm="sample">${esc(L('예시 데이터 (지어낸 데이터)'))}</button>
         <div class="dm-note">${esc(L('노드 {n}개 · 연결 {e}개 · 태그 {t}개', { n: doc.nodes.length, e: doc.edges.length, t: doc.tags.length }))}</div>
       </div>
@@ -1190,11 +1362,13 @@
         ${ui.scope === 'tag' ? `<select class="in text" data-dm-tagpick><option value="">${esc(L('태그를 고르세요'))}</option>${doc.tags.map((t) => `<option ${t.name === ui.tag ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>` : ''}
       </div>
       <div class="sec"><h4>${esc(L('배치'))}</h4>${seg('layout', [['tree', '주제별 트리'], ['timeline', '날짜 축']])}
+        ${tagGroups().length ? `<div class="fld"><label>${esc(L('가지 1단계 (태그 종류)'))}</label><select class="in text" data-br="br1"><option value="">${esc(L('(모든 태그)'))}</option>${tagGroups().map((g) => `<option ${g === br(1) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>
+          ${br(1) && ui.layout === 'tree' ? `<div class="fld"><label>${esc(L('가지 2단계'))}</label><select class="in text" data-br="br2"><option value="">${esc(L('(없음)'))}</option>${tagGroups().filter((g) => g !== br(1)).map((g) => `<option ${g === br(2) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>` : ''}` : ''}
         <label class="dm-chk"><input type="checkbox" data-uichk="edges" ${ui.edges ? 'checked' : ''}> ${esc(L('연결선 표시'))}</label>
         ${ui.layout === 'timeline' ? `<label class="dm-chk"><input type="checkbox" data-uichk="dateLinks" ${ui.dateLinks ? 'checked' : ''}> ${esc(L('날짜순 연결'))}</label>` : ''}
       </div>
       <div class="sec"><h4>${esc(L('태그'))} <span class="sub">${doc.tags.length}</span></h4>
-        <div class="dm-tags">${doc.tags.map((t) => `<button class="dm-tag ${ui.scope === 'tag' && ui.tag === t.name ? 'on' : ''}" data-dm-tag="${esc(t.name)}" title="${esc(t.description || L('이 태그의 노드만 표시'))}"><i style="background:${tagColor(t.name)}"></i>${esc(t.name)}<small>${counts.get(t.name) || 0}</small></button>`).join('')}</div>
+        ${(tagGroups().length ? [...tagGroups(), ''] : ['']).map((gr) => { const list = doc.tags.filter((t) => (t.group || '') === gr); return list.length ? `${tagGroups().length ? `<div class="dm-tgh">${esc(gr || L('종류 없음'))}</div>` : ''}<div class="dm-tags">${list.map((t) => `<button class="dm-tag ${ui.scope === 'tag' && ui.tag === t.name ? 'on' : ''}" data-dm-tag="${esc(t.name)}" title="${esc((t.group ? t.group + ' · ' : '') + (t.description || L('이 태그의 노드만 표시')))}"><i style="background:${tagColor(t.name)}"></i>${esc(t.name)}<small>${counts.get(t.name) || 0}</small></button>`).join('')}</div>` : ''; }).join('')}
         <details class="dm-new"><summary>${esc(L('새 태그'))}</summary>
           <div class="fld"><label>${esc(L('이름'))}</label><input class="in text" id="dm-tagname" maxlength="40"></div>
           <div class="fld"><label>${esc(T('색', 'Colour'))}</label><div class="row wrap" id="dm-tagcolors">${C.HUES.slice(1).map((h, i) => `<button class="dm-sw ${i === 0 ? 'on' : ''}" data-color="${h.solid}" style="background:${h.solid}" aria-label="${h.id}"></button>`).join('')}</div></div>
@@ -1327,6 +1501,7 @@
     left.addEventListener('change', (ev) => {
       const t = ev.target;
       if (t.matches('[data-uichk]')) { ui[t.dataset.uichk] = t.checked; persistUI(); renderCanvas(); }
+      else if (t.matches('[data-br]')) { ui[t.dataset.br] = t.value; persistUI(); fitted = false; renderAll(); requestAnimationFrame(fit); }
       else if (t.matches('[data-dm-tagpick]')) { ui.tag = t.value || null; persistUI(); fitted = false; renderAll(); requestAnimationFrame(fit); }
     });
 
@@ -1363,6 +1538,7 @@
 #dm-svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #dm-svg:active{cursor:grabbing}
 #dm-svg .dm-node,#dm-svg .dm-head{cursor:pointer}
+#dm-left .dm-tgh{font-size:11px;font-weight:bold;color:#5C6672;margin:6px 0 2px}
 #dm-svg .dm-node:hover rect:first-child{filter:drop-shadow(0 2px 4px rgba(0,0,0,.18))}
 #dm-empty[hidden]{display:none}
 #dm-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:40px;text-align:center;color:#5F6B7C;font-size:14px;pointer-events:none}

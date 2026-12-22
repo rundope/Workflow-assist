@@ -1,0 +1,183 @@
+{
+  "format": "workflow-assist.exmap",
+  "version": 1,
+  "title": "가상 실험노트 (지어낸 예시)",
+  "nodes": [
+    {
+      "id": "X-01",
+      "type": "item",
+      "title": "배양 조건 A 시작",
+      "date": "2026-01-05",
+      "status": "완료",
+      "tags": [
+        "배양"
+      ],
+      "summary": "가상의 배지 조성으로 배양을 시작함 (예시 데이터).",
+      "source": {
+        "name": "sample.csv",
+        "location": "2행"
+      }
+    },
+    {
+      "id": "X-02",
+      "type": "item",
+      "title": "1차 시료 회수",
+      "date": "2026-01-09",
+      "status": "완료",
+      "tags": [
+        "배양",
+        "정량"
+      ],
+      "summary": "배양 4일 차에 시료를 회수함 (예시 데이터).",
+      "source": {
+        "name": "sample.csv",
+        "location": "3행"
+      }
+    },
+    {
+      "id": "X-03",
+      "type": "item",
+      "title": "표준곡선 작성",
+      "date": "2026-01-12",
+      "status": "완료",
+      "tags": [
+        "정량"
+      ],
+      "summary": "가상의 표준물질 5점으로 곡선을 그림 (예시 데이터).",
+      "source": {
+        "name": "sample.csv",
+        "location": "4행"
+      }
+    },
+    {
+      "id": "X-04",
+      "type": "item",
+      "title": "시료 정량 1회차",
+      "date": "2026-01-13",
+      "status": "재실험 필요",
+      "tags": [
+        "정량"
+      ],
+      "summary": "반복 간 편차가 커서 재실험하기로 함 (예시 데이터).",
+      "source": {
+        "name": "sample.csv",
+        "location": "5행"
+      }
+    },
+    {
+      "id": "X-05",
+      "type": "idea",
+      "title": "내부 표준을 넣어 편차 줄이기",
+      "tags": [
+        "정량",
+        "분석법"
+      ],
+      "summary": "1회차 편차를 보고 떠올린 아이디어 (예시 데이터).",
+      "source": {
+        "name": "memo.md",
+        "location": "12번째 줄"
+      }
+    },
+    {
+      "id": "X-06",
+      "type": "item",
+      "title": "분석 조건 비교 (기울기 2종)",
+      "date": "2026-01-20",
+      "status": "진행 중",
+      "tags": [
+        "분석법"
+      ],
+      "summary": "가상의 조건 두 가지를 비교함 (예시 데이터).",
+      "source": {
+        "name": "sample.csv",
+        "location": "6행"
+      }
+    },
+    {
+      "id": "X-07",
+      "type": "item",
+      "title": "시료 정량 2회차 (내부 표준)",
+      "date": "2026-01-27",
+      "status": "완료",
+      "tags": [
+        "정량"
+      ],
+      "summary": "내부 표준을 넣고 다시 정량함 (예시 데이터).",
+      "source": {
+        "name": "sample.csv",
+        "location": "7행"
+      }
+    },
+    {
+      "id": "X-08",
+      "type": "item",
+      "title": "배양 조건 B 시작",
+      "date": "2026-02-03",
+      "status": "계획",
+      "tags": [
+        "배양"
+      ],
+      "summary": "조건 A와 비교할 조건 (예시 데이터).",
+      "source": {
+        "name": "sample.csv",
+        "location": "8행"
+      }
+    },
+    {
+      "id": "X-09",
+      "type": "item",
+      "title": "결과 정리 회의",
+      "date": "2026-03-16",
+      "tags": [],
+      "summary": "태그를 아직 정하지 않은 항목 (예시 데이터).",
+      "source": {
+        "name": "memo.md",
+        "location": "30번째 줄"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "X-01",
+      "to": "X-02",
+      "kind": "sequence"
+    },
+    {
+      "from": "X-03",
+      "to": "X-04",
+      "kind": "sequence"
+    },
+    {
+      "from": "X-04",
+      "to": "X-05",
+      "kind": "sequence"
+    },
+    {
+      "from": "X-05",
+      "to": "X-07",
+      "kind": "idea"
+    },
+    {
+      "from": "X-02",
+      "to": "X-04",
+      "kind": "sequence"
+    }
+  ],
+  "tags": [
+    {
+      "name": "배양",
+      "color": "#1F8C82",
+      "description": "가상의 세포 배양 기록"
+    },
+    {
+      "name": "정량",
+      "color": "#2F6DB5",
+      "description": "가상의 정량 실험"
+    },
+    {
+      "name": "분석법",
+      "color": "#DE7A1C",
+      "description": "가상의 분석법 개발"
+    }
+  ]
+}

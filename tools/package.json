@@ -1,0 +1,6 @@
+{
+  "name": "workflow-assist-tools",
+  "private": true,
+  "description": "tools/exmap-render.mjs의 PNG 변환기. 페이지(index.html)는 외부 패키지를 쓰지 않는다.",
+  "dependencies": { "@resvg/resvg-js": "2.6.2" }
+}

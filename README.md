@@ -125,7 +125,7 @@ python -m http.server 5173
 ```
 index.html           앱 전체 (HTML + CSS + JS, 외부 의존성 없음) — 이 파일이 곧 소스코드
 src/exmap.js         Exmap 탭의 원본 코드 (tools/build-inline.mjs가 index.html에 끼워 넣음)
-tools/               build-inline.mjs (Exmap 코드를 index.html에 넣는 스크립트, 외부 패키지 없음)
+tools/               build-inline.mjs (Exmap 코드를 index.html에 넣는 스크립트), exmap-render.mjs (Exmap 그림을 명령어로 PNG·SVG로 만듦)
 examples/            Exmap 예시 파일 (지어낸 데이터)
 manual.html          브라우저 언어에 맞는 사용 설명서로 이동
 manual_en.html       사용 설명서 — 영어

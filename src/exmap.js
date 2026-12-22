@@ -156,7 +156,8 @@
   /* 분류 이름 통일 (2026-12-21 DH): 예전 열 이름 대분류·중분류·소분류는 읽되 화면에는 새 이름으로 보인다 */
   const GROUP_ALIAS = { '대분류': '실험 주제', '중분류': '실험 방법', '소분류': '실험 단계' };
   const canonGroup = (g) => { g = str(g); return GROUP_ALIAS[g.replace(/\s+/g, '')] || g; };
-  const ui = Object.assign({ scope: 'all', tag: null, layout: 'tree', edges: false, dateLinks: true, sel: null, br1: '', br2: '', br3: '', theme: 'dark', dir: 'down', leaf: 'date', uiv: 4 }, safeJSON(lsGet(KEY_UI)) || {});
+  const UI_DEFAULT = { scope: 'all', tag: null, layout: 'tree', edges: false, dateLinks: true, sel: null, br1: '', br2: '', br3: '', theme: 'dark', dir: 'down', leaf: 'date', uiv: 4 };
+  const ui = Object.assign({}, UI_DEFAULT, safeJSON(lsGet(KEY_UI)) || {});
   // uiv 2: 선행·후속 연결선은 기본으로 끄고, 트리의 노드 글자는 날짜로 (2026-12-21 DH 피드백)
   if (!(ui.uiv >= 2)) { ui.leaf = 'date'; ui.uiv = 2; }
   // uiv 4: 선행·후속 연결선은 기본으로 끈다. 잠시 켬 기본값(uiv 3)이 나갔다가 DH가 취소함(2026-12-21) — 그 판에서 켜진 설정도 한 번 끔으로 되돌림
@@ -164,6 +165,23 @@
   // 예전 가지 단계 이름도 새 분류 이름으로
   for (const k of ['br1', 'br2', 'br3']) if (ui[k]) ui[k] = canonGroup(ui[k]);
   let view = { x: 0, y: 0, z: 1 }, fitted = false, active = false;
+  /* 주소에 담은 보기 설정 (2026-12-22 DH: Doc의 Exmap 그림과 같은 설정으로 열리게)
+   *   #exmap-tree-vertical-links            claude.ai 페이지용. claude.ai는 주소의 ?설정을 페이지에 넘기지 않고 #이름만 넘긴다
+   *   ?layout=tree&dir=vertical&links=on    직접 올린 페이지나 내려받은 파일용
+   * 적지 않은 설정은 기본값. 데이터나 Sheet 주소는 담지 않는다. */
+  function linkSettings() {
+    const h = String(location.hash || '').slice(1).toLowerCase().split('-'), q = new URLSearchParams(location.search || '');
+    const has = h[0] === 'exmap', w = has ? h.slice(1) : [q.get('layout'), q.get('dir'), q.get('links') === 'on' ? 'links' : ''];
+    if (!has && !['tree', 'timeline'].includes(q.get('layout'))) return null;
+    return { layout: w.includes('timeline') ? 'timeline' : 'tree', dir: w.includes('horizontal') ? 'right' : 'down', edges: w.includes('links') };
+  }
+  let resetBr = false; // 주소의 설정으로 열었으면 다음에 Sheet를 읽을 때 가지 단계도 기본값으로
+  function applyLinkSettings() {
+    const v = linkSettings(); if (!v) return false;
+    Object.assign(ui, { scope: 'all', tag: null, sel: null, leaf: UI_DEFAULT.leaf, dateLinks: UI_DEFAULT.dateLinks }, v);
+    resetBr = true; fitted = false;
+    return true;
+  }
 
   function safeJSON(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 
@@ -917,8 +935,9 @@
       if (auto) mode = opts.sync && doc.nodes.length ? 'merge' : doc.nodes.some((n) => r.doc.nodes.some((x) => x.id === n.id)) ? 'merge' : 'replace';
       // 다시 읽기(sync)에서는 사용자가 고른 가지 단계를 지킨다. 그 종류(열)가 Sheet에서 없어졌을 때만 새로 정한다
       const kinds = new Set(r.doc.tags.map((t) => t.group));
-      const keepBr = opts.sync && doc.nodes.length && [ui.br1, ui.br2, ui.br3].filter(Boolean).every((k) => kinds.has(k));
+      const keepBr = opts.sync && !resetBr && doc.nodes.length && [ui.br1, ui.br2, ui.br3].filter(Boolean).every((k) => kinds.has(k));
       const bs = branchCols(map.tagCols || [], header);
+      resetBr = false;
       if (bs.length && !keepBr && (mode === 'replace' || !ui.br1 || auto)) { ui.br1 = bs[0]; ui.br2 = bs[1] || ''; ui.br3 = bs[2] || ''; persistUI(); }
       const rep = applyImport(r.doc, r.sugg, mode, opts.keepView);
       const line = L('{s} {n}건', { s: sheets[si].name || name, n: r.doc.nodes.length }) + (r.doc.records ? ' · ' + L('{s} {n}행', { s: r.doc.recordsLabel, n: r.doc.records.length }) : '') + ' ' + L('불러옴') + (rep ? ` (${rep})` : '');
@@ -930,6 +949,7 @@
       if (map.id != null && map.title != null && FIELD_HINTS.id.test(str(h[map.id])) && FIELD_HINTS.title.test(str(h[map.title]))) { doImport('merge', true); return; }
     }
     if (opts.sync) { showBanner(L('저장된 링크의 표에서 ID·제목 열을 찾지 못해 저장된 데이터를 보여 줍니다.'), () => tableDialog(name, sheets, Object.assign({}, opts, { auto: false, sync: false, keepView: false }))); return; }
+    if (C.headless) throw new Error('ID와 제목(실험명) 열을 찾지 못함: ' + sheets.map((x) => x.name).join(', '));
     const body = () => {
       const rows = sheets[si].rows;
       const width = Math.max(...rows.slice(0, 50).map((r) => r.length));
@@ -1545,7 +1565,7 @@
     fig.setAttribute('font-family', C.fontFamily());
     const stage = $('#dm-stage'); if (stage) stage.classList.toggle('dm-dark', dark);
     const empty = $('#dm-empty');
-    empty.hidden = !!doc.nodes.length;
+    if (empty) empty.hidden = !!doc.nodes.length;
     if (!doc.nodes.length) { lay = null; return; }
     lay = ui.layout === 'timeline' ? layoutTimeline(nodes) : ui.dir === 'right' ? layoutTreeRight(nodes) : layoutTree(nodes);
     const right = lay.dir === 'right';
@@ -1766,7 +1786,7 @@
     return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
   }
   function applyView() {
-    if (!svg) return;
+    if (!svg || C.headless) return;
     const r = svg.getBoundingClientRect();
     svg.setAttribute('viewBox', `${view.x} ${view.y} ${Math.max(1, r.width / view.z)} ${Math.max(1, r.height / view.z)}`);
     const zl = $('#zoom-label'); if (active && zl) zl.textContent = Math.round(view.z * 100) + '%';
@@ -1862,10 +1882,11 @@
   function renderAll() { if (!active) return; renderLeft(); renderRight(); renderCanvas(); renderBanner(); }
 
   /* ---------- export ---------- */
-  function exportSVG() {
+  /* note: 그림 아래쪽에 찍는 한 줄 (명령줄 그리기에서만 씀) */
+  function exportSVG(note) {
     renderCanvas();
     const b = bbox(), m = 32;
-    const x = Math.floor(b.x - m), y = Math.floor(b.y - m), w = Math.ceil(b.w + m * 2), h = Math.ceil(b.h + m * 2);
+    const x = Math.floor(b.x - m), y = Math.floor(b.y - m), w = Math.ceil(Math.max(b.w, note ? textW(note, 14) : 0) + m * 2), h = Math.ceil(b.h + m * 2) + (note ? 28 : 0);
     const out = svgEl('svg', { xmlns: NS, viewBox: `${x} ${y} ${w} ${h}`, width: w, height: h });
     out.appendChild(svgEl('rect', { x, y, width: w, height: h, fill: isDark() ? DARK.bg : '#FFFFFF' }));
     const g = fig.cloneNode(true);
@@ -1874,6 +1895,7 @@
     g.querySelectorAll('[data-node],[data-tag]').forEach((e) => { e.removeAttribute('data-node'); e.removeAttribute('data-tag'); e.removeAttribute('class'); });
     g.querySelectorAll('title').forEach((e) => e.remove());
     out.appendChild(g);
+    if (note) out.appendChild(svgEl('text', { x: x + m, y: y + h - 24, 'font-size': 14, 'font-family': C.fontFamily(), fill: DARK.ink2 }, [note]));
     return { svg: '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(out), w, h };
   }
   const exportJSON = () => JSON.stringify({ format: FORMAT, version: 1, title: doc.title, nodes: doc.nodes, edges: doc.edges, tags: doc.tags, ...(doc.records && doc.records.length ? { records: doc.records, recordsLabel: doc.recordsLabel || '' } : {}) }, null, 2);
@@ -2145,8 +2167,25 @@
   }
 
   /* ---------- public hooks (index.html의 기존 코드가 부른다) ---------- */
+  /* 명령줄 그리기 (tools/exmap-render.mjs): 브라우저 없이 이 파일을 그대로 실행해 페이지와 같은 그림을 만든다.
+   * sheets = [{ name, rows: [[칸…]…] }], settings = ui에 덮어쓸 값. 저장소는 쓰지 않는다. */
+  function drawSheets(sheets, settings, note) {
+    doc = emptyDoc(); Object.assign(ui, UI_DEFAULT);
+    tableDialog('Claude Sheet', sheets.map((sh) => ({ name: str(sh.name), rows: sh.rows.map((r) => r.map(cellText)).filter((r) => r.some((x) => str(x))) })), { auto: true });
+    if (!doc.nodes.length) throw new Error('그릴 항목이 없음');
+    Object.assign(ui, settings);
+    return Object.assign(exportSVG(note), { count: doc.nodes.length, edges: doc.edges.length });
+  }
+
+  if (C.headless) {
+    svg = svgEl('svg'); fig = svgEl('g');
+    window.WorkflowAssistExmap = Object.freeze({ drawSheets });
+    return;
+  }
   loadInitial();
   mount();
+  applyLinkSettings();
+  window.addEventListener('hashchange', () => { if (!applyLinkSettings()) return; if (active) { renderAll(); fit(); } else $('#modesw [data-mode=exmap]').click(); });
   window.WorkflowAssistExmap = Object.freeze({
     show() {
       active = true;

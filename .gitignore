@@ -7,3 +7,6 @@ CLAUDE.md
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# 명령줄 도구의 설치물
+tools/node_modules/

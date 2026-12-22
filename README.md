@@ -26,6 +26,7 @@ A web editor for drawing journal-grade workflows and flowcharts for papers and r
 - **Journal-style presets** — Nature / Cell / Mono, Okabe–Ito-based palettes plus your own colors
 - **15 templates** — general (basic flowchart, organization chart, PDCA cycle), papers (experimental workflow, CONSORT, PRISMA 2020, study design, ML pipeline, in vivo timeline, observational cohort/STROBE) and reports (approval process, phase-gate, data flow, AS-IS/TO-BE, roadmap)
 - **Mind map mode** — switch the whole screen to an XMind-style mind map: Tab/Enter to add topics, auto-balanced layout, Tony Buzan-style text-on-branch with tapered curves, shapes and pasted pictures, drag to move, collapse/expand, SVG/PNG/JSON export
+- **Exmap (Experiment Map)** — load experiment notes from a table, Markdown, text or a Claude Sheet and see them as a topic tree or on a date axis, grouped and colored by tag
 - **Embed API** — put the editor into another website with an iframe and exchange documents through `postMessage` (see `embed-example.html`, `DEVELOPER.md`)
 
 ### Run locally
@@ -96,6 +97,7 @@ MIT — see `LICENSE`.
 - **학술지 스타일 프리셋** — Nature / Cell / Mono, Okabe–Ito 계열 팔레트 + 사용자 색 추가
 - **예제 15종** — 일반(기본 순서도, 조직도, PDCA 순환도), 논문용(실험 워크플로우, CONSORT, PRISMA 2020, 연구 설계, ML 파이프라인, 동물실험 타임라인, 관찰 코호트/STROBE), 보고서용(승인 프로세스, Phase-gate, 데이터 흐름도, AS-IS/TO-BE, 로드맵)
 - **마인드맵 모드** — 화면 전체를 XMind식 마인드맵으로 전환: Tab/Enter로 주제 추가, 양쪽 자동 배치, 가지 위에 글씨를 얹는 토니 부잔식 곡선 가지, 모양·붙여넣은 그림, 끌어서 옮기기, 접기/펼치기, SVG/PNG/JSON 내보내기
+- **Exmap (Experiment Map, 익스맵)** — 표·Markdown·텍스트·Claude Sheet의 실험 기록을 불러와 태그별로 묶고, 주제별 트리와 날짜 축으로 보기
 - **임베드 API** — 다른 웹사이트에 iframe으로 넣고 `postMessage`로 문서를 주고받기 (`embed-example.html`, `DEVELOPER.md` 참고)
 
 ### 로컬에서 실행
@@ -122,9 +124,9 @@ python -m http.server 5173
 
 ```
 index.html           앱 전체 (HTML + CSS + JS, 외부 의존성 없음) — 이 파일이 곧 소스코드
-src/datamap.js       데이터 마인드맵 탭의 원본 코드 (tools/build-inline.mjs가 index.html에 끼워 넣음)
-tools/               build-inline.mjs (데이터 마인드맵 코드를 index.html에 넣는 스크립트, 외부 패키지 없음)
-examples/            데이터 마인드맵 예시 파일 (지어낸 데이터)
+src/exmap.js         Exmap 탭의 원본 코드 (tools/build-inline.mjs가 index.html에 끼워 넣음)
+tools/               build-inline.mjs (Exmap 코드를 index.html에 넣는 스크립트, 외부 패키지 없음)
+examples/            Exmap 예시 파일 (지어낸 데이터)
 manual.html          브라우저 언어에 맞는 사용 설명서로 이동
 manual_en.html       사용 설명서 — 영어
 manual_kr.html       사용 설명서 — 한국어

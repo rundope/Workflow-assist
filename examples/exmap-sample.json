@@ -1,5 +1,5 @@
 {
-  "format": "workflow-assist.datamap",
+  "format": "workflow-assist.exmap",
   "version": 1,
   "title": "가상 실험노트 (지어낸 예시)",
   "nodes": [

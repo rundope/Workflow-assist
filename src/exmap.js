@@ -1,4 +1,4 @@
-/* Workflow-assist · 데이터 마인드맵 (Data mind map)
+/* Workflow-assist · Exmap (익스맵, Experiment Map)
  *
  * 사용자가 올린 데이터(JSON, CSV·엑셀 표, Markdown, 텍스트 메모, Claude Doc·Sheet)에서 항목을 뽑아
  * 태그로 분류하고, 주제별 트리와 날짜 축으로 그린다.
@@ -18,21 +18,32 @@
   if (!C) return;
   const { L, toast, download, exportPNG, svgEl, NS, $, $$ } = C;
 
-  const KEY_DOC = 'workflowassist.datamap.v1';
-  const KEY_UI = 'workflowassist.datamap.ui.v1';
-  const KEY_SUG = 'workflowassist.datamap.suggest.v1';
-  const KEY_API = 'workflowassist.datamap.apikey';
-  const KEY_MODEL = 'workflowassist.datamap.apimodel';
-  const KEY_LINK = 'workflowassist.datamap.sheetlink'; // 마지막으로 읽은 Claude Sheet·Doc 링크 (이 브라우저에만 저장, 페이지를 열 때 다시 읽는 데 씀)
-  const FORMAT = 'workflow-assist.datamap';
+  /* 저장소 키. 기능 이름이 Exmap으로 바뀌면서(2026-12-22 DH) 키의 앞부분도 datamap → exmap으로 바뀌었다.
+   * 예전 이름으로 저장된 값은 처음 열 때 새 이름으로 옮긴다. 옮기지 못하면(저장 공간 부족 등) 예전 이름을 계속 쓴다. */
+  const storeKey = (name) => {
+    const now = 'workflowassist.exmap.' + name, old = 'workflowassist.datamap.' + name;
+    try {
+      const v = localStorage.getItem(old);
+      if (v == null || localStorage.getItem(now) != null) return now;
+      localStorage.removeItem(old); // 같은 내용이 두 벌 들어갈 공간이 없을 수 있어 먼저 지우고, 실패하면 되돌린다
+      try { localStorage.setItem(now, v); return now; } catch (e) { localStorage.setItem(old, v); return old; }
+    } catch (e) { return now; }
+  };
+  const KEY_DOC = storeKey('v1');
+  const KEY_UI = storeKey('ui.v1');
+  const KEY_SUG = storeKey('suggest.v1');
+  const KEY_API = storeKey('apikey');
+  const KEY_MODEL = storeKey('apimodel');
+  const KEY_LINK = storeKey('sheetlink'); // 마지막으로 읽은 Claude Sheet·Doc 링크 (이 브라우저에만 저장, 페이지를 열 때 다시 읽는 데 씀)
+  const FORMAT = 'workflow-assist.exmap', OLD_FORMAT = 'workflow-assist.datamap'; // 예전 이름으로 내보낸 JSON도 읽는다
 
   /* ---------- English strings (Korean source text is the key) ---------- */
   C.addI18n({
-    '데이터 마인드맵': 'Data mind map', '데이터': 'Data', '파일 불러오기…': 'Open file…', 'JSON 내보내기': 'Export JSON',
+    '데이터': 'Data', '파일 불러오기…': 'Open file…', 'JSON 내보내기': 'Export JSON',
     '예시 데이터 (지어낸 데이터)': 'Sample data (made up)', 'Claude Doc 불러오기…': 'Open Claude Doc…', '연결 시험': 'Connection test',
     '보기': 'View', '태그별 보기': 'By tag', '배치': 'Layout', '주제별 트리': 'Topic tree', '날짜 축': 'Date axis',
     '새로 고침': 'Refresh', '읽는 중…': 'Reading…', '저장된 Sheet를 다시 읽는 중…': 'Reading the saved Sheet again…',
-    '연결된 Sheet를 다시 읽어 마인드맵을 다시 그립니다. 보던 위치와 펼친 카드는 그대로 둡니다.': 'Reads the linked Sheet again and redraws the map. Your position and open cards stay.',
+    '연결된 Sheet를 다시 읽어 Exmap을 다시 그립니다. 보던 위치와 펼친 카드는 그대로 둡니다.': 'Reads the linked Sheet again and redraws Exmap. Your position and open cards stay.',
     '저장된 Sheet 링크가 없습니다. 링크를 한 번 넣으면 다음부터 새로 고침이 됩니다.': 'No Sheet link is saved. Enter it once and Refresh will work from then on.',
     'Sheet에 읽을 항목이 없어 보던 데이터를 그대로 둡니다.': 'The Sheet has no readable items, so the current data is kept.',
     '저장된 Sheet를 다시 읽지 못해 브라우저에 저장된 데이터를 보여 줍니다. "Claude Doc 불러오기…"로 다시 불러오세요.': 'Could not read the saved Sheet again; showing the data stored in this browser. Load it again with "Load Claude Doc…".',
@@ -234,7 +245,7 @@
     }
     return out;
   }
-  const isInternal = (d) => d && typeof d === 'object' && !Array.isArray(d) && Array.isArray(d.nodes) && (d.format === FORMAT || d.nodes.every((n) => n && typeof n === 'object' && 'title' in n));
+  const isInternal = (d) => d && typeof d === 'object' && !Array.isArray(d) && Array.isArray(d.nodes) && (d.format === FORMAT || d.format === OLD_FORMAT || d.nodes.every((n) => n && typeof n === 'object' && 'title' in n));
   const nodeById = (id) => doc.nodes.find((n) => n.id === id);
 
   /* ---------- persistence · undo ---------- */
@@ -1792,7 +1803,7 @@
     el.innerHTML = `
       <div class="sec"><h4>${esc(L('데이터'))}</h4>
         <div class="row wrap"><button class="btn primary" data-dm="open">${esc(L('파일 불러오기…'))}</button><button class="btn" data-dm="export-json" ${doc.nodes.length ? '' : 'disabled'}>${esc(L('JSON 내보내기'))}</button></div>
-        ${inClaude ? `<div class="row"><button class="btn" data-dm="refresh" style="flex:1" title="${esc(L('연결된 Sheet를 다시 읽어 마인드맵을 다시 그립니다. 보던 위치와 펼친 카드는 그대로 둡니다.'))}" ${reading ? 'disabled' : ''}>↻ ${esc(L(reading ? '읽는 중…' : '새로 고침'))}</button></div>` : ''}
+        ${inClaude ? `<div class="row"><button class="btn" data-dm="refresh" style="flex:1" title="${esc(L('연결된 Sheet를 다시 읽어 Exmap을 다시 그립니다. 보던 위치와 펼친 카드는 그대로 둡니다.'))}" ${reading ? 'disabled' : ''}>↻ ${esc(L(reading ? '읽는 중…' : '새로 고침'))}</button></div>` : ''}
         <div class="row wrap"><button class="btn" data-dm="claude-sheet">${esc(L('Claude Doc 불러오기…'))}</button>${inClaude ? `<button class="btn" data-dm="test">${esc(L('연결 시험'))}</button>` : ''}</div>
         <button class="btn ghost" data-dm="sample">${esc(L('예시 데이터 (지어낸 데이터)'))}</button>
         <div class="dm-note">${esc(L('노드 {n}개 · 연결 {e}개 · 태그 {t}개', { n: doc.nodes.length, e: doc.edges.length, t: doc.tags.length }))}</div>
@@ -1868,10 +1879,10 @@
   const exportJSON = () => JSON.stringify({ format: FORMAT, version: 1, title: doc.title, nodes: doc.nodes, edges: doc.edges, tags: doc.tags, ...(doc.records && doc.records.length ? { records: doc.records, recordsLabel: doc.recordsLabel || '' } : {}) }, null, 2);
   function exportAction(a) {
     if (!doc.nodes.length && a !== 'export:json') { toast(L('불러온 데이터가 없습니다. 왼쪽의 "파일 불러오기…"로 JSON·CSV·엑셀·Markdown·텍스트 파일을 여세요.')); return; }
-    if (a === 'export:json') { download(new Blob([exportJSON()], { type: 'application/json' }), 'datamap.json'); return; }
+    if (a === 'export:json') { download(new Blob([exportJSON()], { type: 'application/json' }), 'exmap.json'); return; }
     const x = exportSVG();
-    if (a === 'export:svg') download(new Blob([x.svg], { type: 'image/svg+xml' }), 'datamap.svg');
-    else if (a === 'export:png') exportPNG(x.svg, x.w, x.h, 'datamap.png');
+    if (a === 'export:svg') download(new Blob([x.svg], { type: 'image/svg+xml' }), 'exmap.svg');
+    else if (a === 'export:png') exportPNG(x.svg, x.w, x.h, 'exmap.png');
     else if (a === 'export:copysvg') navigator.clipboard.writeText(x.svg).then(() => toast(L('SVG 코드를 클립보드에 복사했습니다. Illustrator/Inkscape/PowerPoint에 붙여넣거나 .svg로 저장하세요.'))).catch(() => toast(L('클립보드 접근이 차단되었습니다.')));
   }
 
@@ -1995,7 +2006,7 @@
     right.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'dm-newtag') right.querySelector('[data-dm=addnewtag]').click(); });
   }
 
-  /* ---------- styles (이 파일 안에 둔다: 분리된 마인드맵 코드가 한 파일로 끝나게) ---------- */
+  /* ---------- styles (이 파일 안에 둔다: 분리된 Exmap 코드가 한 파일로 끝나게) ---------- */
   const CSS = `
 .app:not(.dm-on) .dm-only,.app.dm-on .wf-only,.app.dm-on .mm-only,.app.dm-on #rail,.app.dm-on #stage,.app.dm-on #inspector{display:none!important}
 #dm-wrap{grid-column:1/-1;display:grid;grid-template-columns:284px 1fr;min-height:0}
@@ -2104,7 +2115,7 @@
   }
 
   /* 페이지를 열 때 저장된 Sheet 링크를 다시 읽어 Sheet를 기준으로 맞춘다 (2026-12-21 DH: 브라우저에 저장된 예전 값이 남아 보였음).
-   * Claude 페이지 안에서만, 데이터 마인드맵 탭을 처음 열 때 한 번. 실패하면 저장된 데이터를 그대로 보여 주고 배너로 알린다. */
+   * Claude 페이지 안에서만, Exmap 탭을 처음 열 때 한 번. 실패하면 저장된 데이터를 그대로 보여 주고 배너로 알린다. */
   let synced = false, reading = false;
   function syncFromLink() {
     if (synced) return; synced = true;
@@ -2136,7 +2147,7 @@
   /* ---------- public hooks (index.html의 기존 코드가 부른다) ---------- */
   loadInitial();
   mount();
-  window.WorkflowAssistDataMap = Object.freeze({
+  window.WorkflowAssistExmap = Object.freeze({
     show() {
       active = true;
       $('#dm-empty').textContent = L('불러온 데이터가 없습니다. 왼쪽의 "파일 불러오기…"로 JSON·CSV·엑셀·Markdown·텍스트 파일을 여세요.');
@@ -2149,7 +2160,7 @@
     exportAction, undo, redo,
     zoom: (k) => zoomAt(k), fit,
     resize: () => { if (active) applyView(); },
-    lang: () => { if (active) { $('#st-hint').textContent = ''; window.WorkflowAssistDataMap.show(); } },
+    lang: () => { if (active) { $('#st-hint').textContent = ''; window.WorkflowAssistExmap.show(); } },
     keydown(ev) {
       const tag = (ev.target.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
@@ -2160,7 +2171,7 @@
       else if (!mod && (ev.key === '0' || ev.key === 'f')) fit();
     },
     /* 상단 "JSON 불러오기"로 연 JSON이 이 형식이면 여기로 넘긴다 */
-    isDataMapJSON: (d) => isInternal(d) && !d.elements && !d.root,
+    isExmapJSON: (d) => isInternal(d) && !d.elements && !d.root,
     loadJSON: (d, name) => textDialog(normalize(d), [], name || 'JSON', true),
   });
 })();

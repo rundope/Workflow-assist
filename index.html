@@ -189,7 +189,7 @@ select.in{font-family:"IBM Plex Sans KR",sans-serif;font-size:12px}
     <div class="modesw" id="modesw">
       <button data-mode="workflow" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="7" height="5" rx="1"/><rect x="14" y="15" width="7" height="5" rx="1"/><path d="M6.5 9v4.5h11V15"/></svg><span class="hide-sm" data-i18n>워크플로우</span></button>
       <button data-mode="mindmap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M9.2 10.8C7 9 6 6.5 4 6M9.2 13.2C7 15 6 17.5 4 18M14.8 10.8C17 9 18 6.5 20 6M14.8 13.2C17 15 18 17.5 20 18"/></svg><span class="hide-sm" data-i18n>마인드맵</span></button>
-      <button data-mode="datamap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="4" rx="1"/><rect x="2" y="15" width="6" height="5" rx="1"/><rect x="9" y="15" width="6" height="5" rx="1" stroke-dasharray="2 1.5"/><rect x="16" y="15" width="6" height="5" rx="1"/><path d="M12 7v4M5 15v-4h14v4M12 11v4"/></svg><span class="hide-sm" data-i18n>데이터 마인드맵</span></button>
+      <button data-mode="exmap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="4" rx="1"/><rect x="2" y="15" width="6" height="5" rx="1"/><rect x="9" y="15" width="6" height="5" rx="1" stroke-dasharray="2 1.5"/><rect x="16" y="15" width="6" height="5" rx="1"/><path d="M12 7v4M5 15v-4h14v4M12 11v4"/></svg><span class="hide-sm" data-i18n>Exmap</span></button>
     </div>
     <div class="menu" id="menu-file">
       <button class="tb" data-menu="file"><span data-i18n>파일</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -330,7 +330,6 @@ function svgEl(tag,attrs={},children=[]){const e=document.createElementNS(NS,tag
 // 한국어 원문이 키. 영어 모드에서만 I18N_EN을 쓰고, 없으면 원문을 그대로 보여 준다. '{n}' 등은 치환 인자, '키|1'은 n=1일 때의 단수형.
 let lang='ko';try{const s=localStorage.getItem('figureassist.lang');lang=(s==='en'||s==='ko')?s:(/^ko\b/i.test(navigator.language||'')?'ko':'en');}catch(e){lang=/^ko\b/i.test(navigator.language||'')?'ko':'en';}
 const I18N_EN={
-  '데이터 마인드맵':'Data mind map',
   // top bar · menus
   '파일':'File','문서':'Document','새 문서':'New document','빈 캔버스':'blank canvas','JSON 불러오기…':'Open JSON…',
   '논문용 예제':'Templates for papers','실험 워크플로우 (패널 a·b·c)':'Experimental workflow (panels a·b·c)','CONSORT 참가자 흐름도':'CONSORT participant flow','PRISMA 2020 문헌 선별 흐름도':'PRISMA 2020 study selection','연구 설계 (무작위 배정 · 추적)':'Study design (randomization · follow-up)','ML 파이프라인 (판단 루프)':'ML pipeline (decision loop)',
@@ -942,7 +941,7 @@ function zoomAt(f,cx,cy){const nz=clamp(view.zoom*f,.15,5);const r=stage.getBoun
 function fitPage(){const r=stage.getBoundingClientRect();if(r.width<80||r.height<80){requestAnimationFrame(fitPage);return;}const z=clamp(Math.min((r.width-48)/state.page.w,(r.height-48)/state.page.h,2),.15,5);view.zoom=z;view.x=(state.page.w-r.width/z)/2;view.y=(state.page.h-r.height/z)/2;applyView();}
 new ResizeObserver(()=>applyView()).observe(stage);
 stage.addEventListener('wheel',ev=>{ev.preventDefault();if(ev.ctrlKey||ev.metaKey){const r=stage.getBoundingClientRect();zoomAt(Math.exp(-ev.deltaY*.0015),ev.clientX-r.left,ev.clientY-r.top);}else{view.x+=ev.deltaX/view.zoom;view.y+=ev.deltaY/view.zoom;applyView();}},{passive:false});
-const DMx=()=>mode==='datamap'&&window.WorkflowAssistDataMap;
+const DMx=()=>mode==='exmap'&&window.WorkflowAssistExmap;
 $('#zoom-in').onclick=()=>DMx()?DMx().zoom(1.2):mode==='mindmap'?mmZoomAt(1.2):zoomAt(1.2);$('#zoom-out').onclick=()=>DMx()?DMx().zoom(1/1.2):mode==='mindmap'?mmZoomAt(1/1.2):zoomAt(1/1.2);$('#zoom-fit').onclick=()=>DMx()?DMx().fit():mode==='mindmap'?mmFit():fitPage();
 
 /* ---------- selection helpers ---------- */
@@ -1310,7 +1309,7 @@ $$('.dd [data-act]').forEach(b=>b.addEventListener('click',()=>{closeMenus();con
   else if(a==='export:json')download(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),'figure.json');
   else if(a==='export:copysvg'){navigator.clipboard.writeText(buildExportSVG()).then(()=>toast(L('SVG 코드를 클립보드에 복사했습니다. Illustrator/Inkscape/PowerPoint에 붙여넣거나 .svg로 저장하세요.'))).catch(()=>toast(L('클립보드 접근이 차단되었습니다.')));}
 }));
-$('#file-in').addEventListener('change',ev=>{const f=ev.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);const DM=window.WorkflowAssistDataMap;if(DM&&DM.isDataMapJSON(d)){setMode('datamap');DM.loadJSON(d,f.name);ev.target.value='';return;}if(d&&d.root){setMode('mindmap');mmLoadDoc(d,true);toast(L('불러왔습니다'));ev.target.value='';return;}if(mode==='mindmap')setMode('workflow');if(!d.elements||!d.edges)throw 0;snapshot();state=Object.assign(newDoc(),d);state.style=Object.assign(defaultStyle(),d.style||{});sel.clear();renderAll();fitPage();persist();toast(L('불러왔습니다'));}catch(e){toast(L('JSON 파일을 읽을 수 없습니다'));}ev.target.value='';};rd.readAsText(f);});
+$('#file-in').addEventListener('change',ev=>{const f=ev.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);const DM=window.WorkflowAssistExmap;if(DM&&DM.isExmapJSON(d)){setMode('exmap');DM.loadJSON(d,f.name);ev.target.value='';return;}if(d&&d.root){setMode('mindmap');mmLoadDoc(d,true);toast(L('불러왔습니다'));ev.target.value='';return;}if(mode==='mindmap')setMode('workflow');if(!d.elements||!d.edges)throw 0;snapshot();state=Object.assign(newDoc(),d);state.style=Object.assign(defaultStyle(),d.style||{});sel.clear();renderAll();fitPage();persist();toast(L('불러왔습니다'));}catch(e){toast(L('JSON 파일을 읽을 수 없습니다'));}ev.target.value='';};rd.readAsText(f);});
 function buildExportSVG(){const {w,h}=state.page;const out=svgEl('svg',{xmlns:NS,viewBox:`0 0 ${w} ${h}`,width:w,height:h});out.appendChild(svgEl('rect',{x:0,y:0,width:w,height:h,fill:'#FFFFFF'}));const fig=gFig.cloneNode(true);fig.removeAttribute('id');fig.querySelectorAll('.hit,[fill="transparent"]').forEach(x=>x.remove());fig.querySelectorAll('[data-id]').forEach(x=>{x.removeAttribute('data-id');x.removeAttribute('data-kind');});out.appendChild(fig);return '<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(out);}
 let dlCap=null;(async()=>{try{if(window.claude&&typeof window.claude.use==='function')dlCap=await window.claude.use('downloads');}catch(e){}})();
 async function download(blob,name){
@@ -1320,7 +1319,7 @@ function exportPNG(s=buildExportSVG(),pw=state.page.w,ph=state.page.h,name='figu
 let toastT=null;function toast(msg){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t);}t.textContent=msg;clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),3200);}
 
 $('#btn-undo').onclick=()=>DMx()?DMx().undo():mode==='mindmap'?mmUndo():undo();$('#btn-redo').onclick=()=>DMx()?DMx().redo():mode==='mindmap'?mmRedo():redo();$('#btn-lang').onclick=()=>setLang(lang==='en'?'ko':'en');
-$('#btn-keys').onclick=()=>{if(mode==='mindmap'){mmKeysDialog();return;}if(DMx()){toast(L('데이터 마인드맵: Ctrl+Z / Y 실행 취소·다시 실행 · F 또는 0 전체 보기 · Esc 선택 해제 · 휠 확대·축소'));return;}const bg=document.createElement('div');bg.className='modal-bg';bg.innerHTML=`<div class="modal"><h3>${L('단축키')}</h3><div class="keys">
+$('#btn-keys').onclick=()=>{if(mode==='mindmap'){mmKeysDialog();return;}if(DMx()){toast(L('Exmap: Ctrl+Z / Y 실행 취소·다시 실행 · F 또는 0 전체 보기 · Esc 선택 해제 · 휠 확대·축소'));return;}const bg=document.createElement('div');bg.className='modal-bg';bg.innerHTML=`<div class="modal"><h3>${L('단축키')}</h3><div class="keys">
 <kbd>V</kbd><span>${L('선택 · 이동')}</span><kbd>H</kbd><span>${L('화면 이동 (Space 누른 채 드래그도 가능)')}</span><kbd>R</kbd><span>${L('프로세스 노드')}</span><kbd>D</kbd><span>${L('판단(마름모) 노드')}</span><kbd>T</kbd><span>${L('텍스트')}</span><kbd>C</kbd><span>${L('연결선 (노드 → 노드 클릭)')}</span><kbd>P</kbd><span>${L('손그림 인식')}</span>
 <kbd>${L('Ctrl+클릭')}</kbd><span>${L('다중 선택 추가/해제')}</span><kbd>${L('Shift+클릭 (첫 상자 → 마지막 상자)')}</kbd><span>${L('그 사이 전체 선택')}</span><kbd>${L('드래그')}</kbd><span>${L('빈 곳에서 영역 선택')}</span><kbd>${L('Alt+드래그')}</kbd><span>${L('스냅 없이 자유 이동')}</span><kbd>${L('더블클릭')}</kbd><span>${L('텍스트 편집 (Enter 확정, Shift+Enter 줄바꿈)')}</span>
 <kbd>Ctrl+Z / Y</kbd><span>${L('실행 취소 / 다시 실행')}</span><kbd>Ctrl+C / V</kbd><span>${L('복사 / 붙여넣기')}</span><kbd>Ctrl+D</kbd><span>${L('복제')}</span><kbd>Ctrl+G</kbd><span>${L('그룹 (Shift로 해제)')}</span><kbd>Ctrl+A</kbd><span>${L('전체 선택')}</span><kbd>${L('방향키')}</kbd><span>${L('그리드 단위 이동 (Ctrl: 1px)')}</span><kbd>${L('Shift+방향키')}</kbd><span>${L('크기 조절 (→ ↑ 키움, ← ↓ 줄임)')}</span><kbd>Delete</kbd><span>${L('삭제')}</span><kbd>${L('Ctrl+휠')}</kbd><span>${L('확대/축소')}</span>
@@ -1384,7 +1383,7 @@ window.addEventListener('message',ev=>{
 /* ---------- mind map mode ---------- */
 // 마인드맵 모드: 워크플로우와 따로 저장되는 문서(mm). XMind식 양쪽 균형 배치 + MindNode식으로 점점 가늘어지는 곡선 가지.
 // 문서 형식: {root:{id,text,children[],collapsed,side('L'|'R', 1단계만),ci,color,fs,bold,shape,img}, layout, shape, theme, font}
-let mode='workflow';try{const m=localStorage.getItem('figureassist.mode');if(m==='mindmap'||m==='datamap')mode=m;}catch(e){}
+let mode='workflow';try{const m=localStorage.getItem('figureassist.mode');if(m==='mindmap'||m==='exmap')mode=m;else if(m==='datamap')mode='exmap';/* Exmap의 예전 이름 */}catch(e){}
 const mmStage=$('#mm-stage'),mmSvg=$('#mm-svg'),gMM=$('#mm-fig'),gMMov=$('#mm-ov'),mmInsp=$('#mm-insp');
 let mm=null,mmSel=new Set(),mmView={x:0,y:0,zoom:1},mmHist=[],mmFut=[],mmEdit=null,mmDrag=null,mmClip=null,mmLay=new Map(),mmLast=null,mmFitted=false;
 const MM_COLORS=['#2F6DB5','#DE7A1C','#3A8C4E','#C2477E','#6F52A6','#1F8C82','#D9A400','#C43C3C'];
@@ -1650,18 +1649,18 @@ async function mmExportSVG(){mmLayout();mmRender();const b=mmBBox(),m=40,w=Math.
   const fig=gMM.cloneNode(true);fig.removeAttribute('id');fig.querySelectorAll('.mm-tog.exp,[fill="transparent"]').forEach(e=>e.remove());fig.querySelectorAll('[data-mid],[data-mm-tog]').forEach(e=>{e.removeAttribute('data-mid');e.removeAttribute('data-mm-tog');e.removeAttribute('class');});
   out.appendChild(svgEl('rect',{x,y,width:w,height:h,fill:'#FFFFFF'}));out.appendChild(fig);return {svg:'<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(out),w,h};}
 function mmLoadDoc(d,keepHist){if(!keepHist){mmHist=[];mmFut=[];}else mmSnap();mm=mmNorm(d);mmSel.clear();mmPersist();mmRender();mmRenderInsp();mmUndoBtns();requestAnimationFrame(mmFit);}
-function setMode(m,force){const DM=window.WorkflowAssistDataMap;if(m==='datamap'&&!DM)m='workflow';if(m===mode&&!force)return;if(editing)commitEdit();mmCommit();if(mode==='datamap'&&DM)DM.hide();mode=m;try{localStorage.setItem('figureassist.mode',m);}catch(e){}
-  $('.app').classList.toggle('mm-on',m==='mindmap');$('.app').classList.toggle('dm-on',m==='datamap');$$('#modesw button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));closeMenus();
-  if(m==='datamap'){DM.show();return;}
+function setMode(m,force){const DM=window.WorkflowAssistExmap;if(m==='exmap'&&!DM)m='workflow';if(m===mode&&!force)return;if(editing)commitEdit();mmCommit();if(mode==='exmap'&&DM)DM.hide();mode=m;try{localStorage.setItem('figureassist.mode',m);}catch(e){}
+  $('.app').classList.toggle('mm-on',m==='mindmap');$('.app').classList.toggle('dm-on',m==='exmap');$$('#modesw button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));closeMenus();
+  if(m==='exmap'){DM.show();return;}
   if(m==='mindmap'){if(!mm)mmLoad();mmRender();mmRenderInsp();mmUndoBtns();$('#st-hint').textContent=L(MM_HINT);requestAnimationFrame(()=>{mmFitted?mmApplyView():mmFit();});}
   else{setTool(tool);renderAll();updateUndoButtons();requestAnimationFrame(applyView);}}
 $$('#modesw button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
-window.addEventListener('resize',()=>{if(mode==='datamap'){window.WorkflowAssistDataMap.resize();return;}if(mode==='mindmap'){mmApplyView();if(mmEdit)mmPlaceEditor();}});
+window.addEventListener('resize',()=>{if(mode==='exmap'){window.WorkflowAssistExmap.resize();return;}if(mode==='mindmap'){mmApplyView();if(mmEdit)mmPlaceEditor();}});
 function mmKeysDialog(){const bg=document.createElement('div');bg.className='modal-bg';const K=[['Tab','하위 주제 추가'],['Enter','같은 수준 주제 추가'],['F2 · Space','글자 편집 (바로 입력해도 됨)'],['Shift+Enter','편집 중 줄바꿈'],['Delete','주제 삭제'],['방향키','주제 사이 이동'],['Alt+↑ / ↓','순서 바꾸기'],['Ctrl+/','가지 접기 / 펼치기'],['Ctrl+클릭','여러 주제 선택'],['Ctrl+C / X / V','복사 / 잘라내기 / 붙여넣기'],['Ctrl+D','복제'],['Ctrl+Z / Y','실행 취소 / 다시 실행'],['드래그','주제 위에 놓기: 이동 · 빈 곳: 순서/방향'],['Ctrl+휠','확대/축소']];
   bg.innerHTML=`<div class="modal"><h3>${L('마인드맵 단축키')}</h3><div class="keys">${K.map(([k,v])=>`<kbd>${L(k)}</kbd><span>${L(v)}</span>`).join('')}</div><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="close-keys">${L('닫기')}</button></div></div>`;document.body.appendChild(bg);bg.addEventListener('click',e=>{if(e.target===bg||e.target.id==='close-keys')bg.remove();});}
 
-/* ---------- shared API for the data mind map (src/datamap.js) ---------- */
-// 같은 페이지 안의 데이터 마인드맵 코드가 쓰는 공용 함수. 박스 스타일·글꼴·내보내기를 워크플로우와 공유한다.
+/* ---------- shared API for the Exmap (src/exmap.js) ---------- */
+// 같은 페이지 안의 Exmap 코드가 쓰는 공용 함수. 박스 스타일·글꼴·내보내기를 워크플로우와 공유한다.
 window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$$,uid,HUES,mixWhite,FONTS,fontFamily,style:()=>st(),lang:()=>lang,addI18n:o=>{for(const k in o)if(!(k in I18N_EN))I18N_EN[k]=o[k];}});
 
 /* ---------- boot ---------- */
@@ -1670,14 +1669,14 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   if(saved&&saved.elements){state=Object.assign(newDoc(),saved);state.style=Object.assign(defaultStyle(),saved.style||{});}else state=TEMPLATES.rnaseq();
   applyStaticI18n();renderAll();requestAnimationFrame(fitPage);setTool('select');
   if(mode==='mindmap')setMode('mindmap',true);
-  else if(mode==='datamap'){mode='workflow';document.addEventListener('DOMContentLoaded',()=>setMode('datamap'));}
+  else if(mode==='exmap'){mode='workflow';document.addEventListener('DOMContentLoaded',()=>setMode('exmap'));}
 })();
 })();
 </script>
-<!-- datamap:begin -->
-<!-- generated from src/datamap.js by tools/build-inline.mjs: edit the source file, not this block -->
+<!-- exmap:begin -->
+<!-- generated from src/exmap.js by tools/build-inline.mjs: edit the source file, not this block -->
 <script>
-/* Workflow-assist · 데이터 마인드맵 (Data mind map)
+/* Workflow-assist · Exmap (익스맵, Experiment Map)
  *
  * 사용자가 올린 데이터(JSON, CSV·엑셀 표, Markdown, 텍스트 메모, Claude Doc·Sheet)에서 항목을 뽑아
  * 태그로 분류하고, 주제별 트리와 날짜 축으로 그린다.
@@ -1697,21 +1696,32 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   if (!C) return;
   const { L, toast, download, exportPNG, svgEl, NS, $, $$ } = C;
 
-  const KEY_DOC = 'workflowassist.datamap.v1';
-  const KEY_UI = 'workflowassist.datamap.ui.v1';
-  const KEY_SUG = 'workflowassist.datamap.suggest.v1';
-  const KEY_API = 'workflowassist.datamap.apikey';
-  const KEY_MODEL = 'workflowassist.datamap.apimodel';
-  const KEY_LINK = 'workflowassist.datamap.sheetlink'; // 마지막으로 읽은 Claude Sheet·Doc 링크 (이 브라우저에만 저장, 페이지를 열 때 다시 읽는 데 씀)
-  const FORMAT = 'workflow-assist.datamap';
+  /* 저장소 키. 기능 이름이 Exmap으로 바뀌면서(2026-12-22 DH) 키의 앞부분도 datamap → exmap으로 바뀌었다.
+   * 예전 이름으로 저장된 값은 처음 열 때 새 이름으로 옮긴다. 옮기지 못하면(저장 공간 부족 등) 예전 이름을 계속 쓴다. */
+  const storeKey = (name) => {
+    const now = 'workflowassist.exmap.' + name, old = 'workflowassist.datamap.' + name;
+    try {
+      const v = localStorage.getItem(old);
+      if (v == null || localStorage.getItem(now) != null) return now;
+      localStorage.removeItem(old); // 같은 내용이 두 벌 들어갈 공간이 없을 수 있어 먼저 지우고, 실패하면 되돌린다
+      try { localStorage.setItem(now, v); return now; } catch (e) { localStorage.setItem(old, v); return old; }
+    } catch (e) { return now; }
+  };
+  const KEY_DOC = storeKey('v1');
+  const KEY_UI = storeKey('ui.v1');
+  const KEY_SUG = storeKey('suggest.v1');
+  const KEY_API = storeKey('apikey');
+  const KEY_MODEL = storeKey('apimodel');
+  const KEY_LINK = storeKey('sheetlink'); // 마지막으로 읽은 Claude Sheet·Doc 링크 (이 브라우저에만 저장, 페이지를 열 때 다시 읽는 데 씀)
+  const FORMAT = 'workflow-assist.exmap', OLD_FORMAT = 'workflow-assist.datamap'; // 예전 이름으로 내보낸 JSON도 읽는다
 
   /* ---------- English strings (Korean source text is the key) ---------- */
   C.addI18n({
-    '데이터 마인드맵': 'Data mind map', '데이터': 'Data', '파일 불러오기…': 'Open file…', 'JSON 내보내기': 'Export JSON',
+    '데이터': 'Data', '파일 불러오기…': 'Open file…', 'JSON 내보내기': 'Export JSON',
     '예시 데이터 (지어낸 데이터)': 'Sample data (made up)', 'Claude Doc 불러오기…': 'Open Claude Doc…', '연결 시험': 'Connection test',
     '보기': 'View', '태그별 보기': 'By tag', '배치': 'Layout', '주제별 트리': 'Topic tree', '날짜 축': 'Date axis',
     '새로 고침': 'Refresh', '읽는 중…': 'Reading…', '저장된 Sheet를 다시 읽는 중…': 'Reading the saved Sheet again…',
-    '연결된 Sheet를 다시 읽어 마인드맵을 다시 그립니다. 보던 위치와 펼친 카드는 그대로 둡니다.': 'Reads the linked Sheet again and redraws the map. Your position and open cards stay.',
+    '연결된 Sheet를 다시 읽어 Exmap을 다시 그립니다. 보던 위치와 펼친 카드는 그대로 둡니다.': 'Reads the linked Sheet again and redraws Exmap. Your position and open cards stay.',
     '저장된 Sheet 링크가 없습니다. 링크를 한 번 넣으면 다음부터 새로 고침이 됩니다.': 'No Sheet link is saved. Enter it once and Refresh will work from then on.',
     'Sheet에 읽을 항목이 없어 보던 데이터를 그대로 둡니다.': 'The Sheet has no readable items, so the current data is kept.',
     '저장된 Sheet를 다시 읽지 못해 브라우저에 저장된 데이터를 보여 줍니다. "Claude Doc 불러오기…"로 다시 불러오세요.': 'Could not read the saved Sheet again; showing the data stored in this browser. Load it again with "Load Claude Doc…".',
@@ -1913,7 +1923,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     }
     return out;
   }
-  const isInternal = (d) => d && typeof d === 'object' && !Array.isArray(d) && Array.isArray(d.nodes) && (d.format === FORMAT || d.nodes.every((n) => n && typeof n === 'object' && 'title' in n));
+  const isInternal = (d) => d && typeof d === 'object' && !Array.isArray(d) && Array.isArray(d.nodes) && (d.format === FORMAT || d.format === OLD_FORMAT || d.nodes.every((n) => n && typeof n === 'object' && 'title' in n));
   const nodeById = (id) => doc.nodes.find((n) => n.id === id);
 
   /* ---------- persistence · undo ---------- */
@@ -3471,7 +3481,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     el.innerHTML = `
       <div class="sec"><h4>${esc(L('데이터'))}</h4>
         <div class="row wrap"><button class="btn primary" data-dm="open">${esc(L('파일 불러오기…'))}</button><button class="btn" data-dm="export-json" ${doc.nodes.length ? '' : 'disabled'}>${esc(L('JSON 내보내기'))}</button></div>
-        ${inClaude ? `<div class="row"><button class="btn" data-dm="refresh" style="flex:1" title="${esc(L('연결된 Sheet를 다시 읽어 마인드맵을 다시 그립니다. 보던 위치와 펼친 카드는 그대로 둡니다.'))}" ${reading ? 'disabled' : ''}>↻ ${esc(L(reading ? '읽는 중…' : '새로 고침'))}</button></div>` : ''}
+        ${inClaude ? `<div class="row"><button class="btn" data-dm="refresh" style="flex:1" title="${esc(L('연결된 Sheet를 다시 읽어 Exmap을 다시 그립니다. 보던 위치와 펼친 카드는 그대로 둡니다.'))}" ${reading ? 'disabled' : ''}>↻ ${esc(L(reading ? '읽는 중…' : '새로 고침'))}</button></div>` : ''}
         <div class="row wrap"><button class="btn" data-dm="claude-sheet">${esc(L('Claude Doc 불러오기…'))}</button>${inClaude ? `<button class="btn" data-dm="test">${esc(L('연결 시험'))}</button>` : ''}</div>
         <button class="btn ghost" data-dm="sample">${esc(L('예시 데이터 (지어낸 데이터)'))}</button>
         <div class="dm-note">${esc(L('노드 {n}개 · 연결 {e}개 · 태그 {t}개', { n: doc.nodes.length, e: doc.edges.length, t: doc.tags.length }))}</div>
@@ -3547,10 +3557,10 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   const exportJSON = () => JSON.stringify({ format: FORMAT, version: 1, title: doc.title, nodes: doc.nodes, edges: doc.edges, tags: doc.tags, ...(doc.records && doc.records.length ? { records: doc.records, recordsLabel: doc.recordsLabel || '' } : {}) }, null, 2);
   function exportAction(a) {
     if (!doc.nodes.length && a !== 'export:json') { toast(L('불러온 데이터가 없습니다. 왼쪽의 "파일 불러오기…"로 JSON·CSV·엑셀·Markdown·텍스트 파일을 여세요.')); return; }
-    if (a === 'export:json') { download(new Blob([exportJSON()], { type: 'application/json' }), 'datamap.json'); return; }
+    if (a === 'export:json') { download(new Blob([exportJSON()], { type: 'application/json' }), 'exmap.json'); return; }
     const x = exportSVG();
-    if (a === 'export:svg') download(new Blob([x.svg], { type: 'image/svg+xml' }), 'datamap.svg');
-    else if (a === 'export:png') exportPNG(x.svg, x.w, x.h, 'datamap.png');
+    if (a === 'export:svg') download(new Blob([x.svg], { type: 'image/svg+xml' }), 'exmap.svg');
+    else if (a === 'export:png') exportPNG(x.svg, x.w, x.h, 'exmap.png');
     else if (a === 'export:copysvg') navigator.clipboard.writeText(x.svg).then(() => toast(L('SVG 코드를 클립보드에 복사했습니다. Illustrator/Inkscape/PowerPoint에 붙여넣거나 .svg로 저장하세요.'))).catch(() => toast(L('클립보드 접근이 차단되었습니다.')));
   }
 
@@ -3674,7 +3684,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     right.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'dm-newtag') right.querySelector('[data-dm=addnewtag]').click(); });
   }
 
-  /* ---------- styles (이 파일 안에 둔다: 분리된 마인드맵 코드가 한 파일로 끝나게) ---------- */
+  /* ---------- styles (이 파일 안에 둔다: 분리된 Exmap 코드가 한 파일로 끝나게) ---------- */
   const CSS = `
 .app:not(.dm-on) .dm-only,.app.dm-on .wf-only,.app.dm-on .mm-only,.app.dm-on #rail,.app.dm-on #stage,.app.dm-on #inspector{display:none!important}
 #dm-wrap{grid-column:1/-1;display:grid;grid-template-columns:284px 1fr;min-height:0}
@@ -3783,7 +3793,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   }
 
   /* 페이지를 열 때 저장된 Sheet 링크를 다시 읽어 Sheet를 기준으로 맞춘다 (2026-12-21 DH: 브라우저에 저장된 예전 값이 남아 보였음).
-   * Claude 페이지 안에서만, 데이터 마인드맵 탭을 처음 열 때 한 번. 실패하면 저장된 데이터를 그대로 보여 주고 배너로 알린다. */
+   * Claude 페이지 안에서만, Exmap 탭을 처음 열 때 한 번. 실패하면 저장된 데이터를 그대로 보여 주고 배너로 알린다. */
   let synced = false, reading = false;
   function syncFromLink() {
     if (synced) return; synced = true;
@@ -3815,7 +3825,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   /* ---------- public hooks (index.html의 기존 코드가 부른다) ---------- */
   loadInitial();
   mount();
-  window.WorkflowAssistDataMap = Object.freeze({
+  window.WorkflowAssistExmap = Object.freeze({
     show() {
       active = true;
       $('#dm-empty').textContent = L('불러온 데이터가 없습니다. 왼쪽의 "파일 불러오기…"로 JSON·CSV·엑셀·Markdown·텍스트 파일을 여세요.');
@@ -3828,7 +3838,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     exportAction, undo, redo,
     zoom: (k) => zoomAt(k), fit,
     resize: () => { if (active) applyView(); },
-    lang: () => { if (active) { $('#st-hint').textContent = ''; window.WorkflowAssistDataMap.show(); } },
+    lang: () => { if (active) { $('#st-hint').textContent = ''; window.WorkflowAssistExmap.show(); } },
     keydown(ev) {
       const tag = (ev.target.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
@@ -3839,9 +3849,9 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
       else if (!mod && (ev.key === '0' || ev.key === 'f')) fit();
     },
     /* 상단 "JSON 불러오기"로 연 JSON이 이 형식이면 여기로 넘긴다 */
-    isDataMapJSON: (d) => isInternal(d) && !d.elements && !d.root,
+    isExmapJSON: (d) => isInternal(d) && !d.elements && !d.root,
     loadJSON: (d, name) => textDialog(normalize(d), [], name || 'JSON', true),
   });
 })();
 </script>
-<!-- datamap:end -->
+<!-- exmap:end -->

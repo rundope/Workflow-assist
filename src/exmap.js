@@ -39,6 +39,10 @@
 
   /* ---------- English strings (Korean source text is the key) ---------- */
   C.addI18n({
+    '그림 복사': 'Copy image', '흰 배경 그림을 복사해 PowerPoint에 붙여 넣기 (Ctrl+V)': 'Copy a white-background image to paste into PowerPoint (Ctrl+V)',
+    '그림을 복사했습니다. PowerPoint에 붙여 넣으세요 (Ctrl+V).': 'Image copied. Paste it into PowerPoint (Ctrl+V).',
+    '그림을 만들지 못했습니다. 내보내기의 "SVG (흰 배경)"을 써 주세요.': 'Could not make the image. Use "SVG (white background)" in the Export menu.',
+    '이 화면에서는 그림 복사가 막혀 있어 PNG 파일로 내려받습니다. PowerPoint의 "삽입 > 그림"으로 넣으세요.': 'Image copy is blocked here, so a PNG file is downloaded instead. Insert it with Insert > Pictures in PowerPoint.',
     'SVG (흰 배경)': 'SVG (white background)', 'PNG (흰 배경)': 'PNG (white background)',
     '데이터': 'Data', '파일 불러오기…': 'Open file…', 'JSON 내보내기': 'Export JSON',
     '예시 데이터 (지어낸 데이터)': 'Sample data (made up)', 'Claude Doc 불러오기…': 'Open Claude Doc…', '연결 시험': 'Connection test',
@@ -1951,6 +1955,41 @@
     return { svg: '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(out), w, h };
   }
   const exportJSON = () => JSON.stringify({ format: FORMAT, version: 1, title: doc.title, nodes: doc.nodes, edges: doc.edges, tags: doc.tags, ...(doc.records && doc.records.length ? { records: doc.records, recordsLabel: doc.recordsLabel || '' } : {}) }, null, 2);
+  /* SVG → PNG. 보통 3배 크기. iPad Safari는 canvas가 약 1,670만 픽셀을 넘으면 빈 그림이 되므로 그 안으로 줄인다. */
+  function toPNG(x) {
+    return new Promise((ok, no) => {
+      const url = URL.createObjectURL(new Blob([x.svg], { type: 'image/svg+xml;charset=utf-8' })), img = new Image();
+      const end = (f, v) => { URL.revokeObjectURL(url); f(v); };
+      img.onerror = () => end(no, new Error('image'));
+      img.onload = () => setTimeout(() => {
+        try {
+          const k = Math.min(3, Math.sqrt(16e6 / (x.w * x.h)), 16000 / x.w, 16000 / x.h), c = document.createElement('canvas');
+          c.width = Math.floor(x.w * k); c.height = Math.floor(x.h * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          c.toBlob((b) => (b ? end(ok, b) : end(no, new Error('canvas'))), 'image/png');
+        } catch (e) { end(no, e); }
+      }, 60);
+      img.src = url;
+    });
+  }
+  let copying = false;
+  async function copyImage() {
+    if (!doc.nodes.length) { toast(L('불러온 데이터가 없습니다. 왼쪽의 "파일 불러오기…"로 JSON·CSV·엑셀·Markdown·텍스트 파일을 여세요.')); return; }
+    if (copying) return;
+    copying = true;
+    const png = toPNG(exportSVG(null, true));
+    png.catch(() => {}); // 아래에서 다시 기다리며 처리한다
+    try {
+      // Safari는 누른 그 순간에 write를 불러야 하므로, 다 만든 그림이 아니라 만드는 중인 약속(Promise)을 넘긴다
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+      toast(L('그림을 복사했습니다. PowerPoint에 붙여 넣으세요 (Ctrl+V).'));
+    } catch (e) {
+      // claude.ai 안(iframe)이나 권한이 없는 브라우저: 같은 그림을 파일로 내려받는다
+      const blob = await png.catch(() => null);
+      if (!blob) toast(L('그림을 만들지 못했습니다. 내보내기의 "SVG (흰 배경)"을 써 주세요.'));
+      else { showBanner(L('이 화면에서는 그림 복사가 막혀 있어 PNG 파일로 내려받습니다. PowerPoint의 "삽입 > 그림"으로 넣으세요.')); await download(blob, 'exmap_white.png'); }
+    } finally { copying = false; }
+  }
   function exportAction(a) {
     if (!doc.nodes.length && a !== 'export:json') { toast(L('불러온 데이터가 없습니다. 왼쪽의 "파일 불러오기…"로 JSON·CSV·엑셀·Markdown·텍스트 파일을 여세요.')); return; }
     if (a === 'export:json') { download(new Blob([exportJSON()], { type: 'application/json' }), 'exmap.json'); return; }
@@ -1964,6 +2003,7 @@
   /* ---------- events ---------- */
   function bind() {
     svg = $('#dm-svg'); fig = $('#dm-fig');
+    const cp = $('#btn-copyimg'); if (cp) cp.addEventListener('click', copyImage);
     const fileIn = $('#dm-file');
     fileIn.addEventListener('change', () => { const f = fileIn.files[0]; fileIn.value = ''; if (f) importFile(f); });
     const stage = $('#dm-stage');

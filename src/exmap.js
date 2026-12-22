@@ -16,7 +16,7 @@
   'use strict';
   const C = window.WorkflowAssistCore;
   if (!C) return;
-  const { L, toast, download, exportPNG, svgEl, NS, $, $$ } = C;
+  const { L, toast, download, svgEl, NS, $, $$ } = C;
 
   /* 저장소 키. 기능 이름이 Exmap으로 바뀌면서(2026-12-22 DH) 키의 앞부분도 datamap → exmap으로 바뀌었다.
    * 예전 이름으로 저장된 값은 처음 열 때 새 이름으로 옮긴다. 옮기지 못하면(저장 공간 부족 등) 예전 이름을 계속 쓴다. */
@@ -133,7 +133,7 @@
       if (n > 20000 && n < 80000) { const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 864e5); return d.toISOString().slice(0, 10); }
       return undefined;
     }
-    const s = String(v).trim().replace(/^['‘’]+/, ''); // 시트에서 텍스트로 넣은 날짜('2026-11-24)
+    const s = String(v).trim().replace(/^['‘’]+/, ''); // 시트에서 텍스트로 넣은 날짜('2026-01-05)
     let m = s.match(/^(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/) || s.match(/^(\d{4})(\d{2})(\d{2})(?!\d)/);
     let y, mo, d;
     if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
@@ -1955,18 +1955,19 @@
     return { svg: '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(out), w, h };
   }
   const exportJSON = () => JSON.stringify({ format: FORMAT, version: 1, title: doc.title, nodes: doc.nodes, edges: doc.edges, tags: doc.tags, ...(doc.records && doc.records.length ? { records: doc.records, recordsLabel: doc.recordsLabel || '' } : {}) }, null, 2);
-  /* SVG → PNG. 보통 3배 크기. iPad Safari는 canvas가 약 1,670만 픽셀을 넘으면 빈 그림이 되므로 그 안으로 줄인다. */
-  function toPNG(x) {
+  /* SVG → PNG. 보통 3배 크기. iPad Safari는 canvas가 약 1,670만 픽셀을 넘으면 빈 그림이 되므로 small이면 그 안으로 줄인다.
+   * small이 아니어도 브라우저의 한도를 넘어 만들지 못하면 줄여서 한 번 더 만든다. */
+  function toPNG(x, small) {
     return new Promise((ok, no) => {
       const url = URL.createObjectURL(new Blob([x.svg], { type: 'image/svg+xml;charset=utf-8' })), img = new Image();
       const end = (f, v) => { URL.revokeObjectURL(url); f(v); };
       img.onerror = () => end(no, new Error('image'));
       img.onload = () => setTimeout(() => {
         try {
-          const k = Math.min(3, Math.sqrt(16e6 / (x.w * x.h)), 16000 / x.w, 16000 / x.h), c = document.createElement('canvas');
+          const k = small ? Math.min(3, Math.sqrt(16e6 / (x.w * x.h)), 16000 / x.w, 16000 / x.h) : 3, c = document.createElement('canvas');
           c.width = Math.floor(x.w * k); c.height = Math.floor(x.h * k);
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          c.toBlob((b) => (b ? end(ok, b) : end(no, new Error('canvas'))), 'image/png');
+          const g = c.getContext('2d'); if (g) g.drawImage(img, 0, 0, c.width, c.height);
+          c.toBlob((b) => (b ? end(ok, b) : small ? end(no, new Error('canvas')) : end(ok, toPNG(x, true))), 'image/png');
         } catch (e) { end(no, e); }
       }, 60);
       img.src = url;
@@ -1976,9 +1977,9 @@
   async function copyImage() {
     if (!doc.nodes.length) { toast(L('불러온 데이터가 없습니다. 왼쪽의 "파일 불러오기…"로 JSON·CSV·엑셀·Markdown·텍스트 파일을 여세요.')); return; }
     if (copying) return;
-    copying = true;
-    const png = toPNG(exportSVG(null, true));
+    const png = toPNG(exportSVG(null, true), true);
     png.catch(() => {}); // 아래에서 다시 기다리며 처리한다
+    copying = true;
     try {
       // Safari는 누른 그 순간에 write를 불러야 하므로, 다 만든 그림이 아니라 만드는 중인 약속(Promise)을 넘긴다
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
@@ -1996,7 +1997,7 @@
     const wh = a.endsWith('-white'), base = wh ? 'exmap_white' : 'exmap', x = exportSVG(null, wh);
     if (wh) a = a.slice(0, -6);
     if (a === 'export:svg') download(new Blob([x.svg], { type: 'image/svg+xml' }), base + '.svg');
-    else if (a === 'export:png') exportPNG(x.svg, x.w, x.h, base + '.png');
+    else if (a === 'export:png') toPNG(x, C.coarse()).then((b) => download(b, base + '.png'), () => toast(L('그림을 만들지 못했습니다. 내보내기의 "SVG (흰 배경)"을 써 주세요.')));
     else if (a === 'export:copysvg') navigator.clipboard.writeText(x.svg).then(() => toast(L('SVG 코드를 클립보드에 복사했습니다. Illustrator/Inkscape/PowerPoint에 붙여넣거나 .svg로 저장하세요.'))).catch(() => toast(L('클립보드 접근이 차단되었습니다.')));
   }
 

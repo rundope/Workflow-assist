@@ -18,6 +18,7 @@ const PRELUDE = `const ink = 'var(--cds-text-primary)', dim = 'var(--cds-text-se
   + `const mark = (x, y, v) => <path d={\`M\${x} \${y}l4 \${v}l4 \${-v}\`} fill='none' stroke={line} strokeWidth='1.25'/>; `;
 const F = { title: 15, head: 13, date: 12.5, name: 13, small: 11.5 };
 const ONGOING = /^(진행(?!.*완료)|ongoing|in progress|running)/i, NOTHING = /^(없음|미정|none|n\/a|tbd|[-–—]+)$/i;
+const DATE_ID = /^\d{4}\.\d{2}\.\d{2}(-\d+)+$/; // 날짜와 순번으로 된 실험 ID (예: 2026.01.05-01). 카드 맨 위에 날짜 대신 이 ID를 보여 준다
 
 /* 글자 폭 어림값: Doc의 글꼴은 여기서 알 수 없으므로 조금 넉넉하게 잡는다 */
 const chW = (c) => (/[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60]/.test(c) ? 0.95 : c.codePointAt(0) > 0xffff ? 1.2 : /[MW@%mw]/.test(c) ? 0.9 : /[A-Z#&×→]/.test(c) ? 0.7 : /[ .,:;'|!()[\]ijlft-]/.test(c) ? 0.36 : 0.58);
@@ -164,9 +165,9 @@ export function widgetCode(model, docName, time) {
       const row = band.cards.filter((c) => c.row === r);
       for (const c of row) {
         const dup = many.get(c.n.id) > 1 ? `중복 ${many.get(c.n.id)}` : '';
-        c.date = c.n.date || '날짜 없음';
+        c.byId = DATE_ID.test(c.n.id); c.label = c.byId ? c.n.id : c.n.date || '날짜 없음';
         c.status = [c.n.status, c.n.idea ? '아이디어' : '', dup].filter(Boolean).join(' · ');
-        c.inline = c.status && textW(c.date, F.date) + 10 + textW(c.status, F.small) <= inner;
+        c.inline = c.status && textW(c.label, F.date) + 10 + textW(c.status, F.small) <= inner;
         c.st = c.status && !c.inline ? wrap(c.status, F.small, inner, 2) : [];
         c.short = wrap(c.n.title, F.name, inner, 2); c.full = wrap(c.n.title, F.name, inner);
         c.nameY = 22 + c.st.length * 15; c.need = c.nameY + c.short.length * 17 + 15;
@@ -184,7 +185,7 @@ export function widgetCode(model, docName, time) {
 
   function card(c) {
     const n = c.n, id = uniq('card-' + slugOf(n.id)), s = id.slice(5), k = c.k, on = ONGOING.test(n.status);
-    const head = [text(`${s}-date`, c.x + IN, c.y + 21, k, F.date, INK, c.date, BOLD)];
+    const head = [text(`${s}-${c.byId ? 'id' : 'date'}`, c.x + IN, c.y + 21, k, F.date, INK, c.label, BOLD)];
     if (c.inline) head.push(text(`${s}-status`, c.x + cardW - IN, c.y + 21, k, F.small, on ? INK : QUIET, c.status, ` textAnchor='end'${on ? BOLD : ''}`));
     c.st.forEach((l, i) => head.push(text(`${s}-status${i ? '-' + (i + 1) : ''}`, c.x + IN, c.y + 36 + i * 15, k, F.small, on ? INK : QUIET, l, on ? BOLD : '')));
     const name = (lines, part) => lines.map((l, i) => text(`${s}-${part}${i ? '-' + (i + 1) : ''}`, c.x + IN, c.y + c.nameY + 16 + i * 17, k, F.name, INK, l)).join('');
@@ -201,6 +202,7 @@ export function widgetCode(model, docName, time) {
       }));
       yy += 4;
     };
+    if (c.byId) block('when', '날짜', model.loose.filter((l) => l.id === n.id && l.side === 'date').slice(0, 1).map((l) => ({ str: l.text })));
     n.extra.forEach((g, i) => block(`tags${i + 1}`, g.group, g.tags.map((t) => ({ str: '#' + t, col: color(t) }))));
     const refs = (side, from, to) => [...new Set([...model.edges.filter((e) => e[from] === n.id).map((e) => e[to]), ...model.loose.filter((l) => l.id === n.id && l.side === side && !NOTHING.test(l.text)).map((l) => l.text)])].map((str) => ({ str }));
     block('prev', '선행 실험', refs('prev', 'to', 'from')); block('next', '후속 실험', refs('next', 'from', 'to'));

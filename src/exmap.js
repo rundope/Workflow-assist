@@ -680,6 +680,7 @@
         }
       }
       refs.push({ n, prev: cell('prev'), next: cell('next') });
+      if (loose && cell('date')) loose.push({ id, side: 'date', text: cell('date').replace(/^['‘’]\s*/, '') });
       d.nodes.push(n);
     });
     resolveRefs(d, refs);
@@ -687,7 +688,7 @@
     // normalize가 id를 바꿨을 수 있으므로 제안의 node를 맞춘다
     return { doc: fixed, sugg };
   }
-  let loose = null; // 명령줄 위젯만 씀: 표에 없는 선행·후속(예: 계획 중인 실험)의 원래 글
+  let loose = null; // 명령줄 위젯만 씀: 표에 없는 선행·후속(예: 계획 중인 실험)과 날짜 칸의 원래 글
   function resolveRefs(d, refs) {
     const byId = new Map(d.nodes.map((n) => [n.id, n])), byTitle = new Map(d.nodes.map((n) => [n.title, n]));
     const find = (s) => { const t = str(String(s).replace(/[(（][^)）]*[)）]/g, '')); return byId.get(s) || byId.get(t) || byTitle.get(s) || byTitle.get(t); };

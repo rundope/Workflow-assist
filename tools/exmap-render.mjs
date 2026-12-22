@@ -3,19 +3,26 @@
 //   npm ci --prefix tools                      처음 한 번 (PNG 변환기 @resvg/resvg-js)
 //   node tools/exmap-render.mjs --in sheet.json --out exmap.png --doc "노트 이름" [--prev 지문]
 //
+//   node tools/exmap-render.mjs --in sheet.json --widget exmap.jsx --doc "노트 이름" [--prev 지문]
+//                                              노트용 Exmap(누르면 펼쳐지는 Claude Doc 위젯 코드). 설치도 글꼴도 필요 없음
+//
 //   --in     Sheet 내용 JSON. 아래 두 형식 중 하나
 //            { "sheets": [ { "name": "실험 목록", "rows": [ ["ID","날짜",…], ["E-01","2026-01-05",…] ] } ] }
 //            Claude Docs read(readCells)의 응답 그대로 (여러 시트면 응답의 배열)
 //   --out    PNG 경로. 같은 이름의 .svg도 함께 만든다
+//   --widget Doc 위젯 코드 경로 (.jsx). --out과 함께 써도 되고 하나만 써도 된다. 만드는 규칙은 tools/exmap-widget.mjs
 //   --doc    그림 아래쪽에 찍을 대상 Doc 이름
 //   --prev   지난번 지문. 같으면 아무것도 그리지 않는다
 //   --force  지문이 같아도 그린다
 //   --scale  PNG 배율 (기본 3)
 //   --time   갱신 시각 글자 (기본: 지금, --tz 시간대. 기본 Asia/Seoul)
 //
-// 결과는 표준 출력에 JSON 한 줄: { changed, fingerprint, png, svg, width, height, docWidth, docHeight, count }
+// 결과는 표준 출력에 JSON 한 줄: { changed, fingerprint, png, svg, width, height, docWidth, docHeight, count, widget, widgetWidth, widgetHeight }
+// 만들지 않은 쪽의 항목은 빠진다. widgetHeight는 카드를 모두 접었을 때의 높이
 // docWidth·docHeight는 Doc에 넣을 때 지정할 표시 크기(px). 지정하지 않으면 Doc이 그림을 본문 폭까지 늘린다.
 // 지문은 갱신 시각을 뺀 "접힌 그림의 내용 전체"로 만든다. 그림에 보이는 값·Doc 이름·그리는 코드가 바뀔 때만 달라진다.
+// --widget을 쓰면 지문에 위젯 내용도 들어간다. 상태·실험명·상세처럼 PNG에는 안 보이고 위젯에만 보이는 값이 바뀌어도 달라진다.
+// 그래서 같은 데이터라도 --widget을 쓸 때와 안 쓸 때의 지문은 다르다. --prev에는 같은 방식으로 만든 지난번 지문을 넣는다.
 // 지문 비교에는 글꼴도 PNG 변환기도 쓰지 않으므로, 변경이 없으면 설치 없이 바로 끝난다.
 // Sheet 내용은 밖으로 보내지 않는다. 외부 요청은 글꼴 파일을 처음 한 번 내려받는 것뿐이다.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from 'node:fs';
@@ -25,6 +32,7 @@ import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { parseArgs } from 'node:util';
 import vm from 'node:vm';
+import { widgetCode } from './exmap-widget.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 /* 그림 설정 고정값: 주제별 트리, 세로 배열, 선행·후속 연결선 켬. 나머지는 페이지 기본값. 페이지 링크로는 #exmap-tree-vertical-links */
@@ -88,15 +96,14 @@ class Node {
 const PARTS = [/^const NS=.*$/m, /^function svgEl\(.*$/m, /^const FONTS=\[[\s\S]*?^\];$/m, /^const HUES=\[[\s\S]*?^\];$/m, /^function mixWhite\(.*$/m, /^const defaultStyle=.*$/m];
 // 페이지를 처음 열었을 때의 글자 크기는 시작 예제(rnaseq)가 정한다
 const START_SIZE = /^  rnaseq\(\)\{[\s\S]*?d\.style\.fontSize=(\d+); return d;/m;
-export function draw(sheets, note, measure, tight = true) {
+function openExmap(measure, onTree = () => {}) {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   const parts = PARTS.map((re) => { const m = html.match(re); if (!m) throw new Error('index.html에서 공용 정의를 찾지 못함: ' + re); return m[0]; });
   const size = html.match(START_SIZE); if (!size) throw new Error('index.html에서 시작 글자 크기를 찾지 못함');
   const ctx2d = { font: '', measureText(s) { const m = this.font.match(/^(bold )?([\d.]+)px/); return { width: measure(String(s), +m[2], !!m[1]) }; } };
-  let tree = null;
   const box = vm.createContext({
     document: { createElementNS: (_, t) => new Node(t), createTextNode: (t) => new Node(null, t), createElement: () => ({ getContext: () => ctx2d }) },
-    XMLSerializer: class { serializeToString(n) { tree = n; return String(n); } },
+    XMLSerializer: class { serializeToString(n) { onTree(n); return String(n); } },
     requestAnimationFrame: () => {}, fail: (m) => { throw new Error(m); }, console, URLSearchParams,
   });
   vm.runInContext(`var window = globalThis;
@@ -104,10 +111,18 @@ ${parts.join('\n')}
 var WorkflowAssistCore = { headless: true, NS, svgEl, HUES, FONTS, mixWhite, style: () => Object.assign(defaultStyle(), { fontSize: ${size[1]} }), fontFamily: () => FONTS[0].family, lang: () => 'ko', addI18n() {}, $: () => null, $$: () => [],
   L: (s, p) => (p ? s.replace(/\\{(\\w+)\\}/g, (m, k) => (p[k] != null ? p[k] : m)) : s), toast: fail };`, box);
   vm.runInContext(readFileSync(join(ROOT, 'src', 'exmap.js'), 'utf8'), box, { filename: 'src/exmap.js' });
-  return Object.assign(box.WorkflowAssistExmap.drawSheets(sheets, SETTINGS, note, tight), { tree });
+  return box.WorkflowAssistExmap;
 }
+export function draw(sheets, note, measure, tight = true) {
+  let tree = null;
+  const r = openExmap(measure, (n) => { tree = n; }).drawSheets(sheets, SETTINGS, note, tight);
+  return Object.assign(r, { tree });
+}
+const roughWidth = (s, size) => s.length * size * 0.05;
+/* 노트용 위젯 코드 */
+export const widget = (sheets, docName, time) => widgetCode(openExmap(roughWidth).readModel(sheets), docName, time);
 /* 지문: 글꼴 없이 정한 폭(아주 좁게 잡아 글자가 잘리지 않음)으로 그린 SVG의 해시 */
-export const fingerprint = (sheets, docName) => createHash('sha256').update(draw(sheets, [docName], (s, size) => s.length * size * 0.05).svg).digest('hex').slice(0, 16);
+export const fingerprint = (sheets, docName) => createHash('sha256').update(draw(sheets, [docName], roughWidth).svg).digest('hex').slice(0, 16);
 
 /* ---------- 글꼴 ---------- */
 async function loadFonts() {
@@ -191,26 +206,36 @@ async function toPNG(tree, fonts, fontFor, scale) {
 
 /* ---------- 실행 ---------- */
 async function main() {
-  const { values: a } = parseArgs({ options: { in: { type: 'string' }, out: { type: 'string' }, doc: { type: 'string' }, prev: { type: 'string' }, force: { type: 'boolean' }, scale: { type: 'string', default: '3' }, time: { type: 'string' }, tz: { type: 'string', default: 'Asia/Seoul' } } });
-  if (!a.in || !a.out || !a.doc) throw new Error('필요한 값: --in sheet.json --out exmap.png --doc "노트 이름"');
-  if (!/\.png$/i.test(a.out)) throw new Error('--out은 .png로 끝나야 함');
+  const { values: a } = parseArgs({ options: { in: { type: 'string' }, out: { type: 'string' }, widget: { type: 'string' }, doc: { type: 'string' }, prev: { type: 'string' }, force: { type: 'boolean' }, scale: { type: 'string', default: '3' }, time: { type: 'string' }, tz: { type: 'string', default: 'Asia/Seoul' } } });
+  if (!a.in || !(a.out || a.widget) || !a.doc) throw new Error('필요한 값: --in sheet.json --out exmap.png(또는 --widget exmap.jsx) --doc "노트 이름"');
+  if (a.out && !/\.png$/i.test(a.out)) throw new Error('--out은 .png로 끝나야 함');
   const sheets = toSheets(JSON.parse(readFileSync(a.in, 'utf8')));
-  const fp = fingerprint(sheets, a.doc);
+  if (a.widget && !/\.jsx$/i.test(a.widget)) throw new Error('--widget은 .jsx로 끝나야 함');
+  const sha = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
+  const png1 = a.out ? fingerprint(sheets, a.doc) : '', fp = a.widget ? sha(png1 + widget(sheets, a.doc, '').code) : png1;
   if (fp === a.prev && !a.force) { console.log(JSON.stringify({ changed: false, message: '변경 없음', fingerprint: fp })); return; }
-  const fonts = await loadFonts();
-  // 브라우저의 글꼴 고르기와 같게: Arimo(400·700)에 있는 글자는 Arimo, 없으면(한글 등) Noto Sans KR(400·500·700)
-  const fontFor = (c, weight) => {
-    const w = weight === 'bold' ? 700 : weight === 'normal' ? 400 : +weight, latin = fonts.find((f) => f.family === 'Arimo' && f.weight === (w >= 600 ? 700 : 400));
-    return latin.has(c) ? latin : fonts.find((f) => f.family !== 'Arimo' && f.weight === (w >= 600 ? 700 : w === 500 ? 500 : 400));
-  };
-  const measure = (s, size, bold) => { let w = 0; for (const ch of s) { const c = ch.codePointAt(0), f = fontFor(c, bold ? 700 : 400); w += f.has(c) ? f.adv(c) : 1; } return w * size; };
-  const time = a.time || new Date().toLocaleString('sv-SE', { timeZone: a.tz }).slice(0, 16);
-  const r = draw(sheets, [a.doc, `${time} 갱신`], measure);
-  const png = resolve(a.out), svg = png.replace(/\.png$/i, '.svg');
-  const image = await toPNG(r.tree, fonts, fontFor, Number(a.scale) || 2);
-  const docWidth = Math.min(DOC_COLUMN, Math.round(r.w * DOC_ZOOM));
-  mkdirSync(dirname(png), { recursive: true });
-  writeFileSync(svg, r.svg); writeFileSync(png, image);
-  console.log(JSON.stringify({ changed: true, fingerprint: fp, png, svg, width: image.readUInt32BE(16), height: image.readUInt32BE(20), docWidth, docHeight: Math.round((docWidth * r.h) / r.w), count: r.count }));
+  const time = a.time || new Date().toLocaleString('sv-SE', { timeZone: a.tz }).slice(0, 16), result = { changed: true, fingerprint: fp };
+  if (a.out) {
+    const fonts = await loadFonts();
+    // 브라우저의 글꼴 고르기와 같게: Arimo(400·700)에 있는 글자는 Arimo, 없으면(한글 등) Noto Sans KR(400·500·700)
+    const fontFor = (c, weight) => {
+      const w = weight === 'bold' ? 700 : weight === 'normal' ? 400 : +weight, latin = fonts.find((f) => f.family === 'Arimo' && f.weight === (w >= 600 ? 700 : 400));
+      return latin.has(c) ? latin : fonts.find((f) => f.family !== 'Arimo' && f.weight === (w >= 600 ? 700 : w === 500 ? 500 : 400));
+    };
+    const measure = (s, size, bold) => { let w = 0; for (const ch of s) { const c = ch.codePointAt(0), f = fontFor(c, bold ? 700 : 400); w += f.has(c) ? f.adv(c) : 1; } return w * size; };
+    const r = draw(sheets, [a.doc, `${time} 갱신`], measure);
+    const png = resolve(a.out), svg = png.replace(/\.png$/i, '.svg');
+    const image = await toPNG(r.tree, fonts, fontFor, Number(a.scale) || 2);
+    const docWidth = Math.min(DOC_COLUMN, Math.round(r.w * DOC_ZOOM));
+    mkdirSync(dirname(png), { recursive: true });
+    writeFileSync(svg, r.svg); writeFileSync(png, image);
+    Object.assign(result, { png, svg, width: image.readUInt32BE(16), height: image.readUInt32BE(20), docWidth, docHeight: Math.round((docWidth * r.h) / r.w), count: r.count });
+  }
+  if (a.widget) {
+    const w = widget(sheets, a.doc, time), path = resolve(a.widget);
+    mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, w.code);
+    Object.assign(result, { count: w.count, widget: path, widgetWidth: w.width, widgetHeight: w.height });
+  }
+  console.log(JSON.stringify(result));
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch((e) => { console.error('오류: ' + e.message); process.exit(1); });

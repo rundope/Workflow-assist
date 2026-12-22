@@ -2467,12 +2467,13 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
     // normalize가 id를 바꿨을 수 있으므로 제안의 node를 맞춘다
     return { doc: fixed, sugg };
   }
+  let loose = null; // 명령줄 위젯만 씀: 표에 없는 선행·후속(예: 계획 중인 실험)의 원래 글
   function resolveRefs(d, refs) {
     const byId = new Map(d.nodes.map((n) => [n.id, n])), byTitle = new Map(d.nodes.map((n) => [n.title, n]));
     const find = (s) => { const t = str(String(s).replace(/[(（][^)）]*[)）]/g, '')); return byId.get(s) || byId.get(t) || byTitle.get(s) || byTitle.get(t); };
     for (const { n, prev, next } of refs) {
-      for (const p of String(prev || '').split(/[,;|]+/).map(str).filter(Boolean)) { const m = find(p); if (m && m !== n) d.edges.push({ from: m.id, to: n.id, kind: m.type === 'idea' ? 'idea' : 'sequence' }); }
-      for (const p of String(next || '').split(/[,;|]+/).map(str).filter(Boolean)) { const m = find(p); if (m && m !== n) d.edges.push({ from: n.id, to: m.id, kind: n.type === 'idea' ? 'idea' : 'sequence' }); }
+      for (const p of String(prev || '').split(/[,;|]+/).map(str).filter(Boolean)) { const m = find(p); if (m && m !== n) d.edges.push({ from: m.id, to: n.id, kind: m.type === 'idea' ? 'idea' : 'sequence' }); else if (!m && loose) loose.push({ id: n.id, side: 'prev', text: p }); }
+      for (const p of String(next || '').split(/[,;|]+/).map(str).filter(Boolean)) { const m = find(p); if (m && m !== n) d.edges.push({ from: n.id, to: m.id, kind: n.type === 'idea' ? 'idea' : 'sequence' }); else if (!m && loose) loose.push({ id: n.id, side: 'next', text: p }); }
     }
   }
 
@@ -4012,17 +4013,35 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
   /* ---------- public hooks (index.html의 기존 코드가 부른다) ---------- */
   /* 명령줄 그리기 (tools/exmap-render.mjs): 브라우저 없이 이 파일을 그대로 실행해 페이지와 같은 그림을 만든다.
    * sheets = [{ name, rows: [[칸…]…] }], settings = ui에 덮어쓸 값, tight = 촘촘하게. 저장소는 쓰지 않는다. */
-  function drawSheets(sheets, settings, note, tight) {
-    compact = !!tight; doc = emptyDoc(); Object.assign(ui, UI_DEFAULT);
+  function loadSheets(sheets) {
+    doc = emptyDoc(); Object.assign(ui, UI_DEFAULT);
     tableDialog('Claude Sheet', sheets.map((sh) => ({ name: str(sh.name), rows: sh.rows.map((r) => r.map(cellText)).filter((r) => r.some((x) => str(x))) })), { auto: true });
     if (!doc.nodes.length) throw new Error('그릴 항목이 없음');
+  }
+  function drawSheets(sheets, settings, note, tight) {
+    compact = !!tight; loadSheets(sheets);
     Object.assign(ui, settings);
     return Object.assign(exportSVG(note), { count: doc.nodes.length, edges: doc.edges.length });
   }
 
+  /* 노트용 위젯 (tools/exmap-widget.mjs)이 쓰는 내용: 마지막 단계 가지마다 가지 경로와 실험, 선행·후속. 가지를 나누는 규칙은 트리와 같다. */
+  function readModel(sheets) {
+    loose = []; loadSheets(sheets);
+    const D = depth(), used = new Set([1, 2, 3].map(br).filter(Boolean)), leaves = [];
+    const walk = (g, level, path) => {
+      const p = [...path, { key: g.key, label: g.label, tag: g.tag, count: g.nodes.length }];
+      if (level < D) subGroups(g, level + 1).forEach((x) => walk(x, level + 1, p));
+      else leaves.push({ path: p, ids: [...g.nodes].sort(byDate).map((n) => n.id) });
+    };
+    groups(doc.nodes).forEach((g) => walk(g, 1, []));
+    const nodes = doc.nodes.map((n) => ({ id: n.id, title: n.title, date: n.date || '', status: n.status || '', idea: n.type === 'idea',
+      extra: tagGroups().filter((g) => !used.has(g)).map((g) => ({ group: g, tags: n.tags.filter((t) => groupOf(t) === g) })).filter((x) => x.tags.length) }));
+    return { leaves, nodes, edges: doc.edges.map((e) => ({ from: e.from, to: e.to })), loose, tags: doc.tags.map((t) => t.name) };
+  }
+
   if (C.headless) {
     svg = svgEl('svg'); fig = svgEl('g');
-    window.WorkflowAssistExmap = Object.freeze({ drawSheets });
+    window.WorkflowAssistExmap = Object.freeze({ drawSheets, readModel });
     return;
   }
   loadInitial();

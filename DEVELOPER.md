@@ -113,10 +113,13 @@ api.load(doc); const doc = api.getDoc(); const svg = api.exportSVG();
 - **명령줄 그리기 (2026-12-22, `tools/exmap-render.mjs`)**: 페이지를 열지 않고 Exmap 그림(PNG·SVG)을 만듭니다. Doc에 넣을 그림을 Claude가 명령어로 만드는 용도입니다.
   - 사용: `npm ci --prefix tools`(처음 한 번) 뒤 `node tools/exmap-render.mjs --in sheet.json --out exmap.png --doc "노트 이름" --prev <지난번 지문>`. 입력 형식과 나머지 인자는 파일 첫머리에 있고, 예시는 `examples/exmap-sheet.json`(지어낸 데이터)입니다.
   - 설정은 고정입니다: 주제별 트리, 세로 배열, 선행·후속 연결선 켬, 나머지는 페이지 기본값. 그림 아래에 `노트 이름 · 갱신 시각`을 찍습니다.
-  - `src/exmap.js`를 Node에서 그대로 실행합니다(`WorkflowAssistCore.headless`일 때 `drawSheets`만 내보냄). 글꼴 목록·색·기본 스타일은 `index.html`의 정의를 읽어 씁니다. 같은 데이터면 페이지의 "SVG 내보내기"와 같은 SVG가 나옵니다.
+  - `src/exmap.js`를 Node에서 그대로 실행합니다(`WorkflowAssistCore.headless`일 때 `drawSheets`만 내보냄). 글꼴 목록·색·기본 스타일은 `index.html`의 정의를 읽어 씁니다. 색·모양·글자 크기는 페이지와 같습니다.
+  - 촘촘한 배치(`compact`): Doc에서 글자가 잘 보이도록 카드 폭을 내용에 맞추고 간격과 여백을 줄입니다. 명령줄 그림에만 쓰고 페이지 화면과 페이지의 내보내기는 바뀌지 않습니다.
+  - 결과의 `docWidth`·`docHeight`는 Doc에 넣을 때 그림에 지정할 표시 크기(px)입니다. 태그 글자가 Doc 본문 글자(16 px)와 비슷해지는 크기이고, 지정하지 않으면 Doc이 그림을 본문 폭까지 늘려 너무 커집니다. 본문 폭(672 px)보다 넓은 그림은 672 px로 줄어들어 글자도 작아집니다.
   - 지문: 갱신 시각을 뺀 그림 내용의 해시입니다. 접힌 카드에 보이는 값(날짜, 실험 주제·방법·단계, 시료, 측정법, 선행·후속, 같은 날짜가 여럿일 때의 ID), Doc 이름, 그리는 코드가 바뀔 때만 달라집니다. 날짜가 있는 실험의 실험명·상태, 시료 목록은 그림에 안 보이므로 지문이 그대로입니다. 열 목록을 따로 관리하지 않습니다.
   - PNG는 브라우저 없이 `@resvg/resvg-js`로 만듭니다. 글꼴(Arimo, Noto Sans KR)은 처음 한 번 Google Fonts에서 `~/.cache/workflow-assist-exmap`에 받습니다. 변경이 없으면 둘 다 쓰지 않고 끝납니다. Sheet 내용은 밖으로 보내지 않습니다.
 - **보기 설정을 담은 링크**: claude.ai 페이지는 `#exmap-tree-vertical-links`, 직접 올린 페이지나 파일은 `?layout=tree&dir=vertical&links=on`(claude.ai는 `?설정`을 페이지에 넘기지 않음). 값은 `tree`/`timeline`, `vertical`/`horizontal`, `links`(없으면 끔)입니다. 이 링크로 열면 Exmap 탭이 열리고 나머지 보기 설정은 기본값으로 시작합니다.
+  - 뒤에 `-sheet-<Sheet id>`(파일·직접 올린 페이지는 `&sheet=<Sheet id>`)를 붙이면 그 Claude Sheet를 자동으로 읽습니다. id는 Sheet 주소의 마지막 부분입니다. claude.ai에서 연 페이지에서만 되고, 페이지를 연 사람이 볼 수 있는 Sheet만 읽습니다. 다른 Sheet를 보던 중이면 링크의 Sheet로 바뀌고, 파일로 불러온 데이터나 직접 만든 태그가 있으면 지우지 않고 합칩니다.
 - **이름·태그를 바꿀 때 점검 순서**: ① `src/exmap.js`·`index.html`·`examples/`·`DEVELOPER.md`에서 예전 이름을 전부 검색 ② 화면 문구는 새 이름으로, 예전 이름을 읽는 호환 코드(`GROUP_ALIAS` 등)는 남김 ③ 브라우저에 저장된 데이터와 설정도 새 이름으로 옮기는 코드를 넣음(`normalize`, `ui.uiv`) ④ 다시 불러오기 시험으로 예전 값이 JSON과 화면에 남지 않는지 확인 ⑤ 보고에 '검색한 곳과 남은 곳'을 적음.
 - **태그 제안 칸 숨김 (2026-12-21)**: 왼쪽 패널의 '태그 제안'(규칙으로 제안·Claude 제안·API 키로 제안)은 화면에서 숨겼습니다(`SHOW_SUGGEST = false`). 기능 코드는 남아 있으며, 태그 열이 없는 다른 사람의 데이터를 분류할 때 `true`로 바꾸면 다시 나옵니다. 숨긴 동안은 표의 태그 열 값과 Markdown·텍스트의 태그 줄·`#태그`를 확정 없이 바로 붙이고, 열 지정 창의 '바로 적용' 체크도 보이지 않습니다.
 - **태그 색 (2026-12-21)**: 태그 글자와 가지 머리 테두리는 태그 이름으로 정한 색입니다. 이름의 FNV-1a 해시로 10색 팔레트(`TAG_PAL`, 어두운 배경에서 대비를 맞춘 중간 채도 색)에서 고르므로, 같은 이름의 태그는 카드·날짜 축·태그 목록 어디서나 같은 색입니다. 색은 10개뿐이라 다른 태그가 같은 색이 될 수 있습니다(색은 보조이고 구분은 이름으로 함). 주황은 선택·펼친 카드와 '태그 편집 ›'에만 씁니다.

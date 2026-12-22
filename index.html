@@ -1722,6 +1722,8 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     '예시 데이터 (지어낸 데이터)': 'Sample data (made up)', 'Claude Doc 불러오기…': 'Open Claude Doc…', '연결 시험': 'Connection test',
     '보기': 'View', '태그별 보기': 'By tag', '배치': 'Layout', '주제별 트리': 'Topic tree', '날짜 축': 'Date axis',
     '새로 고침': 'Refresh', '읽는 중…': 'Reading…', '저장된 Sheet를 다시 읽는 중…': 'Reading the saved Sheet again…',
+    '이 링크의 Sheet는 claude.ai에서 연 페이지에서만 자동으로 읽습니다.': 'The Sheet in this link loads by itself only when the page is opened on claude.ai.',
+    '링크의 Sheet를 읽지 못했습니다. 이 Sheet를 볼 수 있는 계정인지, 연결 허용 창을 허용했는지 확인한 뒤 새로 고침을 누르세요.': 'Could not read the Sheet in the link. Check that your account can open it and that you allowed the connection, then press Refresh.',
     '연결된 Sheet를 다시 읽어 Exmap을 다시 그립니다. 보던 위치와 펼친 카드는 그대로 둡니다.': 'Reads the linked Sheet again and redraws Exmap. Your position and open cards stay.',
     '저장된 Sheet 링크가 없습니다. 링크를 한 번 넣으면 다음부터 새로 고침이 됩니다.': 'No Sheet link is saved. Enter it once and Refresh will work from then on.',
     'Sheet에 읽을 항목이 없어 보던 데이터를 그대로 둡니다.': 'The Sheet has no readable items, so the current data is kept.',
@@ -1847,16 +1849,22 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   /* 주소에 담은 보기 설정 (2026-12-22 DH: Doc의 Exmap 그림과 같은 설정으로 열리게)
    *   #exmap-tree-vertical-links            claude.ai 페이지용. claude.ai는 주소의 ?설정을 페이지에 넘기지 않고 #이름만 넘긴다
    *   ?layout=tree&dir=vertical&links=on    직접 올린 페이지나 내려받은 파일용
-   * 적지 않은 설정은 기본값. 데이터나 Sheet 주소는 담지 않는다. */
+   * 적지 않은 설정은 기본값.
+   * 뒤에 -sheet-<Sheet id>(또는 &sheet=<Sheet id>)를 붙이면 그 Claude Sheet를 자동으로 읽는다 (2026-12-22 DH: 링크를 누르면 바로 보이게).
+   * id는 Sheet 주소의 마지막 부분이다. 읽는 권한은 페이지를 연 사람의 것이므로 권한이 없으면 읽지 못한다. */
   function linkSettings() {
-    const h = String(location.hash || '').slice(1).toLowerCase().split('-'), q = new URLSearchParams(location.search || '');
+    const raw = String(location.hash || '').slice(1), sm = raw.match(/-sheet-([A-Za-z0-9]{22}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/);
+    const h = (sm ? raw.slice(0, sm.index) : raw).toLowerCase().split('-'), q = new URLSearchParams(location.search || '');
     const has = h[0] === 'exmap', w = has ? h.slice(1) : [q.get('layout'), q.get('dir'), q.get('links') === 'on' ? 'links' : ''];
     if (!has && !['tree', 'timeline'].includes(q.get('layout'))) return null;
-    return { layout: w.includes('timeline') ? 'timeline' : 'tree', dir: w.includes('horizontal') ? 'right' : 'down', edges: w.includes('links') };
+    return { layout: w.includes('timeline') ? 'timeline' : 'tree', dir: w.includes('horizontal') ? 'right' : 'down', edges: w.includes('links'), sheet: sm ? sm[1] : /^[A-Za-z0-9-]{22,36}$/.test(q.get('sheet') || '') ? q.get('sheet') : '' };
   }
+  let linkSheet = ''; // 주소에 담긴 Sheet id. 아직 읽지 않았으면 값이 있다
   let resetBr = false; // 주소의 설정으로 열었으면 다음에 Sheet를 읽을 때 가지 단계도 기본값으로
   function applyLinkSettings() {
-    const v = linkSettings(); if (!v) return false;
+    const got = linkSettings(); if (!got) return false;
+    const { sheet, ...v } = got;
+    if (sheet) linkSheet = sheet;
     Object.assign(ui, { scope: 'all', tag: null, sel: null, leaf: UI_DEFAULT.leaf, dateLinks: UI_DEFAULT.dateLinks }, v);
     resetBr = true; fitted = false;
     return true;
@@ -2611,10 +2619,10 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
         r.doc.recordsLabel = sheets[di].name;
       }
       // 자동 불러오기: 지금 데이터와 ID가 겹치면 ID 기준으로 갱신, 아니면 새로 바꿈
-      if (auto) mode = opts.sync && doc.nodes.length ? 'merge' : doc.nodes.some((n) => r.doc.nodes.some((x) => x.id === n.id)) ? 'merge' : 'replace';
+      if (auto) mode = opts.fresh ? 'replace' : opts.sync && doc.nodes.length ? 'merge' : doc.nodes.some((n) => r.doc.nodes.some((x) => x.id === n.id)) ? 'merge' : 'replace';
       // 다시 읽기(sync)에서는 사용자가 고른 가지 단계를 지킨다. 그 종류(열)가 Sheet에서 없어졌을 때만 새로 정한다
       const kinds = new Set(r.doc.tags.map((t) => t.group));
-      const keepBr = opts.sync && !resetBr && doc.nodes.length && [ui.br1, ui.br2, ui.br3].filter(Boolean).every((k) => kinds.has(k));
+      const keepBr = opts.sync && !opts.fresh && !resetBr && doc.nodes.length && [ui.br1, ui.br2, ui.br3].filter(Boolean).every((k) => kinds.has(k));
       const bs = branchCols(map.tagCols || [], header);
       resetBr = false;
       if (bs.length && !keepBr && (mode === 'replace' || !ui.br1 || auto)) { ui.br1 = bs[0]; ui.br2 = bs[1] || ''; ui.br3 = bs[2] || ''; persistUI(); }
@@ -2996,7 +3004,24 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   }
 
   /* ---------- layout ---------- */
-  const NODE_W = 264, MAX_PER_COL = 10;
+  const PAGE_W = 264, MAX_PER_COL = 10;
+  /* 명령줄 그림(Doc에 넣는 그림)은 촘촘하게 그린다 (2026-12-22 DH: 그림은 줄이고 글씨는 잘 보이게).
+   * 글자 크기는 페이지와 같고 카드 폭(내용에 맞춤)·간격·여백만 줄인다. 페이지 화면은 늘 compact = false */
+  let compact = false, NODE_W = PAGE_W;
+  function fitCards(nodes) {
+    NODE_W = PAGE_W;
+    if (!compact) return;
+    const many = (n) => [1, 2, 3].some((l) => br(l) && n.tags.filter((t) => groupOf(t) === br(l)).length > 1);
+    let w = 0;
+    for (const n of nodes) {
+      const b = boxSize(n), size = b.card ? b.sfs : b.fs - 2;
+      for (const l of b.card ? b.sum : b.tl) w = Math.max(w, l.reduce((a, p) => a + textW(p.t, size), 0));
+      const tail = [b.meta, many(n) ? L('중복') + ' 9' : ''].filter(Boolean).join(' · ');
+      if (b.card) w = Math.max(w, textW(b.lines[0], b.fs + 0.5, true) + (tail ? textW('  ' + tail, b.fs - 2) : 0));
+      else w = Math.max(w, ...b.lines.map((l) => textW(l, b.fs)), textW(tail, b.fs - 1.5));
+    }
+    NODE_W = Math.min(PAGE_W, Math.ceil(w) + 26);
+  }
   // 글자 크기: 그림 규격보다 한두 단계 크게 (2026-12-21 DH 피드백: 읽기 편하게)
   const HF = [0, 16, 15, 14.5], ROOT_FS = 18;
   let measureCtx = null;
@@ -3113,10 +3138,11 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   }
 
   function layoutTree(nodes) {
-    const G = groups(nodes), items = [], heads = [], gapX = 76, gapY = 14, top = 0, D = depth();
+    fitCards(nodes);
+    const G = groups(nodes), items = [], heads = [], gapX = compact ? 52 : 76, gapY = compact ? 10 : 14, top = 0, D = depth();
     const HHs = [0, 40, 36, 34];
     const colW = 24 + NODE_W;
-    const subGap = 60; // 옆 기둥 사이: 연결선 곡선이 지나갈 자리. 연결선을 켜고 꺼도 카드가 움직이지 않게 늘 같은 값 (2026-12-21 DH)
+    const subGap = compact ? 44 : 60; // 옆 기둥 사이: 연결선 곡선이 지나갈 자리. 연결선을 켜고 꺼도 카드가 움직이지 않게 늘 같은 값 (2026-12-21 DH)
     // 노드 기둥: 위에서 아래로 쌓고, MAX_PER_COL개가 넘으면 옆 열로
     function column(g, x0, y0) {
       const sorted = [...g.nodes].sort(byDate);
@@ -3140,18 +3166,18 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     function place(g, level, x, y) {
       const hh = HHs[level] || 34, fsz = HF[level] || 14.5;
       const head = { g, y, h: hh, level };
-      const labW = textW(`${g.label}  ${g.nodes.length}`, fsz, true) + 44;
+      const labW = textW(`${g.label}  ${g.nodes.length}`, fsz, true) + (compact ? 28 : 44);
       if (level < D) {
         head.kids = [];
         let sx = x;
-        for (const sg of subGroups(g, level + 1)) { const k = place(sg, level + 1, sx, y + hh + 44); head.kids.push(k); sx += k.span + subGap; }
+        for (const sg of subGroups(g, level + 1)) { const k = place(sg, level + 1, sx, y + hh + (compact ? 34 : 44)); head.kids.push(k); sx += k.span + subGap; }
         head.span = Math.max(sx - subGap - x, labW);
       } else {
         const col = column(g, x, y + hh);
         head.span = Math.max(col.w, labW);
         head.spines = col.spines;
       }
-      head.w = Math.min(head.span, Math.max(labW, level === 1 ? 140 : 110)); head.x = x + (head.span - head.w) / 2;
+      head.w = Math.min(head.span, Math.max(labW, compact ? 0 : level === 1 ? 140 : 110)); head.x = x + (head.span - head.w) / 2;
       return head;
     }
     let x = 0;
@@ -3456,7 +3482,8 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     if (!lay) return { x: 0, y: 0, w: 400, h: 300 };
     let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
     const add = (x, y, w, h) => { x1 = Math.min(x1, x); y1 = Math.min(y1, y); x2 = Math.max(x2, x + w); y2 = Math.max(y2, y + h); };
-    for (const it of lay.items) add(it.x, it.y - 8, it.w + 40, it.h + 8);
+    for (const it of lay.items) add(it.x, it.y - 8, it.w + (compact ? (ui.edges ? 24 : 0) : 40), it.h + 8);
+    if (compact) for (const it of lay.items) if (it.spineX != null) add(it.spineX, it.y, 0, 0); // 왼쪽 연결선까지 여백 안에
     const addH = (h) => { add(h.x, h.y, h.w, h.h); (h.kids || []).forEach(addH); };
     lay.heads.forEach(addH);
     if (lay.root && !lay.root.hidden) add(lay.root.x, lay.root.y, lay.root.w, lay.root.h);
@@ -3561,11 +3588,12 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   function renderAll() { if (!active) return; renderLeft(); renderRight(); renderCanvas(); renderBanner(); }
 
   /* ---------- export ---------- */
-  /* note: 그림 아래쪽에 찍는 한 줄 (명령줄 그리기에서만 씀) */
+  /* note: 그림 아래쪽에 찍는 글 [Doc 이름, 갱신 시각] (명령줄 그리기에서만 씀) */
   function exportSVG(note) {
     renderCanvas();
-    const b = bbox(), m = 32;
-    const x = Math.floor(b.x - m), y = Math.floor(b.y - m), w = Math.ceil(Math.max(b.w, note ? textW(note, 14) : 0) + m * 2), h = Math.ceil(b.h + m * 2) + (note ? 28 : 0);
+    const b = bbox(), m = compact ? 18 : 32;
+    const nl = !note ? [] : textW(note.join(' · '), 12) <= b.w ? [note.join(' · ')] : note, nw = Math.max(0, ...nl.map((t) => textW(t, 12))); // 그림보다 길면 두 줄로
+    const x = Math.floor(b.x - m), y = Math.floor(b.y - m), w = Math.ceil(Math.max(b.w, nw) + m * 2), h = Math.ceil(b.h + m * 2) + (nl.length ? nl.length * 17 + 6 : 0);
     const out = svgEl('svg', { xmlns: NS, viewBox: `${x} ${y} ${w} ${h}`, width: w, height: h });
     out.appendChild(svgEl('rect', { x, y, width: w, height: h, fill: isDark() ? DARK.bg : '#FFFFFF' }));
     const g = fig.cloneNode(true);
@@ -3574,7 +3602,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     g.querySelectorAll('[data-node],[data-tag]').forEach((e) => { e.removeAttribute('data-node'); e.removeAttribute('data-tag'); e.removeAttribute('class'); });
     g.querySelectorAll('title').forEach((e) => e.remove());
     out.appendChild(g);
-    if (note) out.appendChild(svgEl('text', { x: x + m, y: y + h - 24, 'font-size': 14, 'font-family': C.fontFamily(), fill: DARK.ink2 }, [note]));
+    nl.forEach((t, i) => out.appendChild(svgEl('text', { x: x + m, y: y + h - m + 2 - (nl.length - 1 - i) * 17, 'font-size': 12, 'font-family': C.fontFamily(), fill: DARK.ink2 }, [t])));
     return { svg: '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(out), w, h };
   }
   const exportJSON = () => JSON.stringify({ format: FORMAT, version: 1, title: doc.title, nodes: doc.nodes, edges: doc.edges, tags: doc.tags, ...(doc.records && doc.records.length ? { records: doc.records, recordsLabel: doc.recordsLabel || '' } : {}) }, null, 2);
@@ -3820,36 +3848,42 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   let synced = false, reading = false;
   function syncFromLink() {
     if (synced) return; synced = true;
-    if (!inClaude || !lsGet(KEY_LINK) || !doc.nodes.length) return;
+    if (linkSheet && !inClaude) { linkSheet = ''; showBanner(L('이 링크의 Sheet는 claude.ai에서 연 페이지에서만 자동으로 읽습니다.'), null); return; }
+    if (!inClaude || !(linkSheet || (lsGet(KEY_LINK) && doc.nodes.length))) return;
     readLinkAgain(false);
   }
   /* "새로 고침" 버튼 (2026-12-22 DH): 화면을 켜 둔 채 최신 Sheet를 다시 읽는다. 몇 분마다 자동으로 읽지는 않는다. */
   function refreshFromLink() {
-    if (!lsGet(KEY_LINK)) { claudeSheetDialog(); toast(L('저장된 Sheet 링크가 없습니다. 링크를 한 번 넣으면 다음부터 새로 고침이 됩니다.')); return; }
+    if (!lsGet(KEY_LINK) && !linkSheet) { claudeSheetDialog(); toast(L('저장된 Sheet 링크가 없습니다. 링크를 한 번 넣으면 다음부터 새로 고침이 됩니다.')); return; }
     readLinkAgain(true);
   }
   async function readLinkAgain(keepView) {
     if (reading) return;
-    const link = lsGet(KEY_LINK);
+    const saved = lsGet(KEY_LINK) || '', want = linkSheet, other = !!want && docIdFromLink(saved) !== want;
+    const link = other ? 'https://claude.ai/artifact/' + want : saved;
+    /* 다른 Sheet를 가리키는 링크로 열었으면 보던 것을 바꿔 그 Sheet만 보여 준다. 단 파일로 불러왔거나 페이지에서 직접 만든 것이 있으면 지우지 않고 합친다. */
+    const fresh = other && doc.nodes.every((n) => n.source && n.source.origin) && doc.tags.every((t) => t.group);
+    linkSheet = '';
     reading = true; renderLeft();
     showBanner(L('저장된 Sheet를 다시 읽는 중…'), null);
     try {
       for (const ref of [...new Set([link, docIdFromLink(link)])]) {
         let r;
         try { r = await readClaudeSheet(ref, () => {}); } catch (e) { continue; /* 다음 방식으로 */ }
-        const base = { link, auto: true, sync: true, keepView: keepView && fitted && doc.nodes.length > 0 };
-        if (r.kind === 'sheet') { tableDialog('Claude Sheet', r.sheets, base); return; }
+        const base = { link, auto: true, sync: true, fresh, keepView: keepView && fitted && doc.nodes.length > 0 };
+        if (r.kind === 'sheet') { if (other) lsSet(KEY_LINK, link); tableDialog('Claude Sheet', r.sheets, base); return; }
         if (r.kind === 'doc' && r.sheets.some((sh) => sh.rows.length > 1)) { tableDialog(r.title || 'Claude Doc', r.sheets, Object.assign({ prefer: /실험 목록|목록|list/i }, base)); return; }
       }
-      showBanner(L('저장된 Sheet를 다시 읽지 못해 브라우저에 저장된 데이터를 보여 줍니다. "Claude Doc 불러오기…"로 다시 불러오세요.'), null);
+      if (want) linkSheet = want; // 새로 고침을 누르면 다시 시도
+      showBanner(other ? L('링크의 Sheet를 읽지 못했습니다. 이 Sheet를 볼 수 있는 계정인지, 연결 허용 창을 허용했는지 확인한 뒤 새로 고침을 누르세요.') : L('저장된 Sheet를 다시 읽지 못해 브라우저에 저장된 데이터를 보여 줍니다. "Claude Doc 불러오기…"로 다시 불러오세요.'), null);
     } finally { reading = false; renderLeft(); }
   }
 
   /* ---------- public hooks (index.html의 기존 코드가 부른다) ---------- */
   /* 명령줄 그리기 (tools/exmap-render.mjs): 브라우저 없이 이 파일을 그대로 실행해 페이지와 같은 그림을 만든다.
-   * sheets = [{ name, rows: [[칸…]…] }], settings = ui에 덮어쓸 값. 저장소는 쓰지 않는다. */
-  function drawSheets(sheets, settings, note) {
-    doc = emptyDoc(); Object.assign(ui, UI_DEFAULT);
+   * sheets = [{ name, rows: [[칸…]…] }], settings = ui에 덮어쓸 값, tight = 촘촘하게. 저장소는 쓰지 않는다. */
+  function drawSheets(sheets, settings, note, tight) {
+    compact = !!tight; doc = emptyDoc(); Object.assign(ui, UI_DEFAULT);
     tableDialog('Claude Sheet', sheets.map((sh) => ({ name: str(sh.name), rows: sh.rows.map((r) => r.map(cellText)).filter((r) => r.some((x) => str(x))) })), { auto: true });
     if (!doc.nodes.length) throw new Error('그릴 항목이 없음');
     Object.assign(ui, settings);
@@ -3864,7 +3898,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   loadInitial();
   mount();
   applyLinkSettings();
-  window.addEventListener('hashchange', () => { if (!applyLinkSettings()) return; if (active) { renderAll(); fit(); } else $('#modesw [data-mode=exmap]').click(); });
+  window.addEventListener('hashchange', () => { if (!applyLinkSettings()) return; if (active) { renderAll(); fit(); if (linkSheet) { synced = false; syncFromLink(); } } else { synced = synced && !linkSheet; $('#modesw [data-mode=exmap]').click(); } });
   window.WorkflowAssistExmap = Object.freeze({
     show() {
       active = true;

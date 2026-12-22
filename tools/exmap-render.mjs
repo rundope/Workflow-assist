@@ -10,10 +10,11 @@
 //   --doc    그림 아래쪽에 찍을 대상 Doc 이름
 //   --prev   지난번 지문. 같으면 아무것도 그리지 않는다
 //   --force  지문이 같아도 그린다
-//   --scale  PNG 배율 (기본 2)
+//   --scale  PNG 배율 (기본 3)
 //   --time   갱신 시각 글자 (기본: 지금, --tz 시간대. 기본 Asia/Seoul)
 //
-// 결과는 표준 출력에 JSON 한 줄: { changed, fingerprint, png, svg, width, height, count }
+// 결과는 표준 출력에 JSON 한 줄: { changed, fingerprint, png, svg, width, height, docWidth, docHeight, count }
+// docWidth·docHeight는 Doc에 넣을 때 지정할 표시 크기(px). 지정하지 않으면 Doc이 그림을 본문 폭까지 늘린다.
 // 지문은 갱신 시각을 뺀 "접힌 그림의 내용 전체"로 만든다. 그림에 보이는 값·Doc 이름·그리는 코드가 바뀔 때만 달라진다.
 // 지문 비교에는 글꼴도 PNG 변환기도 쓰지 않으므로, 변경이 없으면 설치 없이 바로 끝난다.
 // Sheet 내용은 밖으로 보내지 않는다. 외부 요청은 글꼴 파일을 처음 한 번 내려받는 것뿐이다.
@@ -27,6 +28,8 @@ import vm from 'node:vm';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 /* 그림 설정 고정값: 주제별 트리, 세로 배열, 선행·후속 연결선 켬. 나머지는 페이지 기본값. 페이지 링크로는 #exmap-tree-vertical-links */
+/* Doc에 넣을 때의 표시 크기: 태그 글자(12.5)가 Doc 본문 글자(16 px)와 비슷해지게 1.25배. 본문 폭(672 px)을 넘지 않는다 */
+const DOC_ZOOM = 1.25, DOC_COLUMN = 672;
 const SETTINGS = { layout: 'tree', dir: 'down', edges: true };
 
 /* 페이지와 같은 글꼴 (Google Fonts, SIL Open Font License·Apache License). Arimo는 Arial과 글자 폭이 같다 */
@@ -85,7 +88,7 @@ class Node {
 const PARTS = [/^const NS=.*$/m, /^function svgEl\(.*$/m, /^const FONTS=\[[\s\S]*?^\];$/m, /^const HUES=\[[\s\S]*?^\];$/m, /^function mixWhite\(.*$/m, /^const defaultStyle=.*$/m];
 // 페이지를 처음 열었을 때의 글자 크기는 시작 예제(rnaseq)가 정한다
 const START_SIZE = /^  rnaseq\(\)\{[\s\S]*?d\.style\.fontSize=(\d+); return d;/m;
-export function draw(sheets, note, measure) {
+export function draw(sheets, note, measure, tight = true) {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   const parts = PARTS.map((re) => { const m = html.match(re); if (!m) throw new Error('index.html에서 공용 정의를 찾지 못함: ' + re); return m[0]; });
   const size = html.match(START_SIZE); if (!size) throw new Error('index.html에서 시작 글자 크기를 찾지 못함');
@@ -101,10 +104,10 @@ ${parts.join('\n')}
 var WorkflowAssistCore = { headless: true, NS, svgEl, HUES, FONTS, mixWhite, style: () => Object.assign(defaultStyle(), { fontSize: ${size[1]} }), fontFamily: () => FONTS[0].family, lang: () => 'ko', addI18n() {}, $: () => null, $$: () => [],
   L: (s, p) => (p ? s.replace(/\\{(\\w+)\\}/g, (m, k) => (p[k] != null ? p[k] : m)) : s), toast: fail };`, box);
   vm.runInContext(readFileSync(join(ROOT, 'src', 'exmap.js'), 'utf8'), box, { filename: 'src/exmap.js' });
-  return Object.assign(box.WorkflowAssistExmap.drawSheets(sheets, SETTINGS, note), { tree });
+  return Object.assign(box.WorkflowAssistExmap.drawSheets(sheets, SETTINGS, note, tight), { tree });
 }
 /* 지문: 글꼴 없이 정한 폭(아주 좁게 잡아 글자가 잘리지 않음)으로 그린 SVG의 해시 */
-export const fingerprint = (sheets, docName) => createHash('sha256').update(draw(sheets, docName, (s, size) => s.length * size * 0.05).svg).digest('hex').slice(0, 16);
+export const fingerprint = (sheets, docName) => createHash('sha256').update(draw(sheets, [docName], (s, size) => s.length * size * 0.05).svg).digest('hex').slice(0, 16);
 
 /* ---------- 글꼴 ---------- */
 async function loadFonts() {
@@ -188,7 +191,7 @@ async function toPNG(tree, fonts, fontFor, scale) {
 
 /* ---------- 실행 ---------- */
 async function main() {
-  const { values: a } = parseArgs({ options: { in: { type: 'string' }, out: { type: 'string' }, doc: { type: 'string' }, prev: { type: 'string' }, force: { type: 'boolean' }, scale: { type: 'string', default: '2' }, time: { type: 'string' }, tz: { type: 'string', default: 'Asia/Seoul' } } });
+  const { values: a } = parseArgs({ options: { in: { type: 'string' }, out: { type: 'string' }, doc: { type: 'string' }, prev: { type: 'string' }, force: { type: 'boolean' }, scale: { type: 'string', default: '3' }, time: { type: 'string' }, tz: { type: 'string', default: 'Asia/Seoul' } } });
   if (!a.in || !a.out || !a.doc) throw new Error('필요한 값: --in sheet.json --out exmap.png --doc "노트 이름"');
   if (!/\.png$/i.test(a.out)) throw new Error('--out은 .png로 끝나야 함');
   const sheets = toSheets(JSON.parse(readFileSync(a.in, 'utf8')));
@@ -202,11 +205,12 @@ async function main() {
   };
   const measure = (s, size, bold) => { let w = 0; for (const ch of s) { const c = ch.codePointAt(0), f = fontFor(c, bold ? 700 : 400); w += f.has(c) ? f.adv(c) : 1; } return w * size; };
   const time = a.time || new Date().toLocaleString('sv-SE', { timeZone: a.tz }).slice(0, 16);
-  const r = draw(sheets, `${a.doc} · ${time} 갱신`, measure);
+  const r = draw(sheets, [a.doc, `${time} 갱신`], measure);
   const png = resolve(a.out), svg = png.replace(/\.png$/i, '.svg');
   const image = await toPNG(r.tree, fonts, fontFor, Number(a.scale) || 2);
+  const docWidth = Math.min(DOC_COLUMN, Math.round(r.w * DOC_ZOOM));
   mkdirSync(dirname(png), { recursive: true });
   writeFileSync(svg, r.svg); writeFileSync(png, image);
-  console.log(JSON.stringify({ changed: true, fingerprint: fp, png, svg, width: image.readUInt32BE(16), height: image.readUInt32BE(20), count: r.count }));
+  console.log(JSON.stringify({ changed: true, fingerprint: fp, png, svg, width: image.readUInt32BE(16), height: image.readUInt32BE(20), docWidth, docHeight: Math.round((docWidth * r.h) / r.w), count: r.count }));
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch((e) => { console.error('오류: ' + e.message); process.exit(1); });

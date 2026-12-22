@@ -265,6 +265,8 @@ select.in{font-family:"IBM Plex Sans KR",sans-serif;font-size:12px}
       <div class="dd" hidden>
         <button data-act="export:svg"><span data-i18n>SVG (벡터)</span> <small>journal</small></button>
         <button data-act="export:png">PNG <small>3× ≈ 300 dpi</small></button>
+        <button class="dm-only" data-act="export:svg-white"><span data-i18n>SVG (흰 배경)</span> <small>slide</small></button>
+        <button class="dm-only" data-act="export:png-white"><span data-i18n>PNG (흰 배경)</span> <small>slide · 3×</small></button>
         <button data-act="export:json" data-i18n>JSON (편집용)</button>
         <button data-act="export:copysvg"><span data-i18n>SVG 코드 복사</span> <small>clipboard</small></button>
       </div>
@@ -1819,6 +1821,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
 
   /* ---------- English strings (Korean source text is the key) ---------- */
   C.addI18n({
+    'SVG (흰 배경)': 'SVG (white background)', 'PNG (흰 배경)': 'PNG (white background)',
     '데이터': 'Data', '파일 불러오기…': 'Open file…', 'JSON 내보내기': 'Export JSON',
     '예시 데이터 (지어낸 데이터)': 'Sample data (made up)', 'Claude Doc 불러오기…': 'Open Claude Doc…', '연결 시험': 'Connection test',
     '보기': 'View', '태그별 보기': 'By tag', '배치': 'Layout', '주제별 트리': 'Topic tree', '날짜 축': 'Date axis',
@@ -1978,12 +1981,21 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
    * 이름으로 정해지므로 다시 불러와도 바뀌지 않는다. 어두운 배경에서 읽히는 채도 낮은 10색.
    * 주황(#F28C28)은 선택·펼침 강조에만 쓰므로 팔레트에 넣지 않는다. */
   const TAG_PAL = ['#7AA2D6', '#6FBF9F', '#D8C27A', '#C98BB9', '#8FB3C8', '#B7C36B', '#D98C8C', '#9A8FE0', '#5FB7C2', '#C9A27E'];
+  /* 흰 배경으로 내보낼 때의 태그 색: 위와 같은 순서, 같은 색상 계열. 흰 바탕에서 작은 글자가 읽히게 진하게 잡았다(대비 4.5 이상). */
+  const TAG_PAL_WHITE = ['#2B5C9E', '#1C7657', '#7D6200', '#954580', '#386B84', '#5F6C14', '#B04545', '#5A4EBE', '#0F727C', '#8C4A1F'];
+  let white = false; // 흰 배경 그림을 그리는 동안만 참
+  const onWhite = (hex) => { // 태그에 직접 정한 색은 흰 바탕에서 읽힐 때까지 어둡게 한다
+    let c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const lum = () => c.reduce((s, v, i) => { v /= 255; return s + [0.2126, 0.7152, 0.0722][i] * (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); }, 0);
+    while (1.05 / (lum() + 0.05) < 4.5) c = c.map((v) => Math.floor(v * 0.94));
+    return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+  };
   function tagColor(name) {
     const t = doc.tags.find((x) => x.name === name);
-    if (t && /^#[0-9a-f]{6}$/i.test(t.color || '')) return t.color;
+    if (t && /^#[0-9a-f]{6}$/i.test(t.color || '')) return white ? onWhite(t.color) : t.color;
     let h = 2166136261; // FNV-1a
     for (const ch of String(name)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; }
-    return TAG_PAL[h % TAG_PAL.length];
+    return (white ? TAG_PAL_WHITE : TAG_PAL)[h % TAG_PAL.length];
   }
   const tint = (hex) => C.mixWhite(hex, 0.86);
 
@@ -3362,13 +3374,15 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
   /* 화면 색. 어두운 화면은 레퍼런스(짙은 남색 배경, 주황 중심·연결선, 잎은 글자만)를 따른다. */
   const DARK = { bg: '#161A21', accent: '#F28C28', branch: '#4F5B6C', head: '#262B35', head2: '#1E232B', ink: '#F2F4F7', ink2: '#A3ACBA', ink3: '#6B7483', edge: '#8C95A3', idea: '#B79CF0', lane: '#1C212A', line: '#2C323D', card: '#465061', sel: '#3A2A1A' };
   // 밝은 화면은 없앴다 (2026-12-21 DH 피드백). 밝은 화면 코드는 남아 있지만 쓰이지 않는다.
+  // 흰 배경으로 내보낼 때의 색. 배치와 모양은 화면과 같고 색만 다르다.
+  const WHITE = { bg: '#FFFFFF', accent: '#C45F00', branch: '#A3AEBD', head: '#EEF2F7', head2: '#FFFFFF', ink: '#1B2430', ink2: '#4A5566', ink3: '#667085', edge: '#56627A', idea: '#6F52A6', lane: '#F5F7FA', line: '#DBE1E9', card: '#BFC8D4', sel: '#FFF4E8' };
   const isDark = () => true;
 
   /* ---------- rendering ---------- */
   let svg, fig, lay = null;
   function renderCanvas() {
     if (!svg) return;
-    const s = C.style(), dark = isDark(), P = DARK;
+    const s = C.style(), dark = isDark(), P = white ? WHITE : DARK;
     const nodes = visibleNodes();
     fig.innerHTML = '';
     fig.setAttribute('font-family', C.fontFamily());
@@ -3553,7 +3567,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
         if (meta) g.appendChild(svgEl('text', { x: it.x + 10, y: it.y + it.hm - 9 - tl, 'font-size': it.fs - 1.5, fill: idea ? P.idea : P.ink2 }, [wrap(meta, it.fs - 1.5, it.w - 16, 1)[0]]));
         it.tl.forEach((ln, i) => g.appendChild(segText({ x: it.x + 10, y: it.y + it.hm - 9 - (it.tl.length - 1 - i) * it.fs * 1.2, 'font-size': it.fs - 2, 'font-weight': '500' }, ln, P.ink3)));
       } else {
-        g.appendChild(svgEl('rect', { x: it.x, y: it.y, width: it.w, height: it.h, rx: rad, fill: dark ? P.head : '#FFFFFF', stroke: isSel ? (dark ? P.accent : '#2F5FA8') : dark ? P.card : col, 'stroke-width': isSel ? sw * 2 : sw, 'stroke-dasharray': idea ? '5 3' : null }));
+        g.appendChild(svgEl('rect', { x: it.x, y: it.y, width: it.w, height: it.h, rx: rad, fill: dark && !white ? P.head : '#FFFFFF', stroke: isSel ? (dark ? P.accent : '#2F5FA8') : dark ? P.card : col, 'stroke-width': isSel ? sw * 2 : sw, 'stroke-dasharray': idea ? '5 3' : null }));
         g.appendChild(svgEl('rect', { x: it.x + 1, y: it.y + 1, width: 5, height: it.h - 2, rx: Math.min(rad, 2.5), fill: col, 'fill-opacity': idea ? 0.45 : 0.9 }));
         it.lines.forEach((ln, i) => g.appendChild(svgEl('text', { x: it.x + 14, y: it.y + 10 + it.fs * (1 + i * 1.3) - 1, 'font-size': it.fs, fill: dark ? P.ink : ink, 'font-weight': idea ? null : '500' }, [ln])));
         const tl = it.tl.length * it.fs * 1.2;
@@ -3696,29 +3710,36 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
 
   /* ---------- export ---------- */
   /* note: 그림 아래쪽에 찍는 글 [Doc 이름, 갱신 시각] (명령줄 그리기에서만 씀) */
-  function exportSVG(note) {
+  function exportSVG(note, onWhiteBg) {
+    white = !!onWhiteBg;
+    try { return buildSVG(note); } finally { if (white) { white = false; renderCanvas(); } }
+  }
+  function buildSVG(note) {
+    const P = white ? WHITE : DARK;
     renderCanvas();
     const b = bbox(), m = compact ? 18 : 32;
     const nl = !note ? [] : textW(note.join(' · '), 12) <= b.w ? [note.join(' · ')] : note, nw = Math.max(0, ...nl.map((t) => textW(t, 12))); // 그림보다 길면 두 줄로
     const x = Math.floor(b.x - m), y = Math.floor(b.y - m), w = Math.ceil(Math.max(b.w, nw) + m * 2), h = Math.ceil(b.h + m * 2) + (nl.length ? nl.length * 17 + 6 : 0);
     const out = svgEl('svg', { xmlns: NS, viewBox: `${x} ${y} ${w} ${h}`, width: w, height: h });
-    out.appendChild(svgEl('rect', { x, y, width: w, height: h, fill: isDark() ? DARK.bg : '#FFFFFF' }));
+    out.appendChild(svgEl('rect', { x, y, width: w, height: h, fill: P.bg }));
     const g = fig.cloneNode(true);
     g.removeAttribute('id');
     g.querySelectorAll('[data-bg]').forEach((e) => e.remove());
     g.querySelectorAll('[data-node],[data-tag]').forEach((e) => { e.removeAttribute('data-node'); e.removeAttribute('data-tag'); e.removeAttribute('class'); });
     g.querySelectorAll('title').forEach((e) => e.remove());
+    if (white) g.querySelectorAll('[data-tagedit]').forEach((e) => e.remove()); // 누르는 글자('태그 편집')는 보고 자료에 필요 없다
     out.appendChild(g);
-    nl.forEach((t, i) => out.appendChild(svgEl('text', { x: x + m, y: y + h - m + 2 - (nl.length - 1 - i) * 17, 'font-size': 12, 'font-family': C.fontFamily(), fill: DARK.ink2 }, [t])));
+    nl.forEach((t, i) => out.appendChild(svgEl('text', { x: x + m, y: y + h - m + 2 - (nl.length - 1 - i) * 17, 'font-size': 12, 'font-family': C.fontFamily(), fill: P.ink2 }, [t])));
     return { svg: '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(out), w, h };
   }
   const exportJSON = () => JSON.stringify({ format: FORMAT, version: 1, title: doc.title, nodes: doc.nodes, edges: doc.edges, tags: doc.tags, ...(doc.records && doc.records.length ? { records: doc.records, recordsLabel: doc.recordsLabel || '' } : {}) }, null, 2);
   function exportAction(a) {
     if (!doc.nodes.length && a !== 'export:json') { toast(L('불러온 데이터가 없습니다. 왼쪽의 "파일 불러오기…"로 JSON·CSV·엑셀·Markdown·텍스트 파일을 여세요.')); return; }
     if (a === 'export:json') { download(new Blob([exportJSON()], { type: 'application/json' }), 'exmap.json'); return; }
-    const x = exportSVG();
-    if (a === 'export:svg') download(new Blob([x.svg], { type: 'image/svg+xml' }), 'exmap.svg');
-    else if (a === 'export:png') exportPNG(x.svg, x.w, x.h, 'exmap.png');
+    const wh = a.endsWith('-white'), base = wh ? 'exmap_white' : 'exmap', x = exportSVG(null, wh);
+    if (wh) a = a.slice(0, -6);
+    if (a === 'export:svg') download(new Blob([x.svg], { type: 'image/svg+xml' }), base + '.svg');
+    else if (a === 'export:png') exportPNG(x.svg, x.w, x.h, base + '.png');
     else if (a === 'export:copysvg') navigator.clipboard.writeText(x.svg).then(() => toast(L('SVG 코드를 클립보드에 복사했습니다. Illustrator/Inkscape/PowerPoint에 붙여넣거나 .svg로 저장하세요.'))).catch(() => toast(L('클립보드 접근이 차단되었습니다.')));
   }
 

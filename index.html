@@ -1710,6 +1710,11 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     '데이터 마인드맵': 'Data mind map', '데이터': 'Data', '파일 불러오기…': 'Open file…', 'JSON 내보내기': 'Export JSON',
     '예시 데이터 (지어낸 데이터)': 'Sample data (made up)', 'Claude Doc 불러오기…': 'Open Claude Doc…', '연결 시험': 'Connection test',
     '보기': 'View', '태그별 보기': 'By tag', '배치': 'Layout', '주제별 트리': 'Topic tree', '날짜 축': 'Date axis',
+    '새로 고침': 'Refresh', '읽는 중…': 'Reading…', '저장된 Sheet를 다시 읽는 중…': 'Reading the saved Sheet again…',
+    '연결된 Sheet를 다시 읽어 마인드맵을 다시 그립니다. 보던 위치와 펼친 카드는 그대로 둡니다.': 'Reads the linked Sheet again and redraws the map. Your position and open cards stay.',
+    '저장된 Sheet 링크가 없습니다. 링크를 한 번 넣으면 다음부터 새로 고침이 됩니다.': 'No Sheet link is saved. Enter it once and Refresh will work from then on.',
+    'Sheet에 읽을 항목이 없어 보던 데이터를 그대로 둡니다.': 'The Sheet has no readable items, so the current data is kept.',
+    '저장된 Sheet를 다시 읽지 못해 브라우저에 저장된 데이터를 보여 줍니다. "Claude Doc 불러오기…"로 다시 불러오세요.': 'Could not read the saved Sheet again; showing the data stored in this browser. Load it again with "Load Claude Doc…".',
     '연결선 표시': 'Show links', '날짜순 연결': 'Link by date', '태그': 'Tags', '새 태그': 'New tag', '이름': 'Name',
     '설명 (선택)': 'Description (optional)', '만들기': 'Create', '태그 제안': 'Tag suggestions', '규칙으로 제안': 'Suggest by rules',
     'Claude 제안': 'Ask Claude', 'API 키로 제안': 'Suggest with API key', 'API 키 설정': 'API key settings', '모두 확정': 'Accept all',
@@ -1933,7 +1938,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
   }
 
   /* 새 데이터 넣기: mode 'replace' | 'append' */
-  function applyImport(newDoc, sugg, mode) {
+  function applyImport(newDoc, sugg, mode, keepView) {
     snap();
     let report = '';
     if (mode === 'replace') { doc = newDoc; pending = []; rejected = new Set(); }
@@ -1996,9 +2001,11 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
       if (!doc.title) doc.title = newDoc.title;
     }
     addSuggestions(sugg);
-    ui.sel = null; editing = null; if (mode === 'replace') openSet.clear(); fitted = false;
+    // 새로 고침은 보던 화면(위치·배율·선택·펼친 카드·태그 편집 창)을 그대로 둔다
+    if (!keepView) { ui.sel = null; editing = null; if (mode === 'replace') openSet.clear(); fitted = false; }
+    else if (editing && !nodeById(editing)) editing = null;
     afterChange();
-    requestAnimationFrame(fit);
+    if (!keepView) requestAnimationFrame(fit);
     return report;
   }
 
@@ -2568,27 +2575,29 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
       const header = headerOn ? rows[0] : rows[0].map((_, j) => `#${j + 1}`);
       const data = headerOn ? rows.slice(1) : rows;
       const r = rowsToDoc(header, data, map, name, sheets[si].name, headerOn ? 1 : 0, { direct, link: opts.link });
-      if (!r.doc.nodes.length) { toast(L('읽을 수 있는 항목이 없습니다.')); return; }
+      if (!r.doc.nodes.length) { toast(L('읽을 수 있는 항목이 없습니다.')); if (opts.sync) showBanner(L('Sheet에 읽을 항목이 없어 보던 데이터를 그대로 둡니다.'), null); return; }
       if (di >= 0 && det.link >= 0) {
         const ids = new Set(r.doc.nodes.map((n) => n.id));
         r.doc.records = detailRecords(sheets[di], det, ids);
         r.doc.recordsLabel = sheets[di].name;
       }
       // 자동 불러오기: 지금 데이터와 ID가 겹치면 ID 기준으로 갱신, 아니면 새로 바꿈
-      if (auto) mode = doc.nodes.some((n) => r.doc.nodes.some((x) => x.id === n.id)) ? 'merge' : 'replace';
-            const tg = (map.tagCols || []).map((j) => str(header[j]) || '#' + (j + 1));
+      if (auto) mode = opts.sync && doc.nodes.length ? 'merge' : doc.nodes.some((n) => r.doc.nodes.some((x) => x.id === n.id)) ? 'merge' : 'replace';
+      // 다시 읽기(sync)에서는 사용자가 고른 가지 단계를 지킨다. 그 종류(열)가 Sheet에서 없어졌을 때만 새로 정한다
+      const kinds = new Set(r.doc.tags.map((t) => t.group));
+      const keepBr = opts.sync && doc.nodes.length && [ui.br1, ui.br2, ui.br3].filter(Boolean).every((k) => kinds.has(k));
       const bs = branchCols(map.tagCols || [], header);
-      if (bs.length && (mode === 'replace' || !ui.br1 || auto)) { ui.br1 = bs[0]; ui.br2 = bs[1] || ''; ui.br3 = bs[2] || ''; persistUI(); }
-      const rep = applyImport(r.doc, r.sugg, mode);
+      if (bs.length && !keepBr && (mode === 'replace' || !ui.br1 || auto)) { ui.br1 = bs[0]; ui.br2 = bs[1] || ''; ui.br3 = bs[2] || ''; persistUI(); }
+      const rep = applyImport(r.doc, r.sugg, mode, opts.keepView);
       const line = L('{s} {n}건', { s: sheets[si].name || name, n: r.doc.nodes.length }) + (r.doc.records ? ' · ' + L('{s} {n}행', { s: r.doc.recordsLabel, n: r.doc.records.length }) : '') + ' ' + L('불러옴') + (rep ? ` (${rep})` : '');
-      showBanner(line, () => tableDialog(name, sheets, Object.assign({}, opts, { auto: false })));
+      showBanner(line, () => tableDialog(name, sheets, Object.assign({}, opts, { auto: false, sync: false, keepView: false })));
     };
     // 링크로 읽은 표: ID와 제목 칸을 열 이름으로 찾았으면 열 지정 창 없이 바로 그린다
     if (opts.auto && headerOn) {
       const h = sheets[si].rows[0] || [];
       if (map.id != null && map.title != null && FIELD_HINTS.id.test(str(h[map.id])) && FIELD_HINTS.title.test(str(h[map.title]))) { doImport('merge', true); return; }
     }
-    if (opts.sync) { showBanner(L('저장된 링크의 표에서 ID·제목 열을 찾지 못해 저장된 데이터를 보여 줍니다.'), () => tableDialog(name, sheets, Object.assign({}, opts, { auto: false, sync: false }))); return; }
+    if (opts.sync) { showBanner(L('저장된 링크의 표에서 ID·제목 열을 찾지 못해 저장된 데이터를 보여 줍니다.'), () => tableDialog(name, sheets, Object.assign({}, opts, { auto: false, sync: false, keepView: false }))); return; }
     const body = () => {
       const rows = sheets[si].rows;
       const width = Math.max(...rows.slice(0, 50).map((r) => r.length));
@@ -3462,6 +3471,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     el.innerHTML = `
       <div class="sec"><h4>${esc(L('데이터'))}</h4>
         <div class="row wrap"><button class="btn primary" data-dm="open">${esc(L('파일 불러오기…'))}</button><button class="btn" data-dm="export-json" ${doc.nodes.length ? '' : 'disabled'}>${esc(L('JSON 내보내기'))}</button></div>
+        ${inClaude ? `<div class="row"><button class="btn" data-dm="refresh" style="flex:1" title="${esc(L('연결된 Sheet를 다시 읽어 마인드맵을 다시 그립니다. 보던 위치와 펼친 카드는 그대로 둡니다.'))}" ${reading ? 'disabled' : ''}>↻ ${esc(L(reading ? '읽는 중…' : '새로 고침'))}</button></div>` : ''}
         <div class="row wrap"><button class="btn" data-dm="claude-sheet">${esc(L('Claude Doc 불러오기…'))}</button>${inClaude ? `<button class="btn" data-dm="test">${esc(L('연결 시험'))}</button>` : ''}</div>
         <button class="btn ghost" data-dm="sample">${esc(L('예시 데이터 (지어낸 데이터)'))}</button>
         <div class="dm-note">${esc(L('노드 {n}개 · 연결 {e}개 · 태그 {t}개', { n: doc.nodes.length, e: doc.edges.length, t: doc.tags.length }))}</div>
@@ -3613,6 +3623,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
         case 'export-json': exportAction('export:json'); break;
         case 'sample': textDialog(sampleDoc(), [], L('예시 데이터 (지어낸 데이터)'), true); break;
         case 'claude-sheet': claudeSheetDialog(); break;
+        case 'refresh': refreshFromLink(); break;
         case 'test': connectionTest(); break;
         case 'rules': finishSuggest(ruleSuggest()); break;
         case 'claude': claudeSuggest(); break;
@@ -3773,20 +3784,32 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
 
   /* 페이지를 열 때 저장된 Sheet 링크를 다시 읽어 Sheet를 기준으로 맞춘다 (2026-12-21 DH: 브라우저에 저장된 예전 값이 남아 보였음).
    * Claude 페이지 안에서만, 데이터 마인드맵 탭을 처음 열 때 한 번. 실패하면 저장된 데이터를 그대로 보여 주고 배너로 알린다. */
-  let synced = false;
-  async function syncFromLink() {
+  let synced = false, reading = false;
+  function syncFromLink() {
     if (synced) return; synced = true;
+    if (!inClaude || !lsGet(KEY_LINK) || !doc.nodes.length) return;
+    readLinkAgain(false);
+  }
+  /* "새로 고침" 버튼 (2026-12-22 DH): 화면을 켜 둔 채 최신 Sheet를 다시 읽는다. 몇 분마다 자동으로 읽지는 않는다. */
+  function refreshFromLink() {
+    if (!lsGet(KEY_LINK)) { claudeSheetDialog(); toast(L('저장된 Sheet 링크가 없습니다. 링크를 한 번 넣으면 다음부터 새로 고침이 됩니다.')); return; }
+    readLinkAgain(true);
+  }
+  async function readLinkAgain(keepView) {
+    if (reading) return;
     const link = lsGet(KEY_LINK);
-    if (!inClaude || !link || !doc.nodes.length) return;
+    reading = true; renderLeft();
     showBanner(L('저장된 Sheet를 다시 읽는 중…'), null);
-    for (const ref of [...new Set([link, docIdFromLink(link)])]) {
-      try {
-        const r = await readClaudeSheet(ref, () => {});
-        if (r.kind === 'sheet') { tableDialog('Claude Sheet', r.sheets, { link, auto: true, sync: true }); return; }
-        if (r.kind === 'doc' && r.sheets.some((sh) => sh.rows.length > 1)) { tableDialog(r.title || 'Claude Doc', r.sheets, { link, prefer: /실험 목록|목록|list/i, auto: true, sync: true }); return; }
-      } catch (e) { /* 다음 방식으로 */ }
-    }
-    showBanner(L('저장된 Sheet를 다시 읽지 못해 브라우저에 저장된 데이터를 보여 줍니다. "Claude Doc 불러오기…"로 다시 불러오세요.'), null);
+    try {
+      for (const ref of [...new Set([link, docIdFromLink(link)])]) {
+        let r;
+        try { r = await readClaudeSheet(ref, () => {}); } catch (e) { continue; /* 다음 방식으로 */ }
+        const base = { link, auto: true, sync: true, keepView: keepView && fitted && doc.nodes.length > 0 };
+        if (r.kind === 'sheet') { tableDialog('Claude Sheet', r.sheets, base); return; }
+        if (r.kind === 'doc' && r.sheets.some((sh) => sh.rows.length > 1)) { tableDialog(r.title || 'Claude Doc', r.sheets, Object.assign({ prefer: /실험 목록|목록|list/i }, base)); return; }
+      }
+      showBanner(L('저장된 Sheet를 다시 읽지 못해 브라우저에 저장된 데이터를 보여 줍니다. "Claude Doc 불러오기…"로 다시 불러오세요.'), null);
+    } finally { reading = false; renderLeft(); }
   }
 
   /* ---------- public hooks (index.html의 기존 코드가 부른다) ---------- */

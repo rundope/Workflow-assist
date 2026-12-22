@@ -102,6 +102,7 @@
     '제목·요약에 "{t}"가 들어 있음': 'title or summary contains "{t}"', '본문의 #{t}': '#{t} in the text', '원본 열 "{c}"': 'source column "{c}"',
     '원본의 태그 줄': 'tag line in the source', '실패': 'Failed', '제목': 'Title', '유형 (항목/아이디어)': 'Type (item/idea)', '태그 열': 'Tag column', '원본 링크': 'Source link',
     '원본에서 나온 태그 {n}개는 제안으로 들어가며, 확정해야 적용됩니다.': '{n} tags found in the source become suggestions; they apply only when you accept them.',
+    '두 손가락으로 확대·축소 · 끌어서 화면 이동 · 카드를 누르면 상세가 펼쳐지고 다시 누르면 접힘': 'Pinch to zoom · drag to pan · tap a card to expand details, tap again to collapse',
     '실험 카드를 누르면 상세가 펼쳐지고 다시 누르면 접힘 · 휠로 확대·축소 · 빈 곳을 끌어 화면 이동 · 한 태그만 보려면 왼쪽 "태그별 보기"': 'Click a card to expand details, click again to collapse · wheel to zoom · drag empty space to pan · to focus on one tag use "By tag" on the left',
     'API 키를 지웠습니다': 'API key cleared', '저장했습니다': 'Saved',
     'Claude 페이지(claude.ai)에서는 브라우저 보안 정책 때문에 이 기능이 동작하지 않으며, 대신 "Claude 제안"을 쓰면 됩니다.': 'On a Claude page (claude.ai) the browser security policy blocks this; use "Ask Claude" there instead.',
@@ -360,7 +361,7 @@
     }
     addSuggestions(sugg);
     // 새로 고침은 보던 화면(위치·배율·선택·펼친 카드·태그 편집 창)을 그대로 둔다
-    if (!keepView) { ui.sel = null; editing = null; if (mode === 'replace') openSet.clear(); fitted = false; }
+    if (!keepView) { ui.sel = null; editing = null; if (mode === 'replace') openSet.clear(); fitted = false; if (!C.headless) C.togglePanel(false); }
     else if (editing && !nodeById(editing)) editing = null;
     afterChange();
     if (!keepView) requestAnimationFrame(fit);
@@ -1826,9 +1827,12 @@
     view.z = Math.min(1.4, Math.max(0.15, Math.min(r.width / (b.w + m * 2), (r.height - top) / (b.h + m * 2))));
     view.x = b.x - m - Math.max(0, (r.width / view.z - b.w - m * 2) / 2);
     view.y = b.y - m - top / view.z;
-    fitted = true;
+    fitted = true; fitKey = viewKey();
     applyView();
   }
+  let fitKey = '';
+  const viewKey = () => `${view.x},${view.y},${view.z}`;
+  const panBy = (dx, dy) => { view.x -= dx / view.z; view.y -= dy / view.z; applyView(); };
   function zoomAt(k, cx, cy) {
     const r = svg.getBoundingClientRect();
     if (cx == null) { cx = r.width / 2; cy = r.height / 2; }
@@ -1951,14 +1955,16 @@
     stage.addEventListener('drop', (ev) => { const f = ev.dataTransfer.files[0]; if (!f) return; ev.preventDefault(); importFile(f); });
 
     let pan = null;
-    svg.addEventListener('pointerdown', (ev) => {
+    const down = (ev, tap) => {
       const nodeEl = ev.target.closest('[data-node]');
       // 펼친 상세의 글자는 복사할 수 있게 둔다 (접기·이동 없이 브라우저 기본 선택)
-      if (ev.target.closest('.dm-ext')) return;
+      if (!tap && ev.target.closest('.dm-ext')) return;
       // 그 밖에서는 끌 때 글자가 선택되지 않게 한다
       ev.preventDefault();
       const sel = window.getSelection && window.getSelection(); if (sel && sel.rangeCount) sel.removeAllRanges();
-      const te = ev.target.closest('[data-tagedit]');
+      // 손가락은 '태그 편집' 글자보다 크므로 14px 안쪽이면 누른 것으로 본다
+      const te = ev.target.closest('[data-tagedit]') || (tap && [...svg.querySelectorAll('[data-tagedit]')].find((e) => { const r = e.getBoundingClientRect(), m = 14; return ev.clientX > r.left - m && ev.clientX < r.right + m && ev.clientY > r.top - m && ev.clientY < r.bottom + m; }));
+      if (tap && !te && ev.target.closest('.dm-ext')) return;
       if (te) { editing = te.dataset.tagedit; ui.sel = editing; renderRight(); renderCanvas(); return; }
       if (nodeEl) {
         const id = nodeEl.dataset.node, r0 = nodeEl.querySelector('rect'), ax = r0 && +r0.getAttribute('x'), ay = r0 && +r0.getAttribute('y');
@@ -1974,16 +1980,21 @@
         return;
       }
       // 가지 머리는 눌러도 화면을 바꾸지 않는다 (한 태그만 보기는 왼쪽 '태그별 보기'로). 끌면 화면 이동.
-      pan = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y, moved: false };
-      svg.setPointerCapture(ev.pointerId);
-    });
-    svg.addEventListener('pointermove', (ev) => {
+      startPan(ev);
+      if (!tap) svg.setPointerCapture(ev.pointerId);
+    };
+    const startPan = (ev) => { pan = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y, moved: false }; };
+    const move = (ev) => {
       if (!pan) return;
       const dx = ev.clientX - pan.x, dy = ev.clientY - pan.y;
       if (Math.abs(dx) + Math.abs(dy) > 3) pan.moved = true;
       view.x = pan.vx - dx / view.z; view.y = pan.vy - dy / view.z; applyView();
-    });
-    svg.addEventListener('pointerup', () => { if (pan && !pan.moved && ui.sel) { ui.sel = null; renderRight(); renderCanvas(); } pan = null; });
+    };
+    const up = () => { if (pan && !pan.moved && ui.sel) { ui.sel = null; renderRight(); renderCanvas(); } pan = null; };
+    /* 손가락(iPad·휴대폰): 카드 위에서 끌어도 화면 이동, 톡 누를 때만 펼침. 두 손가락은 확대·축소. */
+    svg.addEventListener('pointerdown', () => C.togglePanel(false)); // 좁은 화면에서 그림 위에 뜬 패널은 그림을 누르면 닫힌다
+    C.touchable(svg, { down, move, up, drag: startPan, cancel: () => { pan = null; }, pan: panBy, zoom: zoomAt });
+    C.keepView(svg, { busy: () => !active, atFit: () => fitKey === viewKey(), fit, pan: panBy, apply: () => { if (active) applyView(); } });
     svg.addEventListener('wheel', (ev) => {
       ev.preventDefault();
       // 휠 = 마우스 위치를 중심으로 확대·축소. Shift+휠은 화면 이동.
@@ -2144,7 +2155,25 @@
 .dm-list{font-size:12.5px;margin:6px 0 10px;padding-left:18px}
 .dm-mono{font-family:"IBM Plex Mono",monospace;color:var(--muted)}
 .dm-pre{background:var(--chrome-2);border:1px solid var(--line);border-radius:var(--r-s);padding:8px;font-size:11px;white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto}
-@media (max-width:860px){#dm-wrap{grid-template-columns:1fr;grid-template-rows:auto 60vh auto}#dm-left,#dm-right{border:none;border-bottom:1px solid var(--line)}}
+@media (max-width:860px),(max-height:500px) and (pointer:coarse){
+.app.dm-on .main,.app.dm-on.panel-open .main{grid-template-rows:minmax(0,1fr)}
+#dm-wrap{display:block;position:relative;overflow:hidden}
+#dm-stage{position:absolute;inset:0}
+#dm-left{display:none;position:absolute;left:0;top:0;bottom:0;width:min(330px,88vw);z-index:15;box-shadow:0 0 28px rgba(0,0,0,.35)}
+.app.panel-open #dm-left{display:flex}
+#dm-right{top:70px;right:12px;width:min(320px,calc(100vw - 24px));max-height:calc(100vh - 110px)}
+}
+@media (pointer:coarse){
+#dm-svg .dm-ext{user-select:none;-webkit-user-select:none}
+#dm-stage,#dm-svg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#dm-left .btn,#dm-left .dm-seg button,#dm-banner .btn.sm,#dm-left .dm-tag,.dm-seg button{min-height:44px;height:auto}
+#dm-left select.in,#dm-left input.in,#dm-right .in,.dm-modal .in{font-size:16px;height:44px}
+.dm-modal textarea.in{height:auto}
+.dm-tag{min-height:36px}.dm-tags{gap:8px}
+.dm-x{min-width:44px;min-height:44px;font-size:14px;padding:0}.dm-tag .dm-x{min-width:32px;min-height:34px}
+.dm-chk{min-height:44px}.dm-new summary{padding:13px 0;margin:0}
+.dm-sw{width:36px;height:36px}
+}
 `;
 
   /* ---------- markup ---------- */
@@ -2224,8 +2253,9 @@
     show() {
       active = true;
       $('#dm-empty').textContent = L('불러온 데이터가 없습니다. 왼쪽의 "파일 불러오기…"로 JSON·CSV·엑셀·Markdown·텍스트 파일을 여세요.');
-      $('#st-hint').textContent = L('실험 카드를 누르면 상세가 펼쳐지고 다시 누르면 접힘 · 휠로 확대·축소 · 빈 곳을 끌어 화면 이동 · 한 태그만 보려면 왼쪽 "태그별 보기"');
+      $('#st-hint').textContent = L(C.coarse() ? '두 손가락으로 확대·축소 · 끌어서 화면 이동 · 카드를 누르면 상세가 펼쳐지고 다시 누르면 접힘' : '실험 카드를 누르면 상세가 펼쳐지고 다시 누르면 접힘 · 휠로 확대·축소 · 빈 곳을 끌어 화면 이동 · 한 태그만 보려면 왼쪽 "태그별 보기"');
       renderAll(); updUndo();
+      C.togglePanel(!doc.nodes.length && !linkSheet); // 좁은 화면: 보여 줄 데이터가 없을 때만 불러오기 패널을 열어 둔다
       requestAnimationFrame(() => (fitted ? applyView() : fit()));
       syncFromLink();
     },

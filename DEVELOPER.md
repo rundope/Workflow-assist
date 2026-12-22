@@ -129,6 +129,15 @@ api.load(doc); const doc = api.getDoc(); const svg = api.exportSVG();
 - **ID 기준으로 갱신(`merge`)**: 데이터가 있을 때 다시 불러오면 기본 방식입니다. 같은 ID는 값을 고치되 사용자가 붙인 태그(종류 없음 또는 이번 원본에 없는 종류)는 남기고, 새 ID는 추가하며, 이번 원본에 없는 노드는 그대로 둡니다. 두 끝이 모두 이번에 불러온 노드인 연결선과, 이번에 불러온 노드의 연결 행은 새것으로 바꿉니다(이번 불러오기에 연결 표가 없으면 기존 연결 행을 남김). 선행·후속 칸의 괄호 덧말(`T-002 (계획)`)은 ID를 찾을 때 무시합니다. 태그 종류는 이번 원본을 따르고(예: 열 이름이 바뀌어 전에는 다른 종류였던 태그가 이번에는 '실험 주제'. 종류가 있는 예전 태그는 이번 원본 값으로 바뀌고, 종류 없는 태그만 사용자 태그로 남음), 이번 원본의 종류인데 이제 아무 노드도 쓰지 않는 태그는 지웁니다. 시트 칸 앞의 작은따옴표(텍스트로 넣은 날짜 `'2026-11-24`)는 떼고 읽습니다.
 - **Claude 페이지 모드**: `window.claude.use`가 있으면 `use("mcp")`로 Claude Docs 연결의 `read` 도구를 써서 Claude Doc과 Claude Sheet를 읽습니다(읽기 전용). **Claude Doc**: `read(project)`로 탭 목록을 받고, 이름이 `Overview`·`색인`·`목록`·`index`인 탭(없으면 첫 탭)을 `projection:"outline"`으로 읽어 표 위치와 표 바로 위 제목을 찾은 뒤, 표마다 `{kind:"view", parentId:<표 id>}`로 모든 행을 읽습니다(`complete:false`면 `next`로 이어 읽음). outline이 줄여 쓴 id(`.97`)는 앞에 나온 전체 id의 앞부분을 붙여 되살립니다. 읽은 표는 열 지정 창으로 넘어가며, 이름에 "실험 목록"이 든 표를 먼저 고릅니다. 노드의 원본 링크는 Doc 링크입니다. **Claude Sheet**: `readSheets` → `readCells`(9,000칸씩). 링크 전체로 한 번, 링크 끝의 id만으로 한 번 시도하고, 두 시도의 오류를 모두 보여 줍니다. 2026-12-21 실제 시험에서 페이지의 `read`는 Doc 링크에 `tool_error` "Can't load the sheet. This artifact may link to a doc instead of a sheet…"를 돌려줬습니다(허용 창 없음). 페이지에서는 Sheet만 읽히는 것으로 보이며, 그래서 같은 창에 **표 붙여 넣기**(방법 2)를 둡니다: Doc에서 표를 복사해 붙여 넣으면 클립보드의 HTML `<table>`을 화면에 넣지 않고 DOMParser로 읽고, 없으면 탭으로 나뉜 글자·Markdown 표·CSV로 읽습니다. 이 방법은 Claude 밖에서 연 페이지에서도 됩니다. "연결 시험" 버튼은 `listTools()`·`describeTool()` 결과만 보여 주며 사용자 데이터를 읽지 않습니다. 페이지 선언(capabilities)은 `{mcp:{servers:[{server:"Claude Docs",tools:["read"]}]}, sample:{}, downloads:{}}`입니다.
 
+### 3-2. 터치 화면 (iPad·휴대폰)
+
+- **입력**: 세 캔버스(워크플로우, 마인드맵, Exmap)는 모두 `touchable(el, {down, move, up, drag, cancel, pan, zoom})`로 포인터를 받습니다. 마우스와 펜은 `down/move/up`으로 그대로 가고, 손가락만 따로 처리합니다. 새 캔버스를 만들면 이 함수를 쓰세요.
+  - 두 손가락: 두 손가락의 중심을 기준으로 확대·축소하고 중심을 따라 이동합니다. 도형을 옮기던 중이면 옮기기를 취소합니다.
+  - 한 손가락으로 끌기: 화면 이동. 선택한 도형·주제와 조절점, 손그림 도구만 편집으로 처리합니다. 8px 안쪽으로 움직이면 누른 것으로 봅니다.
+  - 브라우저의 페이지 확대, 길게 누를 때의 글자 선택·확대경은 캔버스에서 막습니다 (`touch-action`, `touchstart`, Safari `gesturestart`).
+- **크기 변화**: `keepView`가 화면 회전이나 패널 여닫기 뒤에 '맞춤' 상태면 다시 맞추고, 확대 중이면 보던 가운데를 지킵니다. 터치 화면(`pointer:coarse`)에서만 동작합니다.
+- **배치**: 폭 860px 이하(또는 높이 500px 이하의 터치 화면)에서는 설정 패널을 접고 상단의 패널 단추(`#btn-panel`, `.app.panel-open`)로 엽니다. `pointer:coarse`에서는 단추를 약 44px, 입력 칸 글자를 16px로 키웁니다 (iOS는 16px보다 작은 칸을 누르면 페이지를 확대함).
+
 ## 4. API (임베드용)
 
 에디터 창에는 `window.WorkflowAssist`가 있고, 다른 origin에서는 postMessage로 같은 기능을 씁니다.

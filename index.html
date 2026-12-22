@@ -38,10 +38,10 @@ button,input,select{font-family:inherit;font-size:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 
-.app{height:100vh;display:grid;grid-template-rows:46px 1fr 24px;grid-template-columns:100%}
-.topbar{display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--chrome);border-bottom:1px solid var(--line)}
+.app{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) 24px;grid-template-columns:100%}
+.topbar{min-height:46px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--chrome);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:baseline;gap:8px;margin-right:8px}
-.brand b{font-size:15px;letter-spacing:-.01em}
+.brand b{white-space:nowrap;font-size:15px;letter-spacing:-.01em}
 .brand span{font-size:11px;color:var(--faint);font-family:"IBM Plex Mono",monospace}
 .tb{height:30px;padding:0 10px;border:1px solid transparent;border-radius:var(--r-s);background:transparent;color:var(--muted);display:inline-flex;align-items:center;gap:6px;font-weight:500;white-space:nowrap}
 .tb:hover{background:var(--chrome-2);color:var(--ink)}
@@ -58,7 +58,7 @@ button{cursor:pointer}
 .dd button:hover{background:var(--chrome-2)}
 .dd button small{color:var(--faint);font-family:"IBM Plex Mono",monospace;font-size:10.5px}
 .dd .dd-title{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);padding:6px 10px 4px}
-.zoom{display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r-s);height:30px;overflow:hidden}
+.zoom{flex:none;display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r-s);height:30px;overflow:hidden}
 .zoom button{border:none;background:transparent;width:28px;height:100%;color:var(--muted)}
 .zoom button:hover{background:var(--chrome-2);color:var(--ink)}
 .zoom span{font-family:"IBM Plex Mono",monospace;font-size:11.5px;min-width:46px;text-align:center;color:var(--muted)}
@@ -85,7 +85,7 @@ button{cursor:pointer}
 .edit-box.rich{white-space:pre-wrap;word-break:break-word;cursor:text}
 .edit-tools{position:absolute;z-index:21;display:flex;align-items:center;gap:4px;padding:4px 6px;background:var(--chrome);border:1px solid var(--line);border-radius:var(--r-m);box-shadow:0 8px 24px -8px rgba(0,0,0,.35);font-size:12px;color:var(--muted);white-space:nowrap}
 .edit-tools .btn{padding:2px 8px}.edit-tools .in{width:56px}
-.modesw{display:flex;border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden;height:30px;margin-right:4px}
+.modesw{flex:none;display:flex;border:1px solid var(--line);border-radius:var(--r-s);overflow:hidden;height:30px;margin-right:4px}
 .modesw button{border:none;border-right:1px solid var(--line);background:transparent;padding:0 10px;color:var(--muted);display:flex;align-items:center;gap:6px;font-weight:500;white-space:nowrap}
 .modesw button:last-child{border-right:none}
 .modesw button:hover{background:var(--chrome-2);color:var(--ink)}
@@ -173,19 +173,57 @@ select.in{font-family:"IBM Plex Sans KR",sans-serif;font-size:12px}
 .keys kbd{font-family:"IBM Plex Mono",monospace;font-size:11px;background:var(--chrome-2);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 6px;white-space:nowrap}
 .keys span{color:var(--muted)}
 
-@media (max-width:860px){
-  .main{grid-template-columns:1fr;grid-template-rows:auto 1fr 40vh}
+@media (max-width:860px),(max-height:500px) and (pointer:coarse){
+  .main{position:relative;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
   .rail{flex-direction:row;border-right:none;border-bottom:1px solid var(--line);padding:4px 8px;overflow-x:auto;overflow-y:hidden}
-  .rail .rgrp{flex-direction:row;border-bottom:none;border-right:1px solid var(--line);padding:0 4px;width:auto}
-  .inspector{border-left:none;border-top:1px solid var(--line)}
+  .rail .rgrp{flex:none;flex-direction:row;border-bottom:none;border-right:1px solid var(--line);padding:0 4px;width:auto}
+  .rb{flex:none}
   .topbar .hide-sm{display:none}
+  .status{gap:8px}#st-hint{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#st-sel,#st-saved{flex:none;white-space:nowrap}
+  .menu .dd{max-height:calc(100vh - 80px);overflow-y:auto}
+  /* 설정 패널은 접어 두고 상단 단추로 연다: 좁은 화면에서는 그림이 먼저 */
+  .inspector{display:none;border-left:none;border-top:1px solid var(--line)}
+  .app.panel-open .inspector{display:flex}
+  .app.panel-open .main{grid-template-rows:auto minmax(0,1fr) 40vh}
 }
+@media (max-height:500px) and (pointer:coarse){
+  .app.panel-open .main{grid-template-rows:auto minmax(0,1fr)}
+  .app.panel-open .inspector{position:absolute;right:0;top:0;bottom:0;width:280px;z-index:15;border-left:1px solid var(--line);border-top:none}
+}
+@media (min-width:861px) and (min-height:501px),(min-width:861px) and (pointer:fine){#btn-panel{display:none}}
+@media (min-width:861px) and (max-width:1320px){.brand span{display:none}}
+@media (max-width:600px){
+  .topbar{flex-wrap:wrap;gap:4px;padding:4px 8px}
+  .topbar .brand,.topbar .sep,#btn-keys{display:none}
+  .modesw{margin-right:0}
+  #menu-export .dd{left:auto;right:0}
+}
+/* 손가락으로 쓰는 화면 (iPad·휴대폰). 누르는 곳은 44px, 입력 칸 글자는 16px (iOS는 16px보다 작은 칸을 누르면 페이지를 확대한다) */
+@media (pointer:coarse){
+  html,body{overscroll-behavior:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+  .topbar,.rail,.stage,.status{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .edit-box{user-select:text;-webkit-user-select:text}
+  .tb{height:44px}.modesw,.zoom{height:46px}.tb,.modesw button{min-width:44px;justify-content:center}
+  .zoom button{min-width:44px}
+  .topbar{padding-top:4px;padding-bottom:4px}
+  .rb{width:44px;height:44px}.rb .kbd{display:none}
+  .btn,.dd button,.seg button,.preset,.sketch-pop button,.edit-tools .btn{min-height:44px}.btn,.sketch-pop button{min-width:44px}
+  .shapes{grid-template-columns:repeat(5,1fr)}.shapes button{height:44px}
+  .sw{gap:8px}.sw button{width:36px;height:36px}
+  .in,select.in,.in.text{height:44px;font-size:16px}textarea.in{height:auto}
+  #color-in2{width:44px;height:44px}
+  input[type=checkbox]{width:22px;height:22px}
+}
+@media (pointer:coarse) and (max-width:1000px){.topbar{gap:4px;padding-left:8px;padding-right:8px}.topbar .sep,#btn-keys{display:none}.brand,.modesw{margin-right:0}.tb{padding:0 8px}.zoom span{min-width:40px}}
+@media (pointer:coarse) and (max-width:820px){.brand{display:none}}
+@media (hover:none){#mm-stage .mm-tog.exp{opacity:1}}
 @media (prefers-reduced-motion: reduce){ *{transition:none!important} }
 </style>
 
 <div class="app">
   <header class="topbar">
     <div class="brand"><b>Workflow-assist</b><span class="hide-sm">journal-grade workflow figures</span></div>
+    <button class="tb" id="btn-panel" aria-expanded="false" data-i18n-title title="설정 패널 열기 · 닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
     <div class="modesw" id="modesw">
       <button data-mode="workflow" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="7" height="5" rx="1"/><rect x="14" y="15" width="7" height="5" rx="1"/><path d="M6.5 9v4.5h11V15"/></svg><span class="hide-sm" data-i18n>워크플로우</span></button>
       <button data-mode="mindmap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M9.2 10.8C7 9 6 6.5 4 6M9.2 13.2C7 15 6 17.5 4 18M14.8 10.8C17 9 18 6.5 20 6M14.8 13.2C17 15 18 17.5 20 18"/></svg><span class="hide-sm" data-i18n>마인드맵</span></button>
@@ -383,6 +421,7 @@ const I18N_EN={
   '텍스트':'Text','굵게':'Bold','색':'Color',
   '연결선':'Connector','경로':'Route','직각':'Orthogonal','직선':'Straight','곡선':'Curved','시작':'Start','끝':'End','라벨':'Label','굵기':'Width','예: Yes / No':'e.g. Yes / No','방향 반전':'Reverse','꺾임 위치와 포트를 자동으로':'Reset bend and ports to automatic','자동 경로':'Auto route','길이 통일 (px)':'Equalize length (px)','직선화':'Straighten','적용':'Apply',
   '"길이 통일"은 각 연결선의 도착 노드를 출발 노드로부터 지정 거리에 다시 놓습니다. 직선화를 켜면 중심선도 맞춰 꺾임이 사라집니다.':'"Equalize length" moves each connector’s end node to the given distance from its start node. With Straighten on, center lines are aligned too, so the bends disappear.',
+  '두 손가락: 확대·축소 · 한 손가락으로 끌기: 화면 이동 · 누르기: 선택 · 선택한 도형 끌기: 옮기기 · 두 번 누르기: 글자 편집':'Pinch: zoom · one-finger drag: pan · tap: select · drag a selected shape: move · double-tap: edit text','설정 패널 열기 · 닫기':'Show or hide the settings panel',
   // shortcuts dialog
   '선택 · 이동':'Select · move','화면 이동 (Space 누른 채 드래그도 가능)':'Pan (or drag while holding Space)','프로세스 노드':'Process node','판단(마름모) 노드':'Decision (diamond) node','연결선 (노드 → 노드 클릭)':'Connector (click node → node)','손그림 인식':'Sketch recognition',
   'Ctrl+클릭':'Ctrl+click','다중 선택 추가/해제':'Add to / remove from selection','Shift+클릭 (첫 상자 → 마지막 상자)':'Shift+click (first box → last box)','그 사이 전체 선택':'Select everything in between','드래그':'Drag','빈 곳에서 영역 선택':'Marquee-select from empty space','Alt+드래그':'Alt+drag','스냅 없이 자유 이동':'Move freely without snapping','더블클릭':'Double-click','텍스트 편집 (Enter 확정, Shift+Enter 줄바꿈)':'Edit text (Enter to confirm, Shift+Enter for a new line)',
@@ -391,7 +430,7 @@ const I18N_EN={
 };
 function L(s,p){let r=lang==='en'?((p&&p.n===1&&I18N_EN[s+'|1'])||I18N_EN[s]||s):s;if(p)r=r.replace(/\{(\w+)\}/g,(m,k)=>p[k]!=null?p[k]:m);return r;}
 function applyStaticI18n(){$$('[data-i18n]').forEach(e=>{if(!e.dataset.i18n)e.dataset.i18n=e.textContent.trim();e.textContent=L(e.dataset.i18n);});$$('[data-i18n-title]').forEach(e=>{if(!e.dataset.i18nTitle)e.dataset.i18nTitle=e.title;e.title=L(e.dataset.i18nTitle);});document.documentElement.lang=lang;$('#lang-label').textContent=lang==='en'?'English':'한국어';}
-function setLang(l){lang=l;try{localStorage.setItem('figureassist.lang',l);}catch(e){}if(editing)commitEdit();hideSketchPop();applyStaticI18n();setTool(tool);renderAll();if(mode==='mindmap'){mmCommit();mmRenderInsp();mmStatus();$('#st-hint').textContent=L(MM_HINT);}if(DMx())DMx().lang();}
+function setLang(l){lang=l;try{localStorage.setItem('figureassist.lang',l);}catch(e){}if(editing)commitEdit();hideSketchPop();applyStaticI18n();setTool(tool);renderAll();if(mode==='mindmap'){mmCommit();mmRenderInsp();mmStatus();$('#st-hint').textContent=L(COARSE()?TOUCH_HINT:MM_HINT);}if(DMx())DMx().lang();}
 
 /* ---------- constants ---------- */
 const FONTS=[
@@ -917,11 +956,11 @@ function renderOverlay(){
     for(const end of ['from','to']){const p=end==='from'?r.A:r.B;gOv.appendChild(svgEl('rect',{x:p.x-4.5/z,y:p.y-4.5/z,width:9/z,height:9/z,fill:'#fff',stroke:acc,'stroke-width':1.5/z,'data-handle':'end:'+end,'data-id':id,style:'cursor:move'}));}
   }
   for(const id of selEls){const e=byId(id);const bb=e.type==='text'&&e._bb?e._bb:elBBox(e);gOv.appendChild(svgEl('rect',{x:bb.x,y:bb.y,width:bb.w,height:bb.h,fill:acc,'fill-opacity':.1,stroke:acc,'stroke-width':2/z,'pointer-events':'none'}));}
-  if(selEls.length===1){const e=byId(selEls[0]);if(e.type==='node'||e.type==='band'){const bb=elBBox(e);const H=[['nw',bb.x,bb.y],['n',bb.x+bb.w/2,bb.y],['ne',bb.x+bb.w,bb.y],['e',bb.x+bb.w,bb.y+bb.h/2],['se',bb.x+bb.w,bb.y+bb.h],['s',bb.x+bb.w/2,bb.y+bb.h],['sw',bb.x,bb.y+bb.h],['w',bb.x,bb.y+bb.h/2]];const cur={nw:'nwse-resize',se:'nwse-resize',ne:'nesw-resize',sw:'nesw-resize',n:'ns-resize',s:'ns-resize',e:'ew-resize',w:'ew-resize'};const t=10/z;for(const [k,x,y,w,h] of [['n',bb.x,bb.y-t/2,bb.w,t],['s',bb.x,bb.y+bb.h-t/2,bb.w,t],['w',bb.x-t/2,bb.y,t,bb.h],['e',bb.x+bb.w-t/2,bb.y,t,bb.h]])gOv.appendChild(svgEl('rect',{x,y,width:w,height:h,fill:'transparent','data-handle':k,'data-id':e.id,style:'cursor:'+cur[k]}));for(const [k,x,y] of H)gOv.appendChild(svgEl('rect',{x:x-hs/2,y:y-hs/2,width:hs,height:hs,fill:'#fff',stroke:acc,'stroke-width':1/z,'data-handle':k,'data-id':e.id,style:'cursor:'+cur[k]}));}}
+  if(selEls.length===1){const e=byId(selEls[0]);if(e.type==='node'||e.type==='band'){const bb=elBBox(e);const H=[['nw',bb.x,bb.y],['n',bb.x+bb.w/2,bb.y],['ne',bb.x+bb.w,bb.y],['e',bb.x+bb.w,bb.y+bb.h/2],['se',bb.x+bb.w,bb.y+bb.h],['s',bb.x+bb.w/2,bb.y+bb.h],['sw',bb.x,bb.y+bb.h],['w',bb.x,bb.y+bb.h/2]];const cur={nw:'nwse-resize',se:'nwse-resize',ne:'nesw-resize',sw:'nesw-resize',n:'ns-resize',s:'ns-resize',e:'ew-resize',w:'ew-resize'};const t=(COARSE()?Math.min(22,Math.min(bb.w,bb.h)*z*.3):10)/z;for(const [k,x,y,w,h] of [['n',bb.x,bb.y-t/2,bb.w,t],['s',bb.x,bb.y+bb.h-t/2,bb.w,t],['w',bb.x-t/2,bb.y,t,bb.h],['e',bb.x+bb.w-t/2,bb.y,t,bb.h]])gOv.appendChild(svgEl('rect',{x,y,width:w,height:h,fill:'transparent','data-handle':k,'data-id':e.id,style:'cursor:'+cur[k]}));for(const [k,x,y] of H)gOv.appendChild(svgEl('rect',{x:x-hs/2,y:y-hs/2,width:hs,height:hs,fill:'#fff',stroke:acc,'stroke-width':1/z,'data-handle':k,'data-id':e.id,style:'cursor:'+cur[k]}));}}
   else if(selEls.length>1){const bb=selBBox(selEls);if(bb)gOv.appendChild(svgEl('rect',{x:bb.x-4/z,y:bb.y-4/z,width:bb.w+8/z,height:bb.h+8/z,fill:'none',stroke:acc,'stroke-width':1/z,'stroke-dasharray':`${4/z} ${3/z}`,'pointer-events':'none'}));}
   // ports
   const portNode=(tool==='select'&&!drag)?(hoverId&&byId(hoverId)&&byId(hoverId).type==='node'?byId(hoverId):(selEls.length===1&&byId(selEls[0]).type==='node'?byId(selEls[0]):null)):null;
-  if(portNode){for(const k of 'trbl'){const p=portPoint(portNode,k);gOv.appendChild(svgEl('circle',{cx:p.x,cy:p.y,r:5/z,fill:'#fff',stroke:acc,'stroke-width':1.5/z,'data-handle':'port:'+k,'data-id':portNode.id,style:'cursor:crosshair'}));}}
+  if(portNode){const pb=elBBox(portNode),hs2=Math.min(pb.w,pb.h)*z*.3,hr=COARSE()&&hs2>5?Math.min(22,hs2)/z:0;for(const k of 'trbl'){const p=portPoint(portNode,k);if(hr)gOv.appendChild(svgEl('circle',{cx:p.x,cy:p.y,r:hr,fill:'transparent','data-handle':'port:'+k,'data-id':portNode.id}));gOv.appendChild(svgEl('circle',{cx:p.x,cy:p.y,r:5/z,fill:'#fff',stroke:acc,'stroke-width':1.5/z,'data-handle':'port:'+k,'data-id':portNode.id,style:'cursor:crosshair'}));}}
   if(connectSrc&&byId(connectSrc)){const bb=elBBox(byId(connectSrc));gOv.appendChild(svgEl('rect',{x:bb.x-3/z,y:bb.y-3/z,width:bb.w+6/z,height:bb.h+6/z,fill:'none',stroke:acc,'stroke-width':2/z,'stroke-dasharray':`${4/z} ${3/z}`,'pointer-events':'none'}));}
   // drag temps
   if(drag&&drag.mode==='marquee'){const x=Math.min(drag.sp.x,drag.cur.x),y=Math.min(drag.sp.y,drag.cur.y);gOv.appendChild(svgEl('rect',{x,y,width:Math.abs(drag.cur.x-drag.sp.x),height:Math.abs(drag.cur.y-drag.sp.y),fill:'var(--accent)','fill-opacity':.08,stroke:acc,'stroke-width':1/z,'pointer-events':'none'}));}
@@ -933,13 +972,61 @@ function renderCanvas(){renderPage();renderFigure();renderOverlay();updateStatus
 function renderAll(){renderCanvas();renderInspector();updateUndoButtons();}
 function updateStatus(){const n=sel.size;$('#st-sel').textContent=n?L('{n}개 선택',{n}):'';$('#zoom-label').textContent=Math.round(view.zoom*100)+'%';}
 
+/* ---------- touch (iPad·휴대폰) ---------- */
+const COARSE=()=>matchMedia('(pointer:coarse)').matches;
+/* 캔버스 하나의 포인터 입력을 묶는다. 마우스는 h.down/move/up으로 그대로 넘긴다.
+ * 손가락: 누르기만 하면(8px 안쪽) 뗄 때 h.down(ev,true)→h.up, 끌면 h.drag(처음 이벤트)→h.move→h.up.
+ * 두 손가락이면 하던 것을 h.cancel로 되돌리고, 두 손가락의 중심이 따라오도록 h.pan(dx,dy)와 h.zoom(배율,cx,cy)를 부른다. */
+function touchable(el,h){
+  const pts=new Map();let first=null,live=false,multi=false,ref=null,gs=0;
+  const at=()=>{const a=[...pts.values()],r=el.getBoundingClientRect(),n=a.length;const x=a.reduce((v,p)=>v+p.x,0)/n,y=a.reduce((v,p)=>v+p.y,0)/n;return {x:x-r.left,y:y-r.top,d:n>1?Math.max(20,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)):0};};
+  const abort=()=>{if(live)h.cancel();live=false;first=null;};
+  el.addEventListener('pointerdown',ev=>{
+    if(ev.pointerType!=='touch'){h.down(ev);return;}
+    ev.preventDefault();if(ev.isPrimary){abort();pts.clear();multi=false;}
+    closeMenus();const ae=document.activeElement;if(ae&&ae!==document.body&&ae.blur)ae.blur();
+    try{el.setPointerCapture(ev.pointerId);}catch(e){}
+    pts.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+    if(pts.size===1&&!multi){first=ev;live=false;}else{abort();multi=true;ref=at();}
+  });
+  el.addEventListener('pointermove',ev=>{
+    if(ev.pointerType!=='touch'){h.move(ev);return;}
+    if(!pts.has(ev.pointerId))return;pts.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+    if(multi){const n=at();h.pan(n.x-ref.x,n.y-ref.y);if(n.d&&ref.d)h.zoom(n.d/ref.d,n.x,n.y);ref=n;return;}
+    if(!first)return;
+    if(!live){if(Math.hypot(ev.clientX-first.clientX,ev.clientY-first.clientY)<8)return;live=true;h.drag(first);}
+    h.move(ev);
+  });
+  el.addEventListener('pointerup',ev=>{
+    if(ev.pointerType!=='touch'){h.up(ev);return;}
+    if(!pts.delete(ev.pointerId))return;
+    if(multi){if(pts.size)ref=at();else multi=false;return;}
+    if(!first)return;const f=first,was=live;first=null;live=false;if(!was)h.down(f,true);h.up(ev);
+  });
+  el.addEventListener('pointercancel',ev=>{if(ev.pointerType!=='touch'||!pts.delete(ev.pointerId))return;if(multi){if(pts.size)ref=at();else multi=false;}else abort();});
+  // iOS: 길게 누를 때의 글자 선택·확대경, 두 번 눌러 확대, 뒤따라오는 가짜 마우스 이벤트(편집 상자 포커스를 뺏음)를 막는다
+  for(const t of ['touchstart','touchmove','touchend'])el.addEventListener(t,ev=>{if(ev.cancelable)ev.preventDefault();},{passive:false});
+  el.addEventListener('contextmenu',ev=>{if(COARSE())ev.preventDefault();});
+  // Safari 트랙패드로 오므리기: 손가락 터치가 없을 때만 (터치는 위에서 처리)
+  el.addEventListener('gesturestart',()=>{gs=1;});
+  el.addEventListener('gesturechange',ev=>{if(pts.size||!gs||!ev.scale)return;const r=el.getBoundingClientRect();h.zoom(ev.scale/gs,ev.clientX-r.left,ev.clientY-r.top);gs=ev.scale;});
+}
+// 손가락이 캔버스 밖에서 시작해도 페이지 전체가 확대되지 않게 한다 (Safari)
+for(const t of ['gesturestart','gesturechange'])document.addEventListener(t,ev=>ev.preventDefault(),{passive:false});
+/* 화면을 돌리거나 패널을 여닫아 캔버스 크기가 바뀔 때: '맞춤' 상태였으면 다시 맞추고, 확대해 보던 중이면 보던 곳의 가운데를 지킨다. 마우스 화면은 전과 같다. */
+function keepView(el,o){let w=0,h=0;new ResizeObserver(()=>{const r=el.getBoundingClientRect();if(r.width<1||r.height<1)return;const dw=w-r.width,dh=h-r.height,ch=w&&(Math.abs(dw)>1||Math.abs(dh)>1);w=r.width;h=r.height;if(ch&&COARSE()&&!o.busy()){if(o.atFit())o.fit();else o.pan(-dw/2,-dh/2);}else o.apply();}).observe(el);}
+const viewKey=v=>`${v.x},${v.y},${v.zoom}`;
+function togglePanel(on){const a=$('.app');a.classList.toggle('panel-open',on);$('#btn-panel').setAttribute('aria-expanded',a.classList.contains('panel-open'));}
+$('#btn-panel').addEventListener('click',()=>togglePanel());
+
 /* ---------- view ---------- */
 function applyView(){const r=stage.getBoundingClientRect();if(r.width<1||r.height<1)return;svg.setAttribute('viewBox',`${view.x} ${view.y} ${r.width/view.zoom} ${r.height/view.zoom}`);renderOverlay();updateStatus();}
 function toCanvas(ev){const r=stage.getBoundingClientRect();return {x:view.x+(ev.clientX-r.left)/view.zoom,y:view.y+(ev.clientY-r.top)/view.zoom};}
 function toScreen(p){const r=stage.getBoundingClientRect();return {x:(p.x-view.x)*view.zoom,y:(p.y-view.y)*view.zoom,w:r.width,h:r.height};}
 function zoomAt(f,cx,cy){const nz=clamp(view.zoom*f,.15,5);const r=stage.getBoundingClientRect();const px=cx==null?r.width/2:cx,py=cy==null?r.height/2:cy;const wx=view.x+px/view.zoom,wy=view.y+py/view.zoom;view.zoom=nz;view.x=wx-px/nz;view.y=wy-py/nz;applyView();}
-function fitPage(){const r=stage.getBoundingClientRect();if(r.width<80||r.height<80){requestAnimationFrame(fitPage);return;}const z=clamp(Math.min((r.width-48)/state.page.w,(r.height-48)/state.page.h,2),.15,5);view.zoom=z;view.x=(state.page.w-r.width/z)/2;view.y=(state.page.h-r.height/z)/2;applyView();}
-new ResizeObserver(()=>applyView()).observe(stage);
+function fitPage(){const r=stage.getBoundingClientRect();if(r.width<80||r.height<80){requestAnimationFrame(fitPage);return;}const z=clamp(Math.min((r.width-48)/state.page.w,(r.height-48)/state.page.h,2),.15,5);view.zoom=z;view.x=(state.page.w-r.width/z)/2;view.y=(state.page.h-r.height/z)/2;fitKey=viewKey(view);applyView();}
+let fitKey='';const panView=(dx,dy)=>{view.x-=dx/view.zoom;view.y-=dy/view.zoom;applyView();};
+keepView(stage,{busy:()=>!!editing,atFit:()=>fitKey===viewKey(view),fit:()=>fitPage(),pan:panView,apply:applyView});
 stage.addEventListener('wheel',ev=>{ev.preventDefault();if(ev.ctrlKey||ev.metaKey){const r=stage.getBoundingClientRect();zoomAt(Math.exp(-ev.deltaY*.0015),ev.clientX-r.left,ev.clientY-r.top);}else{view.x+=ev.deltaX/view.zoom;view.y+=ev.deltaY/view.zoom;applyView();}},{passive:false});
 const DMx=()=>mode==='exmap'&&window.WorkflowAssistExmap;
 $('#zoom-in').onclick=()=>DMx()?DMx().zoom(1.2):mode==='mindmap'?mmZoomAt(1.2):zoomAt(1.2);$('#zoom-out').onclick=()=>DMx()?DMx().zoom(1/1.2):mode==='mindmap'?mmZoomAt(1/1.2):zoomAt(1/1.2);$('#zoom-fit').onclick=()=>DMx()?DMx().fit():mode==='mindmap'?mmFit():fitPage();
@@ -958,7 +1045,8 @@ function selectedNodes(){return [...sel].map(byId).filter(e=>e&&(e.type==='node'
 function selectedEdges(){return [...sel].map(edgeById).filter(Boolean);}
 
 /* ---------- tools ---------- */
-function setTool(t){tool=t;connectSrc=null;$$('.rb[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));stage.className='stage '+((t.startsWith('shape:')||t.startsWith('image:'))?'tool-shape':'tool-'+t);const hints={select:'노드를 드래그해 이동 · 포트를 드래그해 연결(빈 곳에 놓으면 새 노드) · 더블클릭으로 텍스트 편집 · Ctrl+클릭(하나씩)·Shift+클릭(범위)·영역 드래그로 다중 선택',hand:'드래그해서 화면 이동 · Ctrl+휠로 확대/축소',connect:'출발 노드를 클릭한 뒤 도착 노드를 클릭하세요',pen:'도형이나 화살표를 손으로 그리면 규격 도형으로 변환됩니다 (두 노드 사이에 선을 그으면 연결선)',text:'캔버스를 클릭해 텍스트를 놓으세요 (패널 라벨 a, b, c 등)'};$('#st-hint').textContent=L(hints[t]||'캔버스를 클릭해 도형을 놓으세요');renderOverlay();}
+const TOUCH_HINT='두 손가락: 확대·축소 · 한 손가락으로 끌기: 화면 이동 · 누르기: 선택 · 선택한 도형 끌기: 옮기기 · 두 번 누르기: 글자 편집';
+function setTool(t){tool=t;connectSrc=null;$$('.rb[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));stage.className='stage '+((t.startsWith('shape:')||t.startsWith('image:'))?'tool-shape':'tool-'+t);const hints={select:'노드를 드래그해 이동 · 포트를 드래그해 연결(빈 곳에 놓으면 새 노드) · 더블클릭으로 텍스트 편집 · Ctrl+클릭(하나씩)·Shift+클릭(범위)·영역 드래그로 다중 선택',hand:'드래그해서 화면 이동 · Ctrl+휠로 확대/축소',connect:'출발 노드를 클릭한 뒤 도착 노드를 클릭하세요',pen:'도형이나 화살표를 손으로 그리면 규격 도형으로 변환됩니다 (두 노드 사이에 선을 그으면 연결선)',text:'캔버스를 클릭해 텍스트를 놓으세요 (패널 라벨 a, b, c 등)'};if(COARSE())Object.assign(hints,{select:TOUCH_HINT,hand:TOUCH_HINT});$('#st-hint').textContent=L(hints[t]||'캔버스를 클릭해 도형을 놓으세요');renderOverlay();}
 $$('.rb[data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
 $$('[data-act="upload-image"]').forEach(b=>b.addEventListener('click',()=>$('#img-in').click()));
 $('#img-in').addEventListener('change',async ev=>{const files=Array.from(ev.target.files||[]);ev.target.value='';let last=null;for(const f of files){try{const it=await importImageFile(f);imageLib.push(it);last=it;}catch(e){toast(L('{name}: 이미지를 읽을 수 없습니다',{name:f.name}));}}if(last){saveImages();sel.clear();renderInspector();setTool('image:'+last.id);toast(L('캔버스를 클릭해 이미지를 배치하세요 (라이브러리에 저장됨)'));}});
@@ -982,11 +1070,11 @@ function movingSet(){const ids=new Set([...sel].filter(id=>byId(id)));for(const 
 function captureOrig(ids){const o={};for(const id of ids){const e=byId(id);if(e.type==='ink')o[id]={pts:e.pts.map(p=>({x:p.x,y:p.y}))};else o[id]={x:e.x,y:e.y};}for(const ed of selectedEdges()){o[ed.id]={from:!ed.from.node?{x:ed.from.x,y:ed.from.y}:null,to:!ed.to.node?{x:ed.to.x,y:ed.to.y}:null};}return o;}
 function applyDelta(o,dx,dy){for(const id in o){const e=byId(id);if(e){if(e.type==='ink')e.pts=o[id].pts.map(p=>({x:p.x+dx,y:p.y+dy}));else{e.x=o[id].x+dx;e.y=o[id].y+dy;}}else{const ed=edgeById(id);if(!ed)continue;if(o[id].from){ed.from.x=o[id].from.x+dx;ed.from.y=o[id].from.y+dy;}if(o[id].to){ed.to.x=o[id].to.x+dx;ed.to.y=o[id].to.y+dy;}}}}
 
-svg.addEventListener('pointerdown',ev=>{
+function wfDown(ev,tap){
   if(editing)commitEdit();closeMenus();hideSketchPop();
   ev.preventDefault();{const ae=document.activeElement;if(ae&&ae!==document.body&&typeof ae.blur==='function')ae.blur();}
-  const p=toCanvas(ev);const t=ev.target;const idEl=t.closest&&t.closest('[data-id]');const id=idEl?idEl.dataset.id:(t.dataset&&t.dataset.id)||null;const kind=idEl?idEl.dataset.kind:null;const handle=t.dataset?t.dataset.handle:null;
-  svg.setPointerCapture(ev.pointerId);
+  const p=toCanvas(ev);const t=ev.target;const idEl=t.closest&&t.closest('[data-id]');const id=idEl?idEl.dataset.id:(t.dataset&&t.dataset.id)||null;const kind=idEl?idEl.dataset.kind:null;const handle=t.dataset&&!tap?t.dataset.handle:null; // 손가락으로 톡 누르면 조절점이 아니라 그 도형을 누른 것으로 본다
+  if(!tap)svg.setPointerCapture(ev.pointerId);
   if(ev.button===1||spaceDown||tool==='hand'){drag={mode:'pan',sx:ev.clientX,sy:ev.clientY,vx:view.x,vy:view.y};stage.classList.add('panning');return;}
   if(ev.button!==0)return;
   if(tool==='pen'){sketch=null;drag={mode:'ink',pts:[p]};renderOverlay();return;}
@@ -1003,7 +1091,7 @@ svg.addEventListener('pointerdown',ev=>{
   }
   if(id&&anyById(id)){
     const now=performance.now();
-    if(lastClick&&lastClick.id===id&&now-lastClick.t<450&&dist(lastClick.p,p)*view.zoom<6){lastClick=null;sel=new Set([id]);renderAll();startEdit(id);return;}
+    if(lastClick&&lastClick.id===id&&now-lastClick.t<450&&dist(lastClick.p,p)*view.zoom<(tap?30:6)){lastClick=null;sel=new Set([id]);renderAll();startEdit(id);return;}
     lastClick={id,t:now,p};
     if(ev.ctrlKey||ev.metaKey){toggleSelect(id);selAnchor=id;renderOverlay();renderInspector();updateStatus();return;}
     if(ev.shiftKey){if(!(selAnchor&&selAnchor!==id&&sel.has(selAnchor)&&rangeSelect(selAnchor,id)))toggleSelect(id);renderOverlay();renderInspector();updateStatus();return;}
@@ -1014,8 +1102,8 @@ svg.addEventListener('pointerdown',ev=>{
   }
   if(!ev.shiftKey&&!ev.ctrlKey&&!ev.metaKey)sel.clear();
   drag={mode:'marquee',sp:p,cur:p,base:new Set(sel)};renderOverlay();renderInspector();
-});
-svg.addEventListener('pointermove',ev=>{
+}
+function wfMove(ev){
   const p=toCanvas(ev);
   if(!drag){const idEl=ev.target.closest&&ev.target.closest('[data-id]');const nid=idEl&&idEl.dataset.kind==='node'?idEl.dataset.id:(ev.target.dataset&&ev.target.dataset.handle&&ev.target.dataset.handle.startsWith('port:')?ev.target.dataset.id:null);if(nid!==hoverId){hoverId=nid;renderOverlay();}return;}
   switch(drag.mode){
@@ -1033,8 +1121,8 @@ svg.addEventListener('pointermove',ev=>{
     case 'bend':{const e=edgeById(drag.edge);const r=routeEdge(e);if(!r||!r.axis)break;drag.moved=true;e.bend=r.axis==='x'?snap(p.x)-r.A.x:snap(p.y)-r.A.y;renderCanvas();break;}
     case 'connect':case 'reattach':{drag.cur=p;const n=nodeAt(p,6);drag.target=(n&&(drag.mode==='reattach'||n.id!==drag.from.node))?n:null;renderOverlay();break;}
   }
-});
-svg.addEventListener('pointerup',ev=>{
+}
+function wfUp(ev){
   if(!drag)return;const p=toCanvas(ev);const d=drag;drag=null;guides=[];stage.classList.remove('panning','moving');
   switch(d.mode){
     case 'move':if(d.moved){renderAll();persist();}else{if(d.primary&&sel.size>1&&!ev.shiftKey&&!groupOf(d.primary)){}renderAll();}break;
@@ -1048,12 +1136,20 @@ svg.addEventListener('pointerup',ev=>{
     case 'reattach':{const e=edgeById(d.edge);if(d.target){e[d.end]={node:d.target.id,port:nearestPort(d.target,p)};}else{e[d.end]={x:snap(p.x),y:snap(p.y)};}e.bend=null;renderAll();persist();break;}
     default:renderAll();
   }
-});
+}
+/* 손가락으로 끌기: 조절점·선택한 도형·손그림 도구만 편집이고, 그 밖에는 화면 이동 */
+function wfDrag(ev){const t=ev.target,idEl=t.closest&&t.closest('[data-id]'),id=idEl?idEl.dataset.id:null;
+  if(tool==='pen'||(tool==='select'&&((t.dataset&&t.dataset.handle)||(id&&sel.has(id))))){wfDown(ev);return;}
+  if(editing)commitEdit();hideSketchPop();drag={mode:'pan',sx:ev.clientX,sy:ev.clientY,vx:view.x,vy:view.y};stage.classList.add('panning');}
+function wfCancel(){const d=drag;drag=null;guides=[];stage.classList.remove('panning','moving');if(!d)return;
+  if((d.mode==='move'&&d.moved)||d.mode==='resize'||d.mode==='bend'||d.mode==='reattach'){state=JSON.parse(history.pop());pruneSel();}renderAll();}
+touchable(svg,{down:wfDown,move:wfMove,up:wfUp,drag:wfDrag,cancel:wfCancel,pan:panView,zoom:zoomAt});
 document.addEventListener('pointerdown',ev=>{if(editing&&!editing.ta.contains(ev.target)&&!(editing.tools&&editing.tools.contains(ev.target)))commitEdit();},true);
 
 /* ---------- inline editing ---------- */
 function startEdit(id){
   const it=anyById(id);if(!it)return;commitEdit();
+  if(COARSE()){const f=it.fontSize||st().fontSize,b=selBBox([id]);if(b&&f*view.zoom<16){const r=stage.getBoundingClientRect();view.zoom=16/f;view.x=b.x+b.w/2-r.width/2/view.zoom;view.y=b.y+b.h/2-r.height*.35/view.zoom;applyView();}}
   let bb,align='center';
   if(it.type==='node')bb=elBBox(it);else if(it.type==='band'){bb={x:it.x+8,y:it.y+6,w:Math.min(it.w-16,360),h:30};align='left';}
   else if(it.type==='text'){bb={x:it.x-4,y:it.y-(it.fontSize||12)-2,w:Math.max(it._w||60,80)+8,h:Math.max(it._h||16,16)*((it.label||'').split('\n').length)+8};align='left';}
@@ -1474,7 +1570,7 @@ function mmNodeEl(L){const g=svgEl('g',{'data-mid':L.t.id,class:'mm-node'+(mmSel
   if(t.img)g.appendChild(svgEl('image',{href:t.img.src,x:R(x0),y:R(cy-L.ih/2),width:R(L.iw),height:R(L.ih),preserveAspectRatio:'xMidYMid meet'}));
   if(L.hasText){const lh=L.fs*1.25,n=L.lines.length,tx=svgEl('text',{'font-family':mmFamily(),'font-size':L.fs,'font-weight':L.bold?'bold':'normal',fill:ink,'text-anchor':'middle'}),tcx=x0+L.iw+L.gap+L.tw/2;
     L.lines.forEach((ln,i)=>tx.appendChild(svgEl('tspan',{x:R(tcx),y:R(cy-(n-1)/2*lh+i*lh+L.fs*.35)},[ln||' '])));g.appendChild(tx);}
-  if(d>0&&t.children.length){const ox=L.ox+L.side*10,oy=L.ay;const tg=svgEl('g',{class:'mm-tog'+(t.collapsed?'':' exp'),'data-mm-tog':t.id});
+  if(d>0&&t.children.length){const ox=L.ox+L.side*10,oy=L.ay;const tg=svgEl('g',{class:'mm-tog'+(t.collapsed?'':' exp'),'data-mm-tog':t.id});if(COARSE())tg.appendChild(svgEl('circle',{cx:ox,cy:oy,r:16,fill:'transparent'}));
     tg.appendChild(svgEl('circle',{cx:R(ox),cy:R(oy),r:8,fill:t.collapsed?col:'#FFFFFF',stroke:col,'stroke-width':1.4}));
     if(t.collapsed){let n2=0;mmWalk(t,()=>n2++);tg.appendChild(svgEl('text',{x:R(ox),y:R(oy+3.2),'font-size':9,'font-family':'Arial, sans-serif','font-weight':'bold',fill:'#FFFFFF','text-anchor':'middle'},[String(n2-1)]));}
     else tg.appendChild(svgEl('path',{d:`M${R(ox-4)} ${R(oy)}h8`,stroke:col,'stroke-width':1.6}));g.appendChild(tg);}
@@ -1492,7 +1588,8 @@ function mmUndoBtns(){$('#btn-undo').disabled=!mmHist.length;$('#btn-redo').disa
 /* view */
 function mmApplyView(){const r=mmStage.getBoundingClientRect();if(r.width<1||r.height<1)return;mmSvg.setAttribute('viewBox',`${mmView.x} ${mmView.y} ${r.width/mmView.zoom} ${r.height/mmView.zoom}`);mmRenderOverlay();mmStatus();}
 function mmBBox(){let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;for(const L of mmLay.values()){x1=Math.min(x1,L.x-20);y1=Math.min(y1,L.y);x2=Math.max(x2,L.x+L.w+20);y2=Math.max(y2,L.y+L.h);}return {x:x1,y:y1,w:x2-x1,h:y2-y1};}
-function mmFit(){const r=mmStage.getBoundingClientRect();if(r.width<80||r.height<80){requestAnimationFrame(mmFit);return;}mmLayout();const b=mmBBox();const z=clamp(Math.min((r.width-80)/b.w,(r.height-80)/b.h,1.3),.15,3);mmView.zoom=z;mmView.x=b.x+b.w/2-r.width/z/2;mmView.y=b.y+b.h/2-r.height/z/2;mmFitted=true;mmApplyView();}
+let mmFitKey='';
+function mmFit(){const r=mmStage.getBoundingClientRect();if(r.width<80||r.height<80){requestAnimationFrame(mmFit);return;}mmLayout();const b=mmBBox();const z=clamp(Math.min((r.width-80)/b.w,(r.height-80)/b.h,1.3),.15,3);mmView.zoom=z;mmView.x=b.x+b.w/2-r.width/z/2;mmView.y=b.y+b.h/2-r.height/z/2;mmFitted=true;mmFitKey=viewKey(mmView);mmApplyView();}
 function mmZoomAt(f,cx,cy){const r=mmStage.getBoundingClientRect();const nz=clamp(mmView.zoom*f,.15,5);const px=cx==null?r.width/2:cx,py=cy==null?r.height/2:cy;const wx=mmView.x+px/mmView.zoom,wy=mmView.y+py/mmView.zoom;mmView.zoom=nz;mmView.x=wx-px/nz;mmView.y=wy-py/nz;mmApplyView();if(mmEdit)mmPlaceEditor();}
 function mmToWorld(ev){const r=mmStage.getBoundingClientRect();return {x:mmView.x+(ev.clientX-r.left)/mmView.zoom,y:mmView.y+(ev.clientY-r.top)/mmView.zoom};}
 function mmEnsureVisible(id){const L=mmLay.get(id);if(!L)return;const r=mmStage.getBoundingClientRect(),z=mmView.zoom,m=40/z;const vw=r.width/z,vh=r.height/z;let {x,y}=mmView;
@@ -1508,7 +1605,7 @@ function mmRedo(){if(!mmFut.length)return;mmHist.push(mmSer());mm=JSON.parse(mmF
 /* editing */
 function mmPlaceEditor(){const E=mmEdit;if(!E)return;const L=mmLay.get(E.id);if(!L)return;const r=mmStage.getBoundingClientRect(),z=mmView.zoom;
   Object.assign(E.ed.style,{left:(L.x-mmView.x)*z+'px',top:(L.y-mmView.y)*z+'px',minWidth:Math.max(L.w*z,80)+'px',minHeight:L.h*z+'px',fontSize:L.fs*z+'px',fontWeight:L.bold?'bold':'normal',fontFamily:mmFamily(),padding:`${6*z}px ${10*z}px`});}
-function mmStartEdit(id,replace){mmCommit();const L=mmLay.get(id);if(!L)return;const ed=document.createElement('div');ed.className='edit-box mm-edit';ed.contentEditable='true';ed.innerText=replace?'':L.t.text;
+function mmStartEdit(id,replace){mmCommit();const L=mmLay.get(id);if(!L)return;if(COARSE()&&L.fs*mmView.zoom<16){const r=mmStage.getBoundingClientRect(),z=16/L.fs;mmView.zoom=z;mmView.x=L.x+L.w/2-r.width/2/z;mmView.y=L.y+L.h/2-r.height*.35/z;mmApplyView();}const ed=document.createElement('div');ed.className='edit-box mm-edit';ed.contentEditable='true';ed.innerText=replace?'':L.t.text;
   mmStage.appendChild(ed);mmEdit={id,ed};mmPlaceEditor();ed.focus();if(!replace){const g=getSelection(),rg=document.createRange();rg.selectNodeContents(ed);g.removeAllRanges();g.addRange(rg);}
   ed.addEventListener('keydown',e=>{e.stopPropagation();if(e.isComposing||e.keyCode===229)return;
     if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();mmCommit();}
@@ -1553,18 +1650,22 @@ function mmDrop(D,p){const t=mmFind(D.id),from=mmParentOf(D.id);if(!t||!from)ret
     const before=same.find(c=>mmLay.get(c.id).cy>p.y);if(before)from.children.splice(from.children.indexOf(before),0,t);else{const last=same[same.length-1];from.children.splice(last?from.children.indexOf(last)+1:from.children.length,0,t);}});}
 
 /* pointer */
-mmSvg.addEventListener('pointerdown',ev=>{if(ev.button!==0&&ev.button!==1)return;mmCommit();const p=mmToWorld(ev);
+function mmDown(ev){if(ev.button!==0&&ev.button!==1)return;mmCommit();const p=mmToWorld(ev);
   const tg=ev.target.closest('[data-mm-tog]');if(tg&&ev.button===0){const t=mmFind(tg.dataset.mmTog);mmMutate(()=>{t.collapsed=!t.collapsed;});return;}
   const g=ev.button===0&&ev.target.closest('[data-mid]');
   if(g){const id=g.dataset.mid,now=performance.now();if(mmLast&&mmLast.id===id&&now-mmLast.t<450){mmLast=null;mmSel=new Set([id]);mmRenderOverlay();mmStartEdit(id);return;}mmLast={id,t:now};
     if(ev.ctrlKey||ev.metaKey||ev.shiftKey){mmSel.has(id)?mmSel.delete(id):mmSel.add(id);mmRenderOverlay();mmRenderInsp();mmStatus();return;}
     if(!mmSel.has(id))mmSel=new Set([id]);mmDrag={mode:'node',id,sp:p,cur:p,moved:false,target:null};mmSvg.setPointerCapture(ev.pointerId);mmRenderOverlay();mmRenderInsp();mmStatus();return;}
-  if(!ev.ctrlKey&&!ev.shiftKey&&!ev.metaKey)mmSel.clear();mmDrag={mode:'pan',sx:ev.clientX,sy:ev.clientY,vx:mmView.x,vy:mmView.y};mmStage.classList.add('panning');mmSvg.setPointerCapture(ev.pointerId);mmRenderOverlay();mmRenderInsp();mmStatus();});
-mmSvg.addEventListener('pointermove',ev=>{const D=mmDrag;if(!D)return;
+  if(!ev.ctrlKey&&!ev.shiftKey&&!ev.metaKey)mmSel.clear();mmDrag={mode:'pan',sx:ev.clientX,sy:ev.clientY,vx:mmView.x,vy:mmView.y};mmStage.classList.add('panning');mmSvg.setPointerCapture(ev.pointerId);mmRenderOverlay();mmRenderInsp();mmStatus();}
+function mmMove(ev){const D=mmDrag;if(!D)return;
   if(D.mode==='pan'){mmView.x=D.vx-(ev.clientX-D.sx)/mmView.zoom;mmView.y=D.vy-(ev.clientY-D.sy)/mmView.zoom;mmApplyView();return;}
   const p=mmToWorld(ev);if(!D.moved&&Math.hypot(p.x-D.sp.x,p.y-D.sp.y)*mmView.zoom<5)return;if(D.id===mm.root.id)return;D.moved=true;D.cur=p;mmStage.classList.add('moving');
-  const el=document.elementFromPoint(ev.clientX,ev.clientY);const g=el&&el.closest&&el.closest('[data-mid]');const tid=g&&g.dataset.mid;D.target=tid&&!mmContains(mmFind(D.id),tid)&&tid!==(mmParentOf(D.id)||{}).id?tid:null;mmRenderOverlay();});
-mmSvg.addEventListener('pointerup',ev=>{const D=mmDrag;mmDrag=null;mmStage.classList.remove('panning','moving');if(D&&D.mode==='node'&&D.moved)mmDrop(D,mmToWorld(ev));else mmRenderOverlay();});
+  const el=document.elementFromPoint(ev.clientX,ev.clientY);const g=el&&el.closest&&el.closest('[data-mid]');const tid=g&&g.dataset.mid;D.target=tid&&!mmContains(mmFind(D.id),tid)&&tid!==(mmParentOf(D.id)||{}).id?tid:null;mmRenderOverlay();}
+function mmUp(ev){const D=mmDrag;mmDrag=null;mmStage.classList.remove('panning','moving');if(D&&D.mode==='node'&&D.moved)mmDrop(D,mmToWorld(ev));else mmRenderOverlay();}
+const mmPan=(dx,dy)=>{mmView.x-=dx/mmView.zoom;mmView.y-=dy/mmView.zoom;mmApplyView();if(mmEdit)mmPlaceEditor();};
+function mmDragStart(ev){const g=ev.target.closest('[data-mid]');if(g&&mmSel.has(g.dataset.mid)&&g.dataset.mid!==mm.root.id){mmLast=null;mmDown(ev);return;}mmCommit();mmDrag={mode:'pan',sx:ev.clientX,sy:ev.clientY,vx:mmView.x,vy:mmView.y};}
+touchable(mmSvg,{down:mmDown,move:mmMove,up:mmUp,drag:mmDragStart,cancel(){mmDrag=null;mmStage.classList.remove('panning','moving');mmRenderOverlay();},pan:mmPan,zoom:mmZoomAt});
+keepView(mmStage,{busy:()=>!!mmEdit||!mm,atFit:()=>mmFitKey===viewKey(mmView),fit:()=>mmFit(),pan:mmPan,apply(){if(mm&&mode==='mindmap')mmApplyView();}});
 mmStage.addEventListener('wheel',ev=>{ev.preventDefault();if(ev.ctrlKey||ev.metaKey){const r=mmStage.getBoundingClientRect();mmZoomAt(Math.exp(-ev.deltaY*.0015),ev.clientX-r.left,ev.clientY-r.top);}else{mmView.x+=ev.deltaX/mmView.zoom;mmView.y+=ev.deltaY/mmView.zoom;mmApplyView();if(mmEdit)mmPlaceEditor();}},{passive:false});
 
 /* keyboard (워크플로우 단축키 처리기 맨 앞에서 호출) */
@@ -1653,7 +1754,7 @@ function mmLoadDoc(d,keepHist){if(!keepHist){mmHist=[];mmFut=[];}else mmSnap();m
 function setMode(m,force){const DM=window.WorkflowAssistExmap;if(m==='exmap'&&!DM)m='workflow';if(m===mode&&!force)return;if(editing)commitEdit();mmCommit();if(mode==='exmap'&&DM)DM.hide();mode=m;try{localStorage.setItem('figureassist.mode',m);}catch(e){}
   $('.app').classList.toggle('mm-on',m==='mindmap');$('.app').classList.toggle('dm-on',m==='exmap');$$('#modesw button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));closeMenus();
   if(m==='exmap'){DM.show();return;}
-  if(m==='mindmap'){if(!mm)mmLoad();mmRender();mmRenderInsp();mmUndoBtns();$('#st-hint').textContent=L(MM_HINT);requestAnimationFrame(()=>{mmFitted?mmApplyView():mmFit();});}
+  if(m==='mindmap'){if(!mm)mmLoad();mmRender();mmRenderInsp();mmUndoBtns();$('#st-hint').textContent=L(COARSE()?TOUCH_HINT:MM_HINT);requestAnimationFrame(()=>{mmFitted?mmApplyView():mmFit();});}
   else{setTool(tool);renderAll();updateUndoButtons();requestAnimationFrame(applyView);}}
 $$('#modesw button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
 window.addEventListener('resize',()=>{if(mode==='exmap'){window.WorkflowAssistExmap.resize();return;}if(mode==='mindmap'){mmApplyView();if(mmEdit)mmPlaceEditor();}});
@@ -1662,7 +1763,7 @@ function mmKeysDialog(){const bg=document.createElement('div');bg.className='mod
 
 /* ---------- shared API for the Exmap (src/exmap.js) ---------- */
 // 같은 페이지 안의 Exmap 코드가 쓰는 공용 함수. 박스 스타일·글꼴·내보내기를 워크플로우와 공유한다.
-window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$$,uid,HUES,mixWhite,FONTS,fontFamily,style:()=>st(),lang:()=>lang,addI18n:o=>{for(const k in o)if(!(k in I18N_EN))I18N_EN[k]=o[k];}});
+window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:COARSE,L,toast,download,exportPNG,svgEl,NS,$,$$,uid,HUES,mixWhite,FONTS,fontFamily,style:()=>st(),lang:()=>lang,addI18n:o=>{for(const k in o)if(!(k in I18N_EN))I18N_EN[k]=o[k];}});
 
 /* ---------- boot ---------- */
 (function boot(){
@@ -1781,6 +1882,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     '제목·요약에 "{t}"가 들어 있음': 'title or summary contains "{t}"', '본문의 #{t}': '#{t} in the text', '원본 열 "{c}"': 'source column "{c}"',
     '원본의 태그 줄': 'tag line in the source', '실패': 'Failed', '제목': 'Title', '유형 (항목/아이디어)': 'Type (item/idea)', '태그 열': 'Tag column', '원본 링크': 'Source link',
     '원본에서 나온 태그 {n}개는 제안으로 들어가며, 확정해야 적용됩니다.': '{n} tags found in the source become suggestions; they apply only when you accept them.',
+    '두 손가락으로 확대·축소 · 끌어서 화면 이동 · 카드를 누르면 상세가 펼쳐지고 다시 누르면 접힘': 'Pinch to zoom · drag to pan · tap a card to expand details, tap again to collapse',
     '실험 카드를 누르면 상세가 펼쳐지고 다시 누르면 접힘 · 휠로 확대·축소 · 빈 곳을 끌어 화면 이동 · 한 태그만 보려면 왼쪽 "태그별 보기"': 'Click a card to expand details, click again to collapse · wheel to zoom · drag empty space to pan · to focus on one tag use "By tag" on the left',
     'API 키를 지웠습니다': 'API key cleared', '저장했습니다': 'Saved',
     'Claude 페이지(claude.ai)에서는 브라우저 보안 정책 때문에 이 기능이 동작하지 않으며, 대신 "Claude 제안"을 쓰면 됩니다.': 'On a Claude page (claude.ai) the browser security policy blocks this; use "Ask Claude" there instead.',
@@ -2039,7 +2141,7 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     }
     addSuggestions(sugg);
     // 새로 고침은 보던 화면(위치·배율·선택·펼친 카드·태그 편집 창)을 그대로 둔다
-    if (!keepView) { ui.sel = null; editing = null; if (mode === 'replace') openSet.clear(); fitted = false; }
+    if (!keepView) { ui.sel = null; editing = null; if (mode === 'replace') openSet.clear(); fitted = false; if (!C.headless) C.togglePanel(false); }
     else if (editing && !nodeById(editing)) editing = null;
     afterChange();
     if (!keepView) requestAnimationFrame(fit);
@@ -3505,9 +3607,12 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     view.z = Math.min(1.4, Math.max(0.15, Math.min(r.width / (b.w + m * 2), (r.height - top) / (b.h + m * 2))));
     view.x = b.x - m - Math.max(0, (r.width / view.z - b.w - m * 2) / 2);
     view.y = b.y - m - top / view.z;
-    fitted = true;
+    fitted = true; fitKey = viewKey();
     applyView();
   }
+  let fitKey = '';
+  const viewKey = () => `${view.x},${view.y},${view.z}`;
+  const panBy = (dx, dy) => { view.x -= dx / view.z; view.y -= dy / view.z; applyView(); };
   function zoomAt(k, cx, cy) {
     const r = svg.getBoundingClientRect();
     if (cx == null) { cx = r.width / 2; cy = r.height / 2; }
@@ -3630,14 +3735,16 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     stage.addEventListener('drop', (ev) => { const f = ev.dataTransfer.files[0]; if (!f) return; ev.preventDefault(); importFile(f); });
 
     let pan = null;
-    svg.addEventListener('pointerdown', (ev) => {
+    const down = (ev, tap) => {
       const nodeEl = ev.target.closest('[data-node]');
       // 펼친 상세의 글자는 복사할 수 있게 둔다 (접기·이동 없이 브라우저 기본 선택)
-      if (ev.target.closest('.dm-ext')) return;
+      if (!tap && ev.target.closest('.dm-ext')) return;
       // 그 밖에서는 끌 때 글자가 선택되지 않게 한다
       ev.preventDefault();
       const sel = window.getSelection && window.getSelection(); if (sel && sel.rangeCount) sel.removeAllRanges();
-      const te = ev.target.closest('[data-tagedit]');
+      // 손가락은 '태그 편집' 글자보다 크므로 14px 안쪽이면 누른 것으로 본다
+      const te = ev.target.closest('[data-tagedit]') || (tap && [...svg.querySelectorAll('[data-tagedit]')].find((e) => { const r = e.getBoundingClientRect(), m = 14; return ev.clientX > r.left - m && ev.clientX < r.right + m && ev.clientY > r.top - m && ev.clientY < r.bottom + m; }));
+      if (tap && !te && ev.target.closest('.dm-ext')) return;
       if (te) { editing = te.dataset.tagedit; ui.sel = editing; renderRight(); renderCanvas(); return; }
       if (nodeEl) {
         const id = nodeEl.dataset.node, r0 = nodeEl.querySelector('rect'), ax = r0 && +r0.getAttribute('x'), ay = r0 && +r0.getAttribute('y');
@@ -3653,16 +3760,21 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
         return;
       }
       // 가지 머리는 눌러도 화면을 바꾸지 않는다 (한 태그만 보기는 왼쪽 '태그별 보기'로). 끌면 화면 이동.
-      pan = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y, moved: false };
-      svg.setPointerCapture(ev.pointerId);
-    });
-    svg.addEventListener('pointermove', (ev) => {
+      startPan(ev);
+      if (!tap) svg.setPointerCapture(ev.pointerId);
+    };
+    const startPan = (ev) => { pan = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y, moved: false }; };
+    const move = (ev) => {
       if (!pan) return;
       const dx = ev.clientX - pan.x, dy = ev.clientY - pan.y;
       if (Math.abs(dx) + Math.abs(dy) > 3) pan.moved = true;
       view.x = pan.vx - dx / view.z; view.y = pan.vy - dy / view.z; applyView();
-    });
-    svg.addEventListener('pointerup', () => { if (pan && !pan.moved && ui.sel) { ui.sel = null; renderRight(); renderCanvas(); } pan = null; });
+    };
+    const up = () => { if (pan && !pan.moved && ui.sel) { ui.sel = null; renderRight(); renderCanvas(); } pan = null; };
+    /* 손가락(iPad·휴대폰): 카드 위에서 끌어도 화면 이동, 톡 누를 때만 펼침. 두 손가락은 확대·축소. */
+    svg.addEventListener('pointerdown', () => C.togglePanel(false)); // 좁은 화면에서 그림 위에 뜬 패널은 그림을 누르면 닫힌다
+    C.touchable(svg, { down, move, up, drag: startPan, cancel: () => { pan = null; }, pan: panBy, zoom: zoomAt });
+    C.keepView(svg, { busy: () => !active, atFit: () => fitKey === viewKey(), fit, pan: panBy, apply: () => { if (active) applyView(); } });
     svg.addEventListener('wheel', (ev) => {
       ev.preventDefault();
       // 휠 = 마우스 위치를 중심으로 확대·축소. Shift+휠은 화면 이동.
@@ -3823,7 +3935,25 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
 .dm-list{font-size:12.5px;margin:6px 0 10px;padding-left:18px}
 .dm-mono{font-family:"IBM Plex Mono",monospace;color:var(--muted)}
 .dm-pre{background:var(--chrome-2);border:1px solid var(--line);border-radius:var(--r-s);padding:8px;font-size:11px;white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto}
-@media (max-width:860px){#dm-wrap{grid-template-columns:1fr;grid-template-rows:auto 60vh auto}#dm-left,#dm-right{border:none;border-bottom:1px solid var(--line)}}
+@media (max-width:860px),(max-height:500px) and (pointer:coarse){
+.app.dm-on .main,.app.dm-on.panel-open .main{grid-template-rows:minmax(0,1fr)}
+#dm-wrap{display:block;position:relative;overflow:hidden}
+#dm-stage{position:absolute;inset:0}
+#dm-left{display:none;position:absolute;left:0;top:0;bottom:0;width:min(330px,88vw);z-index:15;box-shadow:0 0 28px rgba(0,0,0,.35)}
+.app.panel-open #dm-left{display:flex}
+#dm-right{top:70px;right:12px;width:min(320px,calc(100vw - 24px));max-height:calc(100vh - 110px)}
+}
+@media (pointer:coarse){
+#dm-svg .dm-ext{user-select:none;-webkit-user-select:none}
+#dm-stage,#dm-svg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#dm-left .btn,#dm-left .dm-seg button,#dm-banner .btn.sm,#dm-left .dm-tag,.dm-seg button{min-height:44px;height:auto}
+#dm-left select.in,#dm-left input.in,#dm-right .in,.dm-modal .in{font-size:16px;height:44px}
+.dm-modal textarea.in{height:auto}
+.dm-tag{min-height:36px}.dm-tags{gap:8px}
+.dm-x{min-width:44px;min-height:44px;font-size:14px;padding:0}.dm-tag .dm-x{min-width:32px;min-height:34px}
+.dm-chk{min-height:44px}.dm-new summary{padding:13px 0;margin:0}
+.dm-sw{width:36px;height:36px}
+}
 `;
 
   /* ---------- markup ---------- */
@@ -3903,8 +4033,9 @@ window.WorkflowAssistCore=Object.freeze({L,toast,download,exportPNG,svgEl,NS,$,$
     show() {
       active = true;
       $('#dm-empty').textContent = L('불러온 데이터가 없습니다. 왼쪽의 "파일 불러오기…"로 JSON·CSV·엑셀·Markdown·텍스트 파일을 여세요.');
-      $('#st-hint').textContent = L('실험 카드를 누르면 상세가 펼쳐지고 다시 누르면 접힘 · 휠로 확대·축소 · 빈 곳을 끌어 화면 이동 · 한 태그만 보려면 왼쪽 "태그별 보기"');
+      $('#st-hint').textContent = L(C.coarse() ? '두 손가락으로 확대·축소 · 끌어서 화면 이동 · 카드를 누르면 상세가 펼쳐지고 다시 누르면 접힘' : '실험 카드를 누르면 상세가 펼쳐지고 다시 누르면 접힘 · 휠로 확대·축소 · 빈 곳을 끌어 화면 이동 · 한 태그만 보려면 왼쪽 "태그별 보기"');
       renderAll(); updUndo();
+      C.togglePanel(!doc.nodes.length && !linkSheet); // 좁은 화면: 보여 줄 데이터가 없을 때만 불러오기 패널을 열어 둔다
       requestAnimationFrame(() => (fitted ? applyView() : fit()));
       syncFromLink();
     },

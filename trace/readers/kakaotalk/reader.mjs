@@ -30,7 +30,7 @@ export default {
     if (!chats.length) throw new Error('카카오톡 대화 내보내기 파일을 찾지 못했습니다');
     const records = [], count = { 'time-unreadable': 0, 'line-unreadable': 0, 'junk-skipped': 0 };
     for (const chat of chats) {
-      const { items, unreadable } = chat.read();
+      const { items, unreadable, title = null } = chat.read();
       count['line-unreadable'] += unreadable + chat.broken;
       for (const it of items) {
         if (!it.text.trim()) { count['junk-skipped']++; continue; }
@@ -39,7 +39,7 @@ export default {
           id: 'r' + (records.length + 1),
           time: it.time, timeText: it.timeText, timeFrom: it.time === null ? null : it.timeFrom,
           speaker: it.speaker, role: it.role, text: it.text, heading: null, attachments: [],
-          where: { file: chat.name, part: null, partTitle: null, item: null, page: null, line: it.line, lineEnd: it.lineEnd },
+          where: { file: chat.name, part: null, partTitle: title, item: null, page: null, line: it.line, lineEnd: it.lineEnd },
         });
       }
     }

@@ -133,7 +133,7 @@ function toBlocks(pages) {
     });
   }
   wrapped.sort((a, b) => a - b);
-  const body = wrapped.length ? wrapped[wrapped.length >> 1] : Math.min(1.7, ...every), blocks = [];
+  const body = wrapped.length ? wrapped[wrapped.length >> 1] : every.reduce((a, b) => Math.min(a, b), 1.7), blocks = [];
   for (const { no, lines } of pages) {
     let cur = null, prev = null;
     for (const l of lines) {
@@ -149,17 +149,29 @@ function toBlocks(pages) {
   return blocks;
 }
 
+/** 쪽 위에 얹힌 글(입력 양식에 채운 값, 메모·글상자 주석)의 개수. 본문과 순서를 정할 수 없어 항목으로 만들지 않고 알리기만 한다 */
+async function countNotes(pdf, page) {
+  const n = { form: 0, note: 0 }, list = await pdf.of(page.dict, 'Annots');
+  for (const ref of Array.isArray(list) ? list : []) {
+    const a = await pdf.get(ref), kind = (await pdf.of(a, 'Subtype'))?.v, filled = (s) => s instanceof Uint8Array && pdfString(s).trim();
+    if (kind === 'Widget') { if (filled(await pdf.of(a, 'V')) || filled(await pdf.of(await pdf.of(a, 'Parent'), 'V'))) n.form++; }
+    else if (!['Link', 'Popup'].includes(kind) && filled(await pdf.of(a, 'Contents'))) n.note++;
+  }
+  return n;
+}
+
 export async function readPdf(bytes) {
   const problems = [], fail = (count, why) => problems.push({ code: 'page-unreadable', count, message: why });
   let pdf, list = [];
   try { pdf = await Pdf.open(bytes); list = await pdf.pages(); } catch { /* 아래에서 알린다 */ }
   if (pdf?.encrypted) { fail(list.length || 1, '암호가 걸린 PDF라 읽지 못했습니다'); return { blocks: [], problems }; }
   if (!list.length) { fail(1, 'PDF 구조가 깨져 읽지 못했습니다'); return { blocks: [], problems }; }
-  const pages = [], why = new Map(), fonts = new Map(), lost = [];
+  const pages = [], why = new Map(), fonts = new Map(), lost = [], extra = { form: 0, note: 0 };
   const skip = (k, no) => why.set(k, [...(why.get(k) || []), no]);
   for (const [i, page] of list.entries()) {
     const no = i + 1;
     let got;
+    try { const n = await countNotes(pdf, page); extra.form += n.form; extra.note += n.note; } catch { /* 깨진 주석은 세지 않는다 */ }
     try { got = await readPage(pdf, page, fonts); } catch { skip('내용을 해석하지 못했습니다', no); continue; }
     const { pieces, seen } = got;
     if (seen.vertical) { skip('세로쓰기라 읽지 못했습니다', no); continue; }
@@ -177,6 +189,7 @@ export async function readPdf(bytes) {
   const where = (a) => { const u = [...new Set(a)]; return u.slice(0, 10).join(', ') + '쪽' + (u.length > 10 ? ' 등' : ''); };
   for (const [k, a] of why) fail(a.length, `${where(a)}: ${k}`);
   if (lost.length) problems.push({ code: 'line-unreadable', count: lost.length, message: `글자표에 없는 글자가 있어 넣지 않은 줄이 ${lost.length}개 있습니다: ${where(lost)}` });
-  if (!pages.length && !problems.length) fail(list.length, '글자를 찾지 못했습니다');
+  if (extra.form + extra.note) problems.push({ code: 'hidden-omitted', count: extra.form + extra.note, message: `본문이 아닌 글을 뺐습니다: 입력 양식에 채운 값 ${extra.form}개, 주석 ${extra.note}개` });
+  if (!pages.length && !problems.some((p) => p.code !== 'hidden-omitted')) fail(list.length, '글자를 찾지 못했습니다');
   return { blocks: toBlocks(pages), problems };
 }

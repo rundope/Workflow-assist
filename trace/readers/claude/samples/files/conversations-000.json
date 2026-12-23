@@ -1,0 +1,78 @@
+[
+  {
+    "uuid": "c-1",
+    "name": "두 번 들어 있는 대화 (지어낸 시험 데이터)",
+    "created_at": "2026-01-05T09:00:00Z",
+    "updated_at": "2026-01-05T09:01:00Z",
+    "chat_messages": [
+      {
+        "uuid": "m-1",
+        "text": "지어낸 시험 데이터: 첫 질문",
+        "content": [
+          {
+            "type": "text",
+            "text": "지어낸 시험 데이터: 첫 질문"
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-01-05T09:00:00Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "00000000-0000-4000-8000-000000000000"
+      },
+      {
+        "uuid": "m-2",
+        "text": "첫 답",
+        "content": [
+          {
+            "type": "text",
+            "text": "첫 답"
+          }
+        ],
+        "sender": "assistant",
+        "created_at": "2026-01-05T09:01:00Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m-1"
+      }
+    ]
+  },
+  {
+    "uuid": "c-2",
+    "name": "부모를 알 수 없는 메시지 (지어낸 시험 데이터)",
+    "created_at": "2026-01-05T09:00:00Z",
+    "updated_at": "2026-01-05T10:00:00Z",
+    "chat_messages": [
+      {
+        "uuid": "m-4",
+        "text": "질문",
+        "content": [
+          {
+            "type": "text",
+            "text": "질문"
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-01-05T10:00:00Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "00000000-0000-4000-8000-000000000000"
+      },
+      {
+        "uuid": "m-5",
+        "text": "부모가 파일에 없는 답",
+        "content": [
+          {
+            "type": "text",
+            "text": "부모가 파일에 없는 답"
+          }
+        ],
+        "sender": "assistant",
+        "created_at": "2026-01-05T10:01:00Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m-없음"
+      }
+    ]
+  }
+]

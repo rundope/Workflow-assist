@@ -11,7 +11,7 @@ const STYLES = [
   ...Object.values(DATES).map(mobile),
 ];
 const DAY_LINE = new RegExp(String.raw`^(?:(?:${DATES.korean}|${DATES.dotted}) [월화수목금토일]요일|[A-Z][a-z]+day, ${DATES.english})$`);
-const TITLE = /(?:님|\(\d+명\))과 카카오톡 대화$|^KakaoTalk Chats with /;
+const TITLE = /^(.+?)(?: ?님과| \(\d+명\)과?)? 카카오톡 대화$|^KakaoTalk Chats with (.+)$/;
 const SAVED = /^(?:저장한 날짜|Date Saved) ?:/;
 const blank = (s) => s.trim() === '';
 
@@ -32,7 +32,10 @@ export function readText(text, style) {
 
   // 제목과 저장한 날짜는 대화가 아니므로 항목으로 만들지 않는다
   while (at < all.length && blank(all[at])) at++;
-  if (TITLE.test(all[at] || '')) { at++; if (SAVED.test(all[at] || '')) at++; }
+  // 제목 모양은 버전마다 조금씩 달라, 다음 줄이 저장한 날짜이거나 모양이 뚜렷할 때만 제목으로 본다
+  const saved = SAVED.test(all[at + 1] || ''), head = (saved || /(?:님|명\))과 카카오톡 대화$/.test(all[at] || '')) && TITLE.exec(all[at] || '');
+  const title = head ? (head[1] ?? head[2]).trim() : null;
+  if (head) at += saved ? 2 : 1;
 
   const start = (i, o) => { cur = { line: i + 1, lineEnd: i + 1, parts: [o.text], ...o }; items.push(cur); };
   const underDay = (clockText) => ({
@@ -75,5 +78,5 @@ export function readText(text, style) {
   }
   // 메시지 끝의 빈 줄은 다음 날짜 줄 앞의 간격과 구별되지 않으므로 뺀다
   for (const it of items) it.text = it.parts.slice(0, it.lineEnd - it.line + 1).join('\n');
-  return { items, unreadable };
+  return { items, unreadable, title };
 }

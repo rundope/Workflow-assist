@@ -1,0 +1,90 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "chatgpt",
+    "files": [
+      "conversations-000.json",
+      "conversations-001.json"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": "2026-01-05T09:00:00.000Z",
+      "timeText": "1767603600",
+      "timeFrom": "self",
+      "speaker": "user",
+      "role": "user",
+      "text": "지어낸 시험 데이터: 첫 질문",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations-000.json",
+        "part": "gc-1",
+        "partTitle": "두 번 들어 있는 대화 (지어낸 시험 데이터)",
+        "item": "g-1",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r2",
+      "time": "2026-01-05T09:01:00.000Z",
+      "timeText": "1767603660",
+      "timeFrom": "self",
+      "speaker": "assistant",
+      "role": "assistant",
+      "text": "첫 답",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations-000.json",
+        "part": "gc-1",
+        "partTitle": "두 번 들어 있는 대화 (지어낸 시험 데이터)",
+        "item": "g-2",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r3",
+      "time": "2026-01-06T09:00:00.000Z",
+      "timeText": "1767690000",
+      "timeFrom": "self",
+      "speaker": "user",
+      "role": "user",
+      "text": "나중에 더한 질문",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations-000.json",
+        "part": "gc-1",
+        "partTitle": "두 번 들어 있는 대화 (지어낸 시험 데이터)",
+        "item": "g-3",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "file-missing",
+      "count": 1,
+      "message": "나뉜 대화 파일 1개가 없습니다. 그 안의 대화는 목록에 없습니다: conversations-002.json"
+    },
+    {
+      "code": "file-skipped",
+      "count": 1,
+      "message": "대화가 들어 있을 수 있지만 형식을 몰라 읽지 않은 파일 1개: group_chats.json"
+    },
+    {
+      "code": "duplicate-omitted",
+      "count": 1,
+      "message": "같은 대화가 여러 번 들어 있어 가장 늦게 고친 것만 남기고 1개를 뺐습니다"
+    }
+  ]
+}

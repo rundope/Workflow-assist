@@ -1,5 +1,7 @@
 /* 읽는 부분: ChatGPT 대화 export. 규격은 trace/README.md.
    대화 하나는 mapping 안의 메시지들이 parent로 이어진 나무 모양이다. current_node에서 위로 올라간 길 하나만 펼친다. */
+import { fileWarnings, olderCopies } from '../../lib/exports.mjs';
+
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const str = (v) => (typeof v === 'string' && v ? v : null);
 const base = (name) => name.split(/[\\/]/).pop();
@@ -84,7 +86,7 @@ export default {
   async read(files) {
     const records = [], used = [];
     const n = { branch: 0, fallback: 0, hidden: 0, junk: 0, empty: 0, noText: 0, badTime: 0 };
-    const sorted = candidates(files).sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+    const sorted = candidates(files).sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })), chats = [];
     for (const f of sorted) {
       let list;
       try { list = parse(f); } catch {
@@ -94,41 +96,45 @@ export default {
       }
       if (!list.some(isConversation)) continue;
       used.push(f.name);
-      for (const c of list) {
-        if (!isConversation(c)) { n.junk++; continue; }
-        const { path, fallback } = choosePath(c), onPath = new Set(path);
-        let omitted = 0;
-        for (const id of [...path, ...Object.keys(c.mapping).filter((k) => !onPath.has(k))]) {
-          const m = c.mapping[id]?.message;
-          if (m === null || m === undefined) continue; // 나무의 뿌리
-          if (!isObj(m)) { n.junk++; continue; }
-          if (!isShown(m)) { n.hidden++; continue; }
-          if (!onPath.has(id)) { omitted++; continue; }
-          const { text, attachments, unknown } = readContent(m);
-          n.junk += unknown;
-          if (!text && !attachments.length) { if (!unknown) n.empty++; continue; }
-          const t = readTime(m.create_time);
-          if (t.timeText !== null && t.time === null) n.badTime++;
-          n.noText += attachments.length;
-          records.push({
-            id: 'r' + (records.length + 1), ...t,
-            speaker: str(m.author.name) ?? m.author.role, role: m.author.role,
-            text, heading: null, attachments,
-            where: { file: f.name, part: str(c.conversation_id) ?? str(c.id), partTitle: str(c.title), item: str(m.id) ?? id, page: null, line: null, lineEnd: null },
-          });
-        }
-        n.branch += omitted;
-        if (omitted && fallback) n.fallback++;
+      for (const c of list) { if (isConversation(c)) chats.push({ f, c }); else n.junk++; }
+    }
+    const drop = olderCopies(chats.map(({ c }) => ({ id: str(c.conversation_id) ?? str(c.id), at: Number(c.update_time) })));
+    for (const [i, { f, c }] of chats.entries()) {
+      if (drop.has(i)) continue;
+      const { path, fallback } = choosePath(c), onPath = new Set(path);
+      let omitted = 0;
+      for (const id of [...path, ...Object.keys(c.mapping).filter((k) => !onPath.has(k))]) {
+        const m = c.mapping[id]?.message;
+        if (m === null || m === undefined) continue; // 나무의 뿌리
+        if (!isObj(m)) { n.junk++; continue; }
+        if (!isShown(m)) { n.hidden++; continue; }
+        if (!onPath.has(id)) { omitted++; continue; }
+        const { text, attachments, unknown } = readContent(m);
+        n.junk += unknown;
+        if (!text && !attachments.length) { if (!unknown) n.empty++; continue; }
+        const t = readTime(m.create_time);
+        if (t.timeText !== null && t.time === null) n.badTime++;
+        n.noText += attachments.length;
+        records.push({
+          id: 'r' + (records.length + 1), ...t,
+          speaker: str(m.author.name) ?? m.author.role, role: m.author.role,
+          text, heading: null, attachments,
+          where: { file: f.name, part: str(c.conversation_id) ?? str(c.id), partTitle: str(c.title), item: str(m.id) ?? id, page: null, line: null, lineEnd: null },
+        });
       }
+      n.branch += omitted;
+      if (omitted && fallback) n.fallback++;
     }
     if (!used.length) throw new Error('ChatGPT 대화 파일(conversations.json)을 찾을 수 없습니다');
     const warnings = [
+      ['duplicate-omitted', drop.size, `같은 대화가 여러 번 들어 있어 가장 늦게 고친 것만 남기고 ${drop.size}개를 뺐습니다`],
       ['branch-omitted', n.branch, `고쳐 쓰거나 다시 만들어 갈라진 다른 가지의 메시지 ${n.branch}개를 뺐습니다` + (n.fallback ? ` (대화 ${n.fallback}개는 마지막으로 본 가지를 알 수 없어 가장 늦은 가지를 골랐습니다)` : '')],
       ['hidden-omitted', n.hidden, `화면에 보이지 않는 메시지(생각 과정, 도구, 숨은 메시지) ${n.hidden}개를 뺐습니다`],
       ['junk-skipped', n.junk + n.empty, `대화로 읽을 수 없는 값 ${n.junk}개와 내용이 빈 메시지 ${n.empty}개를 건너뛰었습니다`],
       ['attachment-no-text', n.noText, `내용이 들어 있지 않은 첨부가 ${n.noText}개 있습니다`],
       ['time-unreadable', n.badTime, `읽을 수 없는 시간이 ${n.badTime}개 있습니다`],
     ].filter((w) => w[1]).map(([code, count, message]) => ({ code, count, message }));
+    warnings.unshift(...fileWarnings(files, used));
     return { format: 'trace-records', version: 1, source: { reader: 'chatgpt', files: used }, records, warnings };
   },
 };

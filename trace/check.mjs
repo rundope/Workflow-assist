@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* 시험. node trace/check.mjs          → 규격, 예시, 만들어진 읽는 부분 모두
          node trace/check.mjs claude   → 그 읽는 부분만 (아직 ready가 아니면 실패)
-   예시 하나 = readers/<이름>/samples/<예시>/ 폴더: 입력 파일들 + expected.json(정답). 폴더를 더하면 시험도 늘어난다. */
+   예시 하나 = readers/<이름>/samples/<예시>/ 폴더: 입력 파일들 + expected.json(정답). 읽지 않아야 할 파일도 함께 넣을 수 있다. 폴더를 더하면 시험도 늘어난다. */
 import { readdir, readFile } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { READERS } from './readers/index.mjs';
@@ -29,8 +29,9 @@ for (const r of READERS.filter((x) => !only || x.id === only)) {
     const at = new URL(`samples/${c.name}/`, dir), want = await json(new URL('expected.json', at));
     say(`${r.id}/${c.name} 정답의 규격`, checkRecords(want, docs));
     if (!r.ready) continue;
-    const files = [];
-    for (const n of want.source.files) files.push({ name: n, bytes: new Uint8Array(await readFile(new URL(n, at))) });
+    // 정답의 파일을 먼저, 폴더에 함께 있는 읽지 않아야 할 파일을 그 뒤에 넘긴다
+    const names = [...want.source.files, ...(await list(at)).map((e) => e.name).filter((n) => n !== 'expected.json' && !want.source.files.includes(n)).sort()], files = [];
+    for (const n of names) files.push({ name: n, bytes: new Uint8Array(await readFile(new URL(encodeURIComponent(n), at))) });
     const diff = [];
     try {
       const hits = READERS.filter((x) => x.ready && x.detect(files))[0];

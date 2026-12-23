@@ -226,7 +226,7 @@ export class Pdf {
     if (!this.trailer.has('Root')) for (const n of this.xref.keys()) { const o = await this.get(new Ref(n)).catch(() => null); if (o instanceof Map && o.get('Type')?.v === 'Catalog') this.trailer.set('Root', new Ref(n)); }
   }
 
-  async objectAt(off, want) {
+  async objectAt(off, want, hops = 0) {
     const { b } = this, lx = new Lexer(b, off), n = lx.next(); lx.next();
     const kw = lx.next();
     if (!(kw instanceof Op) || kw.v !== 'obj' || (want != null && n !== want)) throw new Error('객체 위치가 다름');
@@ -235,7 +235,7 @@ export class Pdf {
     let s = lx.p;
     if (b[s] === 13) s++; if (b[s] === 10) s++;
     let len = v.get('Length');
-    if (len instanceof Ref) len = await this.get(len).catch(() => null);
+    if (len instanceof Ref) len = await this.get(len, hops + 1).catch(() => null); // 길이가 자기 자신을 가리키는 깨진 파일은 hops에서 멈춘다
     const okEnd = (e) => { const x = new Lexer(b, e).next(); return x instanceof Op && x.v === 'endstream'; };
     let e = s + len;
     if (typeof len !== 'number' || e > b.length || !okEnd(e)) { e = find(b, 'endstream', s); if (e < 0) e = b.length; }
@@ -249,7 +249,7 @@ export class Pdf {
     if (this.cache.has(v.n)) return this.cache.get(v.n);
     const x = this.xref.get(v.n);
     let o = null;
-    if (x?.off != null) o = await this.objectAt(x.off, v.n);
+    if (x?.off != null) o = await this.objectAt(x.off, v.n, hops);
     else if (x) {
       const box = await this.get(new Ref(x.in), hops + 1);
       if (box instanceof Stream) {

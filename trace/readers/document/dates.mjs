@@ -4,7 +4,7 @@ const NUM = '(?:\\d{1,4}|[〇零一二三四五六七八九十百千廿卅元正
 const DAYNAME = '(?:초하루|초이틀|초사흘|초나흘|초닷새|초엿새|초이레|초여드레|초아흐레|초열흘|보름|그믐)';
 const MON = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
 const WDE = '(?:Mon|Tue(?:s)?|Wed(?:nes)?|Thu(?:rs?)?|Fri|Sat(?:ur)?|Sun)(?:day)?';
-const WDK = '(?:[월화수목금토일]요일|[月火水木金土日]曜日?)';
+const WDK = '(?:[월화수목금토일]요일|[월화수목금토]요(?=\\s*[)）\\]])|[月火水木金土日]曜日?)';
 const WD = `(?:\\s*,?\\s*(?:[(（\\[]\\s*(?:${WDK}|[월화수목금토일月火水木金土日]|${WDE}\\.?)\\s*[)）\\]]|${WDK}|${WDE}\\b|(?<=\\s)[월화수목금토일](?=[\\s,.:]|$)))`;
 const PRE = `(?:(?:${WDK}|${WDE}\\.?)\\s*,?\\s*)?`;
 const re = (s) => new RegExp('^' + s, 'iu');
@@ -25,11 +25,13 @@ const FORMS = [
   { re: re(`(?<y>(?:19|20)\\d{2})(?<m>\\d{2})(?<d>\\d{2})(?!\\d)`), alone: true, weak: true, valid: true },
   { re: re(`${NUM}\\s*[일日]`), no: true, alone: true, weak: true, bare: true },
 ];
-const TIME = re(`(?:T|\\s*,?\\s*)(?<ap>오전|오후|午前|午後|새벽|아침|낮|저녁|밤|[AP]\\.?M\\.?)?\\s*(?<h>\\d{1,2})(?:\\s*:\\s*(?<mi>\\d{2})(?!\\d)(?::(?<s>\\d{2})(?!\\d))?\\s*(?<ap2>[AP]\\.?M\\b\\.?)?(?<z>Z|[+-]\\d{2}:\\d{2})?|\\s*(?<ap3>[AP]\\.?M\\b\\.?)|\\s*시(?!간)(?:\\s*(?<mk>\\d{1,2})\\s*분)?)`);
+const TIME = re(`(?:T|\\s*,?\\s*)(?<ap>오전|오후|상오|하오|午前|午後|새벽|아침|낮|저녁|밤|[AP]\\.?M\\.?)?\\s*(?<h>\\d{1,2})(?:\\s*:\\s*(?<mi>\\d{2})(?!\\d)(?::(?<s>\\d{2})(?!\\d))?\\s*(?<ap2>[AP]\\.?M\\b\\.?)?(?<z>Z|[+-]\\d{2}:\\d{2})?|\\s*(?<ap3>[AP]\\.?M\\b\\.?)|\\s*시(?!간)(?:\\s*(?<mk>\\d{1,2})\\s*분)?)`);
 const RANGE = /^\s*(?:~|∼|〜|～|–|—|-|부터|to\b)\s*/iu;
 const SKY = '(?:맑음|맑고|맑다|흐림|흐리고|흐리다|비|눈|눈비|소나기|바람|구름(?:\\s*많음|\\s*조금)?|안개|갬|더움|추움|쾌청|晴|曇|雨|雪|風|sunny|cloudy|rainy?|snowy?|windy|foggy|clear|(?:영하|영상|기온)?\\s*-?\\d+(?:\\.\\d+)?\\s*(?:도|°C|℃))';
 const WEATHER = new RegExp(`^[\\s,./(（\\[|-]*(?:(?:날씨|weather)\\s*[:：]?.{0,30}|${SKY}(?:(?:\\s*(?:[,/·]|후|및|뒤)\\s*|\\s+)${SKY})*[\\s.)）\\]]*)$`, 'iu');
 const OPEN = /^[\s\[<〈《【(（■□◆◇▶▷●○◎★☆▪•·=~-]*/u;
+// 한자 바로 뒤 괄호의 한글 독음: "四月二十五日(사월이십오일)". 글자 수가 비슷할 때만 독음으로 본다
+const GLOSS = /([㐀-鿿豈-﫿]+)\(([가-힣]+)\)/gu, unGloss = (s) => s.replace(GLOSS, (all, h, k) => (k.length >= h.length && k.length <= h.length + 2 ? h.padEnd(all.length) : all));
 const SHUT = /^[\s\]>〉》】)）=~.,-]*$/u;
 const LEAD = /^\s*\.?\s*(?:[:：|\]】]|—|–|--|-(?=\s))\s*\S/u;
 const NOTED = /^([\s,.][^—:：\n]{0,28}?)(?:--|—)\s*\S/u; // "Saturday, December 24, Christmas Eve.--내용"
@@ -55,11 +57,11 @@ function iso(y, m, d) {
   return m >= 1 && x.getUTCMonth() === m - 1 && x.getUTCDate() === d ? `${pad(y, 4)}-${pad(m)}-${pad(d)}` : null;
 }
 function clock(g) {
-  const ap = (g.ap || g.ap2 || g.ap3 || '').replace(/\./g, '').toUpperCase(), noon = /^(오전|오후|午前|午後|AM|PM)$/.test(ap);
+  const ap = (g.ap || g.ap2 || g.ap3 || '').replace(/\./g, '').toUpperCase(), noon = /^(오전|오후|상오|하오|午前|午後|AM|PM)$/.test(ap);
   let h = +g.h; const mi = +(g.mi ?? g.mk ?? 0), s = g.s;
   if (ap && !noon) return null;                        // "저녁 7시"는 몇 시인지 정해지지 않으므로 날짜까지만 쓴다
   if (!noon && g.mi == null && h <= 12) return null;   // 오전·오후 없는 "3시"도 같다
-  if (noon) { if (h < 1 || h > 12) return null; h = (h % 12) + (/^(오후|午後|PM)$/.test(ap) ? 12 : 0); }
+  if (noon) { if (h < 1 || h > 12) return null; h = (h % 12) + (/^(오후|하오|午後|PM)$/.test(ap) ? 12 : 0); }
   return h < 24 && mi < 60 && !(+s > 59) ? `T${pad(h)}:${pad(mi)}${s ? ':' + s : ''}${g.z || ''}` : null;
 }
 
@@ -81,7 +83,7 @@ function matchDate(s) {
 
 /** 줄 앞에 적힌 날짜. kind: line = 날짜만 있는 줄, lead = "날짜: 내용" 꼴, start = 날짜로 시작하지만 다른 글이 이어짐 */
 export function readDate(raw) {
-  const s = raw.slice(0, 200).replace(/[_*]/g, ' ');               // 강조 표시는 자리만 남기고 지워서 원문 위치를 유지한다
+  const s = unGloss(raw.slice(0, 200).replace(/[_*]/g, ' '));               // 강조 표시는 자리만 남기고 지워서 원문 위치를 유지한다
   let at = OPEN.exec(s)[0].length;
   const label = LABEL.exec(s.slice(at));
   if (label) at += label[0].length;
@@ -99,6 +101,8 @@ export function readDate(raw) {
   }
   const rest = s.slice(end), noted = NOTED.exec(rest);
   if (noted && /\d/.test(noted[1])) time = null; // "July 20, Friday 21.--"처럼 다른 날짜가 더 적혀 있을 수 있다
+  const gloss = /^\([가-힣]+\)/.exec(raw.slice(end));
+  if (gloss && !s.slice(end, end + gloss[0].length).trim()) end += gloss[0].length; // 원문 표기에는 독음도 남긴다
   const text = raw.slice(at, end).trim();
   const kind = raw.length <= 200 && (SHUT.test(rest) || WEATHER.test(rest)) ? 'line' : !label && (LEAD.test(rest) || noted) ? 'lead' : 'start';
   if (kind !== 'line' && (m.f.alone || label)) return null;

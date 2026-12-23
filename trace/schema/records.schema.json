@@ -68,7 +68,7 @@
       "required": ["code", "count", "message"],
       "additionalProperties": false,
       "properties": {
-        "code": { "enum": ["branch-omitted", "hidden-omitted", "junk-skipped", "attachment-no-text", "time-unreadable", "line-unreadable", "page-unreadable"] },
+        "code": { "enum": ["branch-omitted", "hidden-omitted", "junk-skipped", "attachment-no-text", "time-unreadable", "line-unreadable", "page-unreadable", "file-missing", "file-skipped", "duplicate-omitted", "order-guessed"] },
         "count": { "type": "integer", "minimum": 1 },
         "message": { "type": "string", "minLength": 1 }
       }

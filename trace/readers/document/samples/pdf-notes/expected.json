@@ -1,0 +1,39 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "document",
+    "files": [
+      "notes.pdf"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": null,
+      "timeText": null,
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "Made-up test data for an annotated page.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "notes.pdf",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": 1,
+        "line": null,
+        "lineEnd": null
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "hidden-omitted",
+      "count": 2,
+      "message": "본문이 아닌 글을 뺐습니다: 입력 양식에 채운 값 1개, 주석 1개"
+    }
+  ]
+}

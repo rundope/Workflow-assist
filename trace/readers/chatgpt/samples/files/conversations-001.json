@@ -1,0 +1,54 @@
+[
+  {
+    "id": "gc-1",
+    "conversation_id": "gc-1",
+    "title": "두 번 들어 있는 대화 (지어낸 시험 데이터)",
+    "update_time": 1767603660.0,
+    "mapping": {
+      "root": {
+        "id": "root",
+        "message": null,
+        "parent": null
+      },
+      "g-1": {
+        "id": "g-1",
+        "message": {
+          "id": "g-1",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1767603600.0,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "지어낸 시험 데이터: 첫 질문"
+            ]
+          },
+          "recipient": "all",
+          "metadata": {}
+        },
+        "parent": "root"
+      },
+      "g-2": {
+        "id": "g-2",
+        "message": {
+          "id": "g-2",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1767603660.0,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "첫 답"
+            ]
+          },
+          "recipient": "all",
+          "metadata": {}
+        },
+        "parent": "g-1"
+      }
+    },
+    "current_node": "g-2"
+  }
+]

@@ -1,7 +1,7 @@
 /* 공통 양식 → Sheet 표. Exmap이 읽는 열 이름을 쓴다. 브라우저에서 그대로 동작한다. */
 import { LEVELS } from './bundle.mjs';
 
-const where = ({ time, where: w }) => [w.partTitle || w.file, w.page && `${w.page}쪽`, w.line && (w.line === w.lineEnd ? `${w.line}줄` : `${w.line}~${w.lineEnd}줄`), time && time.slice(0, 16).replace('T', ' ')].filter(Boolean).join(' ');
+const where = ({ time, where: w }) => [w.partTitle || w.file, w.page && `${w.page}쪽`, w.line && (w.line === w.lineEnd ? `${w.line}줄` : `${w.line}~${w.lineEnd}줄`), time && time.slice(0, 16).replace('T', ' ') + (/T.*(?:Z|[+-]00:00)$/.test(time) ? ' UTC' : '')].filter(Boolean).join(' ');
 const cellTag = (s) => '#' + s.replace(/\s*[,;|·]+\s*/g, '/').replace(/#/g, '').trim(); // Exmap이 태그를 나누는 글자는 /로 바꾼다
 const one = (s) => s.replace(/\s*;\s*/g, ', '); // ;은 여러 값을 나누는 글자로 쓴다
 
@@ -15,7 +15,7 @@ export function toSheets(doc) {
     b.id, ...['level1', 'level2', 'level3'].map((k, i) => (b[k] ? tag(names[i], b[k]) : '')), b.summary,
     b.date ? (b.date.start === b.date.end ? b.date.start : `${b.date.start} ~ ${b.date.end}`) : '',
     b.links.map((l) => l.from).join('; '), b.links.map((l) => l.relation).join('; '), b.links.map((l) => one(l.reason.trim()) || '(확인 필요)').join('; '),
-    [...new Set(b.sources.map(where))].join('; '), b.needsCheck.map(one).join('; '),
+    [...new Set(b.sources.map((s) => one(where(s))))].join('; '), b.needsCheck.map(one).join('; '),
     ...groups.map((g) => b.tags.filter((t) => t.group === g).map((t) => tag(g, t.name)).join(', ')),
   ]);
   const by = (c) => c.bundles.join(', ') || '전체';

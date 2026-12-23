@@ -4,15 +4,27 @@ import { josa } from './josa.mjs';
 
 const NUM = '(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)', val = (s) => Number(s.replace(/,/g, '')), dec = (s) => (s.split('.')[1] || '').length;
 const UNIT = '([a-zA-Zµμ°℃%Å]+(?:\\/[a-zA-Zµμ]+)?|표|명|인|원|개|장|마리)?', show = (n) => String(+n.toFixed(6));
+// 단위가 바뀌는 식(500 µL + 1 mL = 1.5 mL)과 천·만이 붙은 수는 숫자만으로 맞춰 볼 수 없으므로 건너뛴다
+const unitOf = (s) => (/^\s*([a-zA-Zµμ°℃%Å]+(?:\/[a-zA-Zµμ]+)?|[백천만억조])/.exec(s)?.[1] || '').replace(/μ/g, 'µ');
+function converts(op, units, total) {
+  if ([...units, total].some((u) => /[백천만억조]/.test(u))) return true;
+  const known = units.filter(Boolean);
+  if (op === '+') return new Set([...known, total].filter(Boolean)).size > 1;
+  if (!total || !known.length) return false;
+  const per = known.find((u) => u.includes('/')); // 10 ng/µL × 5 µL = 50 ng
+  if (per && per !== total) { const [a, b] = per.split('/'); return a !== total || known.some((u) => u !== per && u !== b); }
+  return !known.includes(total);
+}
 const differs = (got, text) => Math.abs(got - val(text)) > 0.5 * 10 ** -dec(text) + 1e-9;
 
 export function numberChecks(text) {
   const out = [];
   for (const line of text.split('\n')) {
-    for (const m of line.matchAll(new RegExp(`(?<![\\d.,])${NUM}\\s*${UNIT}((?:\\s*[+×xX*]\\s*${NUM}\\s*(?:[a-zA-Zµμ]+|[가-힣]{1,2})?)+)\\s*=\\s*(?:총\\s*)?${NUM}(?!\\s*[+×xX*/\\-]\\s*\\d)`, 'gu'))) {
+    for (const m of line.matchAll(new RegExp(`(?<![\\d.,])${NUM}\\s*${UNIT}((?:\\s*[+×xX*]\\s*${NUM}\\s*(?:[a-zA-Zµμ]+|[가-힣]{1,2})?)+)\\s*=\\s*(?:총\\s*)?${NUM}(?![\\d.,]*\\d)(?!\\s*[+×xX*/\\-]\\s*\\d)`, 'gu'))) {
       const rest = [...m[3].matchAll(new RegExp(`([+×xX*])\\s*${NUM}`, 'gu'))], ops = new Set(rest.map((r) => (r[1] === '+' ? '+' : '×')));
       if (ops.size !== 1) continue; // 더하기와 곱하기가 섞인 식은 건너뛴다
       const op = [...ops][0], got = rest.reduce((a, r) => (op === '+' ? a + val(r[2]) : a * val(r[2])), val(m[1])), total = m.at(-1);
+      if (converts(op, [unitOf(line.slice(m.index + m[1].length)), ...rest.map((r) => unitOf(m[3].slice(r.index + r[0].length)))], unitOf(line.slice(m.index + m[0].length)))) continue;
       if (differs(got, total)) out.push(`${[m[1], ...rest.map((r) => r[2])].join(` ${op} `)} = ${show(got)}인데 원문에는 ${josa(total, '으로', '로')} 적혀 있음`);
     }
     for (const m of line.matchAll(new RegExp(`(?<![\\d.,])${NUM}\\s*([a-zA-Zµμ]+|원|명|개|장)\\s*씩[^\\d\\n]{0,20}?(?<![\\d.,])(\\d+)\\s*(?:개|번|회|명|장|곳|마리|tube|well|vial)[^\\d\\n]{0,24}?(?:총|합계|모두|전부)\\s*${NUM}\\s*([a-zA-Zµμ]+|원|명|개|장)`, 'gu'))) {

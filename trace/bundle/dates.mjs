@@ -46,7 +46,7 @@ export function resolveDays(records, { startDate = null, utcOffset = null } = {}
     const add = (code, message) => checks.push({ code, message, records: run.ids }), prev = prevOf.get(run.key), chat = /^\d{4}-\d{2}-\d{2}T/.test(run.text) || /^\d+(\.\d+)?$/.test(run.text);
     const p = chat ? null : parts(run.text);
     let day = run.time ? run.time.slice(0, 10) : null;
-    if (/Z$/.test(run.time || '')) { if (utcOffset) day = new Date(Date.parse(run.time) + shift).toISOString().slice(0, 10); else utc.push(...run.ids); }
+    if (/(?:Z|[+-]00:00)$/.test(run.time || '')) { if (utcOffset) day = new Date(Date.parse(run.time) + shift).toISOString().slice(0, 10); else utc.push(...run.ids); }
     if (!day && p) {
       if (p.y !== null) { day = iso(p.y, p.mo, p.d); if (!day) add('date-unreadable', `"${run.text}"은 달력에 없는 날짜임`); }
       else {

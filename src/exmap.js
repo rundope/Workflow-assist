@@ -2211,7 +2211,7 @@
     });
     left.addEventListener('change', (ev) => {
       const t = ev.target;
-      if (t.matches('[data-uichk]')) { ui[t.dataset.uichk] = t.checked; persistUI(); renderCanvas(); }
+      if (t.matches('[data-uichk]')) { ui[t.dataset.uichk] = t.checked; persistUI(); if (t.dataset.uichk === 'edges' && relUsed().length) { renderLeft(); $('[data-uichk=edges]').focus(); } renderCanvas(); } // 선 모양의 뜻은 왼쪽 패널에 있다
       else if (t.matches('[data-br]')) { ui[t.dataset.br] = t.value; persistUI(); fitted = false; renderAll(); requestAnimationFrame(fit); }
       else if (t.matches('[data-dm-tagpick]')) { ui.tag = t.value || null; persistUI(); fitted = false; renderAll(); requestAnimationFrame(fit); }
     });

@@ -1,0 +1,281 @@
+[
+  "대화가 아닌 값",
+  {
+    "id": "conv-p",
+    "title": "가상 새 관찰 (지어낸 시험 데이터)",
+    "current_node": "p12",
+    "mapping": {
+      "p0": {
+        "id": "p0",
+        "message": null,
+        "parent": null
+      },
+      "p1": {
+        "id": "p1",
+        "message": {
+          "id": "p1",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1767600500,
+          "content": {
+            "content_type": "multimodal_text",
+            "parts": [
+              "사진 두 장과 메모야.",
+              {
+                "content_type": "image_asset_pointer",
+                "asset_pointer": "sediment://file_EX1",
+                "size_bytes": 1000,
+                "width": 10,
+                "height": 10
+              },
+              {
+                "content_type": "image_asset_pointer",
+                "asset_pointer": "file-service://file-EX2",
+                "size_bytes": 1000,
+                "width": 10,
+                "height": 10
+              },
+              "무슨 새야?"
+            ]
+          },
+          "metadata": {
+            "attachments": [
+              {
+                "id": "file_EX1",
+                "name": "bird.png",
+                "mime_type": "image/png"
+              },
+              {
+                "id": "file-EX3",
+                "name": "memo.pdf",
+                "mime_type": "application/pdf"
+              }
+            ]
+          }
+        },
+        "parent": "p0"
+      },
+      "p2": {
+        "id": "p2",
+        "message": {
+          "id": "p2",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1767600501,
+          "content": {
+            "content_type": "thoughts",
+            "thoughts": [
+              {
+                "summary": "지어낸 생각",
+                "content": "지어낸 생각"
+              }
+            ]
+          },
+          "metadata": {}
+        },
+        "parent": "p1"
+      },
+      "p3": {
+        "id": "p3",
+        "message": {
+          "id": "p3",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1767600502,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "{\"query\":\"지어낸 검색\"}"
+            ]
+          },
+          "metadata": {},
+          "recipient": "example.search"
+        },
+        "parent": "p2"
+      },
+      "p4": {
+        "id": "p4",
+        "message": {
+          "id": "p4",
+          "author": {
+            "role": "tool"
+          },
+          "create_time": 1767600503,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "지어낸 도구 출력"
+            ]
+          },
+          "metadata": {}
+        },
+        "parent": "p3"
+      },
+      "p5": {
+        "id": "p5",
+        "message": {
+          "id": "p5",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1767600504.125,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              {
+                "content_type": "text",
+                "text": "참새입니다.\n꼬리가 짧습니다."
+              }
+            ]
+          },
+          "metadata": {},
+          "recipient": "all"
+        },
+        "parent": "p4"
+      },
+      "p6": {
+        "id": "p6",
+        "message": {
+          "id": "p6",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1767600600,
+          "content": {
+            "content_type": "multimodal_text",
+            "parts": [
+              {
+                "content_type": "audio_transcription",
+                "text": "울음소리는 어때?",
+                "direction": "in"
+              },
+              {
+                "content_type": "real_time_user_audio_video_asset_pointer",
+                "audio_asset_pointer": {
+                  "content_type": "audio_asset_pointer",
+                  "asset_pointer": "sediment://file_EX4",
+                  "format": "wav"
+                }
+              }
+            ]
+          },
+          "metadata": {}
+        },
+        "parent": "p5"
+      },
+      "p7": {
+        "id": "p7",
+        "message": {
+          "id": "p7",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1767600601,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              ""
+            ]
+          },
+          "metadata": {}
+        },
+        "parent": "p6"
+      },
+      "p8": {
+        "id": "p8",
+        "message": {
+          "id": "p8",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1767600602000,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "짹짹 소리를 냅니다."
+            ]
+          },
+          "metadata": {}
+        },
+        "parent": "p7"
+      },
+      "p9": {
+        "id": "p9",
+        "message": {
+          "id": "p9",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1767600603,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "숨은 글"
+            ]
+          },
+          "metadata": {
+            "is_visually_hidden_from_conversation": true
+          }
+        },
+        "parent": "p8"
+      },
+      "p10": {
+        "id": "p10",
+        "message": {
+          "id": "p10",
+          "author": {
+            "role": "user"
+          },
+          "create_time": "2026-01-05",
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "고마워."
+            ]
+          },
+          "metadata": {}
+        },
+        "parent": "p9"
+      },
+      "p11": {
+        "id": "p11",
+        "message": {
+          "id": "p11",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1767600610,
+          "content": {
+            "content_type": "multimodal_text",
+            "parts": [
+              "네.",
+              {
+                "content_type": "made_up_part"
+              }
+            ]
+          },
+          "metadata": {}
+        },
+        "parent": "p10"
+      },
+      "p12": {
+        "id": "p12",
+        "message": {
+          "author": {
+            "role": "user"
+          },
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "끝."
+            ]
+          }
+        },
+        "parent": "p11"
+      }
+    }
+  }
+]

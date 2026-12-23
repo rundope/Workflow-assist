@@ -1,0 +1,145 @@
+[
+  {
+    "id": "conv-c",
+    "conversation_id": "conv-c",
+    "title": "가상 우산 고르기 (지어낸 시험 데이터)",
+    "create_time": 1767600000,
+    "update_time": 1767600900,
+    "current_node": "gone",
+    "mapping": {
+      "c0": {
+        "id": "c0",
+        "message": null,
+        "parent": null
+      },
+      "c1": {
+        "id": "c1",
+        "message": {
+          "id": "c1",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1767600300,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "큰 우산이 나아?"
+            ]
+          },
+          "metadata": {}
+        },
+        "parent": "c0"
+      },
+      "c2": {
+        "id": "c2",
+        "message": {
+          "id": "c2",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1767600310,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "바람이 세면 작은 것이 낫습니다."
+            ]
+          },
+          "metadata": {}
+        },
+        "parent": "c1"
+      },
+      "c3": {
+        "id": "c3",
+        "message": {
+          "id": "c3",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1767600320,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "접는 우산이 나아?"
+            ]
+          },
+          "metadata": {}
+        },
+        "parent": "c0"
+      },
+      "c4": {
+        "id": "c4",
+        "message": {
+          "id": "c4",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": null,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "들고 다니기 편합니다."
+            ]
+          },
+          "metadata": {}
+        },
+        "parent": "c3"
+      }
+    }
+  },
+  {
+    "id": "conv-d",
+    "conversation_id": "conv-d",
+    "title": "가상 산책 길 (지어낸 시험 데이터)",
+    "create_time": 1767600000,
+    "update_time": 1767600900,
+    "current_node": "d2",
+    "mapping": {
+      "d0": {
+        "id": "d0",
+        "message": null,
+        "parent": null,
+        "children": [
+          "d1"
+        ]
+      },
+      "d1": {
+        "id": "d1",
+        "message": {
+          "id": "d1",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1767600400,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "30분 산책 길 추천해 줘."
+            ]
+          },
+          "metadata": {}
+        },
+        "children": [
+          "d2"
+        ]
+      },
+      "d2": {
+        "id": "d2",
+        "message": {
+          "id": "d2",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1767600405.5,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "강가 길을 권합니다."
+            ]
+          },
+          "metadata": {}
+        },
+        "children": []
+      }
+    }
+  }
+]

@@ -1,0 +1,192 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "chatgpt",
+    "files": [
+      "conversations.json"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": "2026-01-05T08:08:20.000Z",
+      "timeText": "1767600500",
+      "timeFrom": "self",
+      "speaker": "user",
+      "role": "user",
+      "text": "사진 두 장과 메모야.\n무슨 새야?",
+      "heading": null,
+      "attachments": [
+        {
+          "name": "bird.png",
+          "text": null
+        },
+        {
+          "name": "file-service://file-EX2",
+          "text": null
+        },
+        {
+          "name": "memo.pdf",
+          "text": null
+        }
+      ],
+      "where": {
+        "file": "conversations.json",
+        "part": "conv-p",
+        "partTitle": "가상 새 관찰 (지어낸 시험 데이터)",
+        "item": "p1",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r2",
+      "time": "2026-01-05T08:08:24.125Z",
+      "timeText": "1767600504.125",
+      "timeFrom": "self",
+      "speaker": "assistant",
+      "role": "assistant",
+      "text": "참새입니다.\n꼬리가 짧습니다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations.json",
+        "part": "conv-p",
+        "partTitle": "가상 새 관찰 (지어낸 시험 데이터)",
+        "item": "p5",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r3",
+      "time": "2026-01-05T08:10:00.000Z",
+      "timeText": "1767600600",
+      "timeFrom": "self",
+      "speaker": "user",
+      "role": "user",
+      "text": "울음소리는 어때?",
+      "heading": null,
+      "attachments": [
+        {
+          "name": "sediment://file_EX4",
+          "text": null
+        }
+      ],
+      "where": {
+        "file": "conversations.json",
+        "part": "conv-p",
+        "partTitle": "가상 새 관찰 (지어낸 시험 데이터)",
+        "item": "p6",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r4",
+      "time": null,
+      "timeText": "1767600602000",
+      "timeFrom": null,
+      "speaker": "assistant",
+      "role": "assistant",
+      "text": "짹짹 소리를 냅니다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations.json",
+        "part": "conv-p",
+        "partTitle": "가상 새 관찰 (지어낸 시험 데이터)",
+        "item": "p8",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r5",
+      "time": null,
+      "timeText": "2026-01-05",
+      "timeFrom": null,
+      "speaker": "user",
+      "role": "user",
+      "text": "고마워.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations.json",
+        "part": "conv-p",
+        "partTitle": "가상 새 관찰 (지어낸 시험 데이터)",
+        "item": "p10",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r6",
+      "time": "2026-01-05T08:10:10.000Z",
+      "timeText": "1767600610",
+      "timeFrom": "self",
+      "speaker": "assistant",
+      "role": "assistant",
+      "text": "네.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations.json",
+        "part": "conv-p",
+        "partTitle": "가상 새 관찰 (지어낸 시험 데이터)",
+        "item": "p11",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r7",
+      "time": null,
+      "timeText": null,
+      "timeFrom": null,
+      "speaker": "user",
+      "role": "user",
+      "text": "끝.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations.json",
+        "part": "conv-p",
+        "partTitle": "가상 새 관찰 (지어낸 시험 데이터)",
+        "item": "p12",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "hidden-omitted",
+      "count": 4,
+      "message": "화면에 보이지 않는 메시지 4개를 뺐습니다"
+    },
+    {
+      "code": "junk-skipped",
+      "count": 3,
+      "message": "대화로 읽을 수 없는 값 2개와 내용이 빈 메시지 1개를 건너뛰었습니다"
+    },
+    {
+      "code": "attachment-no-text",
+      "count": 4,
+      "message": "내용이 들어 있지 않은 첨부가 4개 있습니다"
+    },
+    {
+      "code": "time-unreadable",
+      "count": 2,
+      "message": "읽을 수 없는 시간이 2개 있습니다"
+    }
+  ]
+}

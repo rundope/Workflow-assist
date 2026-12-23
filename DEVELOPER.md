@@ -154,6 +154,7 @@ api.load(doc); const doc = api.getDoc(); const svg = api.exportSVG();
 
 - `traceCols`: `묶음 ID`와 `요약` 열이 있을 때만 묶음 표로 봅니다. 다른 표의 동작은 바뀌지 않습니다.
 - `REL`: 관계 종류별 선 모양. `edges[].relation`이 없는 연결은 예전 모양 그대로입니다.
+- `columnRoutes`: 같은 기둥 안의 연결선. 선마다 세로 자리와 카드에 닿는 높이를 나눕니다. 경로는 `M`·`L`·`Q`와 좌표 쌍만 씁니다(`tools/exmap-render.mjs`가 끝의 두 점으로 화살촉 방향을 정함).
 - `flowOf`: 누른 카드의 앞뒤 흐름. 모든 데이터에서 동작하며 내보낸 그림에는 들어가지 않습니다(`focusOff`).
 - 노드의 `until`, `check`, `where`는 묶음 표에서만 생깁니다.
 - 노트용 위젯(`tools/exmap-widget.mjs`)은 관계 종류를 아직 구분하지 않고 모두 점선 화살표로 그립니다.

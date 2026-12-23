@@ -1649,6 +1649,34 @@
     }
     return out.size ? out : null;
   }
+  /* 같은 기둥 안의 연결선 (2026-12-23 DH: 곡선이 화살촉 옆면에 닿고 서로 겹쳐 이상하게 연결된 것처럼 보임).
+   * 카드 오른쪽으로 나가 세로로 내려간 뒤 수평으로 들어간다. 세로 자리는 겹치는 선마다 나누고(긴 선이 바깥),
+   * 한 카드에 닿는 높이도 나눈다. 위로 가는 선은 위쪽, 아래로 가는 선은 아래쪽이라 서로 가로지르지 않는다. */
+  function columnRoutes(links, items) {
+    const ports = new Map(), out = new Map(), right = (x) => x.x + x.w, mid = (x) => x.y + x.h / 2;
+    const port = (it, o) => { if (!ports.has(it)) ports.set(it, []); ports.get(it).push(o); return o; };
+    const cols = links.filter(({ a, b }) => a !== b && b.x < a.x + a.w + 6 && b.x + b.w > a.x - 6).map((l) => {
+      const span = Math.abs(mid(l.a) - mid(l.b)), up = mid(l.b) < mid(l.a);
+      return { ...l, span, up, lo: Math.min(mid(l.a), mid(l.b)), hi: Math.max(mid(l.a), mid(l.b)), lane: 0 };
+    }).sort((p, q) => p.span - q.span);
+    const near = (p, q) => p.a.x < right(q.a) && q.a.x < right(p.a);
+    cols.forEach((c, i) => { for (const o of cols.slice(0, i)) if (near(c, o) && c.lo < o.hi - 1 && o.lo < c.hi - 1) c.lane = Math.max(c.lane, o.lane + 1); });
+    for (const c of cols) { c.pa = port(c.a, { dir: c.up ? -1 : 1, lane: c.lane }); c.pb = port(c.b, { dir: c.up ? 1 : -1, lane: c.lane }); }
+    // 같은 카드의 오른쪽에서 다른 기둥으로 오가는 선도 높이를 나눈다
+    for (const l of links) for (const [it, on] of [[l.a, l.b.x >= right(l.a) + 6], [l.b, right(l.b) <= l.a.x - 6]]) if (on && ports.has(it)) out.set(l, port(it, { dir: 0, lane: 0 }));
+    for (const [it, list] of ports) {
+      list.sort((p, q) => p.dir - q.dir || (p.dir < 0 ? p.lane - q.lane : q.lane - p.lane));
+      const h = list.length > 3 ? it.h : Math.min(it.h, 64);
+      list.forEach((o, i) => { o.y = it.y + h * (i + 1) / (list.length + 1); });
+    }
+    const most = Math.max(0, ...cols.map((c) => c.lane)), step = Math.min(10, (compact ? 24 : 40) / (most || 1));
+    for (const c of cols) {
+      const x1 = right(c.a), x2 = right(c.b), y1 = c.pa.y, y2 = c.pb.y, dir = y2 > y1 ? 1 : -1, k = Math.min(8, Math.abs(y2 - y1) / 2);
+      const x = Math.max(...items.filter((it) => it.x < x1 && right(it) > c.a.x && it.y < Math.max(y1, y2) && it.y + it.h > Math.min(y1, y2)).map(right), x1, x2) + 22 + c.lane * step;
+      out.set(c.e, { x, d: `M${x1} ${y1}L${x - k} ${y1}Q${x} ${y1} ${x} ${y1 + dir * k}L${x} ${y2 - dir * k}Q${x} ${y2} ${x - k} ${y2}L${x2} ${y2}` });
+    }
+    return out;
+  }
   function renderCanvas() {
     if (!svg) return;
     const s = C.style(), dark = isDark(), P = white ? WHITE : DARK;
@@ -1664,7 +1692,7 @@
     const ink = dark ? P.ink : (s.textColor || '#1A1A1A'), ink2 = dark ? P.ink2 : '#5C6672';
     const edgeCol = dark ? P.edge : '#5C6672', ideaCol = dark ? P.idea : '#6F52A6';
     const mk = (id, fill, size) => svgEl('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: size, markerHeight: size, orient: 'auto-start-reverse' }, [svgEl('path', { d: 'M0 0L10 5L0 10z', fill })]);
-    const dot = (id, fill) => svgEl('marker', { id, viewBox: '0 0 10 10', refX: 5, refY: 5, markerWidth: 5, markerHeight: 5 }, [svgEl('circle', { cx: 5, cy: 5, r: 4, fill })]);
+    const dot = (id, fill, size = 5) => svgEl('marker', { id, viewBox: '0 0 10 10', refX: 5, refY: 5, markerWidth: size, markerHeight: size }, [svgEl('circle', { cx: 5, cy: 5, r: 4, fill })]);
     fig.appendChild(svgEl('defs', {}, [mk('dm-arrow', edgeCol, 7), mk('dm-arrow-idea', ideaCol, 7), mk('dm-arrow-date', dark ? P.ink3 : '#B4BCC8', 6), dot('dm-dot', edgeCol), dot('dm-dot-idea', ideaCol)]));
     const stroke = s.stroke || '#1A1A1A', sw = s.strokeWidth || 1.2, rad = s.radius == null ? 4 : s.radius;
     const back = svgEl('g'), mid = svgEl('g'), front = svgEl('g');
@@ -1776,40 +1804,47 @@
       const inst = new Map();
       for (const it of lay.items) { if (!inst.has(it.n.id)) inst.set(it.n.id, []); inst.get(it.n.id).push(it); }
       const flow = focusOff ? null : flowOf(ui.sel);
+      const links = [];
       for (const e of doc.edges) {
         const A = inst.get(e.from), B = inst.get(e.to);
         if (!A || !B) continue;
         let a = A[0], b = B[0];
         for (const x of A) { const y = B.find((z) => z.g.key === x.g.key); if (y) { a = x; b = y; break; } }
+        links.push({ e, a, b });
+      }
+      if (flow && dark) fig.querySelector('defs').append(mk('dm-arrow-on', P.accent, 4.5), dot('dm-dot-on', P.accent, 3)); // 강조된 선은 화살촉도 같은 색
+      const routes = columnRoutes(links, lay.items);
+      for (const l of links) {
+        const { e, a, b } = l, side = routes.get(l);
         const idea = e.kind === 'idea';
         /* 연결선 모양 (2026-12-21 DH: 옆 기둥으로 가는 선이 수평 직선이 되어 출발·도착이 안 보임).
          * 원인: 두 카드의 가운데 높이가 같으면 제어점도 같은 높이라 베지어가 직선이 되고, 짧은 기둥 사이에서 가지 괄호선과 겹쳤다
          * (카드를 펼치면 출발 카드의 가운데가 내려가 S자 곡선이 되어 잘 보였음).
          * 고친 것: ① 출발은 카드 오른쪽 가장자리 아래쪽(3/4 높이), 도착은 왼쪽 가장자리 위쪽(1/3 높이)으로 높이를 늘 어긋나게 둠
          *         ② 같은 높이여도 위로 휘는 활 모양 ③ 출발점에 점, 도착점에 화살촉 ④ 연결선을 켜면 기둥 사이를 넓힘
-         *         ⑤ 도착 카드가 같은 기둥(겹치는 가로 범위)에 있으면 오른쪽으로 돌아 들어가고, 왼쪽에 있으면 왼쪽으로 돌아감 */
+         *         ⑤ 도착 카드가 같은 기둥(겹치는 가로 범위)에 있으면 오른쪽으로 돌아 들어가고(columnRoutes), 왼쪽에 있으면 왼쪽으로 돌아감 */
         const ay = (f) => a.y + Math.min(a.h, 64) * f, by = (f) => b.y + Math.min(b.h, 64) * f;
         let d;
         if (b.x >= a.x + a.w + 6) { // 오른쪽 기둥·칸으로
-          const p1 = { x: a.x + a.w, y: ay(0.72) }, p2 = { x: b.x, y: by(0.34) };
+          const p1 = { x: a.x + a.w, y: side ? side.y : ay(0.72) }, p2 = { x: b.x, y: by(0.34) };
           const dx = Math.max(28, (p2.x - p1.x) * 0.45);
           const bow = Math.abs(p2.y - p1.y) < 24 ? Math.min(70, 22 + (p2.x - p1.x) * 0.06) : 0; // 높이가 비슷하면 위로 휘게
           d = `M${p1.x} ${p1.y}C${p1.x + dx} ${p1.y - bow} ${p2.x - dx} ${p2.y - bow} ${p2.x} ${p2.y}`;
         } else if (b.x + b.w <= a.x - 6) { // 왼쪽으로 (거꾸로 가는 연결)
-          const p1 = { x: a.x, y: ay(0.72) }, p2 = { x: b.x + b.w, y: by(0.34) };
+          const p1 = { x: a.x, y: ay(0.72) }, p2 = { x: b.x + b.w, y: side ? side.y : by(0.34) };
           const dx = Math.max(28, (p1.x - p2.x) * 0.45);
           const bow = Math.min(70, 22 + (p1.x - p2.x) * 0.06);
           d = `M${p1.x} ${p1.y}C${p1.x - dx} ${p1.y + bow} ${p2.x + dx} ${p2.y + bow} ${p2.x} ${p2.y}`;
         } else { // 같은 기둥: 오른쪽으로 돌아 들어감
-          const down = b.y >= a.y;
-          const p1 = { x: a.x + a.w, y: ay(down ? 0.72 : 0.28) }, p2 = { x: b.x + b.w, y: by(down ? 0.34 : 0.66) };
-          const ox = Math.max(p1.x, p2.x) + 22 + Math.min(40, Math.abs(p2.y - p1.y) * 0.06);
-          d = `M${p1.x} ${p1.y}C${ox} ${p1.y} ${ox} ${p2.y} ${p2.x} ${p2.y}`;
+          const way = routes.get(e);
+          if (!way) continue;
+          d = way.d;
+          lay.edgeRight = Math.max(lay.edgeRight || 0, way.x);
         }
         const rel = REL[e.relation], on = flow && flow.has(e), arrows = !rel || rel.arrow;
         const p = svgEl('path', { d, fill: 'none', stroke: idea ? ideaCol : edgeCol, 'stroke-width': rel ? rel.w : 1.2, 'stroke-opacity': dark ? 0.8 : 1, 'stroke-dasharray': rel ? rel.dash : idea ? '4 3' : (dark ? '5 4' : null), 'marker-start': !arrows ? null : idea ? 'url(#dm-dot-idea)' : 'url(#dm-dot)', 'marker-end': !arrows ? null : idea ? 'url(#dm-arrow-idea)' : 'url(#dm-arrow)', class: 'dm-edge' });
         // 카드를 눌렀을 때: 그 카드로 들어오고 나가는 흐름은 진하게, 나머지는 흐리게
-        if (flow) { p.setAttribute('opacity', on ? 1 : 0.15); if (on) { p.setAttribute('stroke-width', (rel ? rel.w : 1.2) + 1); p.setAttribute('stroke-opacity', 1); if (dark) p.setAttribute('stroke', P.accent); } }
+        if (flow) { p.setAttribute('opacity', on ? 1 : 0.15); if (on) { p.setAttribute('stroke-width', (rel ? rel.w : 1.2) + 1); p.setAttribute('stroke-opacity', 1); if (dark) p.setAttribute('stroke', P.accent); if (arrows && dark) { p.setAttribute('marker-start', 'url(#dm-dot-on)'); p.setAttribute('marker-end', 'url(#dm-arrow-on)'); } } }
         else if (rel && rel.op < 1) p.setAttribute('opacity', rel.op);
         mid.appendChild(p);
       }
@@ -1882,6 +1917,7 @@
     if (lay.root && !lay.root.hidden) add(lay.root.x, lay.root.y, lay.root.w, lay.root.h);
     if (lay.axis) add(0, 0, lay.axis.width, lay.axis.bottom);
     if (x1 === Infinity) return { x: 0, y: 0, w: 400, h: 300 };
+    if (ui.edges && lay.edgeRight) x2 = Math.max(x2, lay.edgeRight + 2);
     return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
   }
   function applyView() {

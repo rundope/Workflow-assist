@@ -43,13 +43,17 @@ export function findSpeakers(sections) {
     const seq = lines.map(labelOf).filter(Boolean).map((x) => core(x.label)).filter(isName3);
     if (seq.some((n, i) => { const j = seq.indexOf(n); return j < i && seq.slice(j, i).some((x) => x !== n); })) seq.forEach((n) => talk.add(n));
   }
+  // "○이름 의원" 꼴이 여러 번 나오는 회의록에서는, 성명 목록에 없는 이름과 직함 앞에 기관 이름이 붙은 꼴도 말한 사람으로 본다
+  const minutes = sections.flat().filter((l) => { const m = MARK.exec(l); return m && new RegExp(`^(?:${ROLE}\\s+${NAME3}|${NAME3}\\s*${ROLE})\\s`, 'u').test(l.slice(m[0].length)); }).length >= 3;
+  const inMinutes = new RegExp(`^((?:[가-힣]{2,14})?${ROLE}\\s+[가-힣]{2,4}|[가-힣]{2,4}\\s+${ROLE})(?:\\s+|$)(.*)$`, 'su');
   /** 이 줄에서 말이 시작되면 { speaker, body } */
   return (line) => {
     const mark = MARK.exec(line);
     if (mark) {
       const s = line.slice(mark[0].length);
       const m = new RegExp(`^(${ROLE}\\s*[(（]\\s*${NAME}\\s*[)）]|${ROLE}\\s+${NAME3}|${NAME3}\\s*${ROLE})(?:\\s*[:：]\\s*|\\s+|$)(.*)$`, 'su').exec(s)
-        || new RegExp(`^(${ROLE}\\s+${NAME}|${NAME}\\s+${ROLE}|${ROLE})(?:\\s*[:：]\\s*|\\s{2,}|$)(.*)$`, 'su').exec(s);
+        || new RegExp(`^(${ROLE}\\s+${NAME}|${NAME}\\s+${ROLE}|${ROLE})(?:\\s*[:：]\\s*|\\s{2,}|$)(.*)$`, 'su').exec(s)
+        || (minutes && inMinutes.exec(s));
       if (m && !m[1].split(/[\s(（)）]+/).some((w) => NOTNAME.test(w)) && !(m[2] && nameList(m[2]))) return { speaker: m[1].trim(), body: m[2] };
     }
     const x = labelOf(mark ? line.slice(mark[0].length) : line);

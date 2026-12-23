@@ -31,14 +31,15 @@ const SKY = '(?:맑음|맑고|맑다|흐림|흐리고|흐리다|비|눈|눈비|�
 const WEATHER = new RegExp(`^[\\s,./(（\\[|-]*(?:(?:날씨|weather)\\s*[:：]?.{0,30}|${SKY}(?:(?:\\s*(?:[,/·]|후|및|뒤)\\s*|\\s+)${SKY})*[\\s.)）\\]]*)$`, 'iu');
 const OPEN = /^[\s\[<〈《【(（■□◆◇▶▷●○◎★☆▪•·=~-]*/u;
 // 한자 바로 뒤 괄호의 한글 독음: "四月二十五日(사월이십오일)". 글자 수가 비슷할 때만 독음으로 본다
-const GLOSS = /([㐀-鿿豈-﫿]+)\(([가-힣]+)\)/gu, unGloss = (s) => s.replace(GLOSS, (all, h, k) => (k.length >= h.length && k.length <= h.length + 2 ? h.padEnd(all.length) : all));
+const GLOSS = /([㐀-鿿豈-﫿]+)\(([가-힣]+)\)/gu;
+export const unGloss = (s) => s.replace(GLOSS, (all, h, k) => (k.length >= h.length && k.length <= h.length + 2 ? h.padEnd(all.length) : all));
 const SHUT = /^[\s\]>〉》】)）=~.,-]*$/u;
 const LEAD = /^\s*\.?\s*(?:[:：|\]】]|—|–|--|-(?=\s))\s*\S/u;
 const NOTED = /^([\s,.][^—:：\n]{0,28}?)(?:--|—)\s*\S/u; // "Saturday, December 24, Christmas Eve.--내용"
 const LABEL = /^(?:회의\s*|개최\s*|모임\s*)?(?:일시|일자|날짜|日時)\s*[:：]\s*|^date(?:\s*(?:and|&|\/)\s*time)?\s*[:：]\s*/iu;
 
 const HAN = { 〇: 0, 零: 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 元: 1, 正: 1 }, UNIT = { 十: 10, 百: 100, 千: 1000 };
-function num(s) {
+export function num(s) {
   if (/^\d+$/.test(s)) return +s;
   if (!/^[〇零一二三四五六七八九十百千廿卅元正]+$/.test(s)) return NaN;
   if (!/[十百千廿卅]/.test(s)) return +[...s].map((c) => HAN[c]).join('');

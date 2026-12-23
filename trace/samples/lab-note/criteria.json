@@ -1,0 +1,35 @@
+{
+  "format": "trace-criteria",
+  "version": 1,
+  "confirmed": true,
+  "kind": "실험",
+  "level1": [
+    "가상색소 A 추출 조건 잡기"
+  ],
+  "level2": [
+    "추출",
+    "정량",
+    "장비",
+    "보관"
+  ],
+  "level3": [],
+  "tags": [
+    {
+      "group": "시료",
+      "names": [
+        "가상잎 가루",
+        "가상색소 A 표준품",
+        "가상색소 A 추출액"
+      ]
+    },
+    {
+      "group": "측정법",
+      "names": [
+        "450 nm absorbance"
+      ]
+    }
+  ],
+  "startDate": null,
+  "utcOffset": null,
+  "gapDays": 3
+}

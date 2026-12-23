@@ -5,7 +5,11 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { READERS } from './readers/index.mjs';
-import { checkRecords, checkBundles } from './lib/validate.mjs';
+import { checkRecords, checkBundles, checkCriteria, checkDraft } from './lib/validate.mjs';
+import { buildBundles, requestText } from './bundle/bundle.mjs';
+import { resolveDays } from './bundle/dates.mjs';
+import { numberChecks } from './bundle/numbers.mjs';
+import { toCsv, toSheets } from './bundle/sheet.mjs';
 import { loadSchemas } from './lib/schemas.mjs';
 
 const only = process.argv[2], here = new URL('./', import.meta.url), docs = await loadSchemas();
@@ -15,16 +19,19 @@ const json = async (u) => JSON.parse(await readFile(u, 'utf8'));
 const list = async (u) => (await readdir(u, { withFileTypes: true })).filter((e) => !e.name.startsWith('.'));
 const tally = (ws) => JSON.stringify(ws.map((w) => w.code + ':' + w.count).sort());
 
-if (only && !READERS.some((r) => r.id === only)) { console.error('없는 이름: ' + only); process.exit(1); }
-for (const r of READERS.filter((x) => !only || x.id === only)) {
-  const dir = new URL(`readers/${r.id}/`, here);
-  const walk = async (u) => (await Promise.all((await list(u)).map((e) => e.isDirectory() ? (e.name === 'samples' ? [] : walk(new URL(e.name + '/', u))) : /\.m?js$/.test(e.name) ? [new URL(e.name, u)] : []))).flat();
+const walk = async (u) => (await Promise.all((await list(u)).map((e) => e.isDirectory() ? (e.name === 'samples' ? [] : walk(new URL(e.name + '/', u))) : /\.m?js$/.test(e.name) ? [new URL(e.name, u)] : []))).flat();
+async function browserOnly(dir) {
   const bad = [];
   for (const f of await walk(dir)) {
     const m = (await readFile(f, 'utf8')).match(/from\s*['"](?!\.)[^'"]*['"]|import\s*\(|require\s*\(|\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|\bBuffer\b|\bprocess\./);
     if (m) bad.push(`${f.pathname.split('/').pop()}: 브라우저에서 그대로 쓸 수 없거나 밖으로 요청하는 코드 "${m[0]}"`);
   }
-  say(`${r.id} 코드 규칙`, bad);
+  return bad;
+}
+if (only && !READERS.some((r) => r.id === only)) { console.error('없는 이름: ' + only); process.exit(1); }
+for (const r of READERS.filter((x) => !only || x.id === only)) {
+  const dir = new URL(`readers/${r.id}/`, here);
+  say(`${r.id} 코드 규칙`, await browserOnly(dir));
   for (const c of (await list(new URL('samples/', dir))).filter((e) => e.isDirectory())) {
     const at = new URL(`samples/${c.name}/`, dir), want = await json(new URL('expected.json', at));
     say(`${r.id}/${c.name} 정답의 규격`, checkRecords(want, docs));
@@ -46,5 +53,26 @@ for (const r of READERS.filter((x) => !only || x.id === only)) {
   }
   if (!r.ready) { console.log(`없음  ${r.id} 읽는 부분은 아직 만들지 않음`); if (only) fail++; }
 }
-if (!only) say('실험노트 예시의 묶음 정답 규격', checkBundles(await json(new URL('samples/lab-note/expected-bundles.json', here)), docs));
+if (!only) {
+  say('묶음 정리 코드 규칙', await browserOnly(new URL('bundle/', here)));
+  const at = new URL('samples/lab-note/', here), want = await json(new URL('expected-bundles.json', at)), criteria = await json(new URL('criteria.json', at)), draft = await json(new URL('draft.json', at));
+  say('실험노트 예시의 규격 (기준, 초안, 묶음 정답)', [...checkCriteria(criteria, docs), ...checkDraft(draft, docs), ...checkBundles(want, docs)]);
+  const list = await READERS.find((r) => r.id === 'document').read([{ name: 'note.md', bytes: new Uint8Array(await readFile(new URL('note.md', at))) }]);
+  const same = (name, got, right) => say(name, isDeepStrictEqual(got, right) ? [] : [`정답 ${JSON.stringify(right)}`, `결과 ${JSON.stringify(got)}`]);
+  const threw = (f) => { try { f(); return false; } catch { return true; } };
+  const { errors, doc } = buildBundles(draft, list, criteria);
+  say('실험노트 예시 묶음 만들기', errors.length ? errors : want.bundles.flatMap((w, i) => Object.keys(w).filter((k) => !isDeepStrictEqual(doc.bundles[i][k], w[k])).map((k) => `${w.id}.${k}: 정답 ${JSON.stringify(w[k])} / 결과 ${JSON.stringify(doc.bundles[i][k])}`)).concat(isDeepStrictEqual(doc.checks, want.checks) ? [] : ['checks가 정답과 다름']));
+  const off = { ...criteria, confirmed: false };
+  same('확인하지 않은 기준으로는 시작하지 않음', [threw(() => requestText({ rules: '', criteria: off, records: list.records, dayOf: new Map() })), threw(() => buildBundles(draft, list, off))], [true, true]);
+  const edit = (f) => { const d = structuredClone(draft); f(d.bundles); return buildBundles(d, list, criteria); }, codes = (r) => r.doc.checks.map((c) => c.code);
+  same('없는 항목과 없는 선행 묶음은 오류', edit((b) => { b[0].items = ['r99']; b[1].links[0].from = 'B99'; }).errors.length, 2);
+  same('근거 없는 연결, 도는 연결, 기준에 없는 이름을 알림', ['no-reason', 'link-cycle', 'new-name'].filter((c) => codes(edit((b) => { b[1].links[0].reason = ''; b[0].links = [{ from: 'B2', relation: '이어짐', reason: '시험' }]; b[2].level2 = '새 이름'; })).includes(c)), ['no-reason', 'link-cycle', 'new-name']);
+  same('한 줄 안의 숫자', ['2+3=6, 끝', '10 × 3 = 30', '50 µL씩 6개(총 350 µL)', '가 7표, 나 2표, 합계 10', '1,000 + 500 = 1,500', '1/3 = 0.33'].map((t) => numberChecks(t).length), [1, 0, 1, 1, 0, 0]);
+  const row = (id, timeText) => ({ id, time: null, timeText, timeFrom: 'self', heading: 1, where: { file: 'a', part: null } });
+  const d = resolveDays([row('r1', '단기 4281년 12월 31일 (금)'), row('r2', '1월 2일'), row('r3', '昭和二年 四月十二日'), row('r4', '음력 3월 1일')]);
+  same('연호와 연도 없는 날짜', [[...d.dayOf], d.checks.map((c) => c.code)], [[['r1', '1948-12-31'], ['r2', '1949-01-02'], ['r3', '1927-04-12']], ['date-order', 'date-unreadable', 'date-computed']]);
+  const x = structuredClone(doc); x.bundles[0].summary = '=1+1'; x.bundles[0].tags = [{ group: '시료', name: '가,나;다' }];
+  const sheet = toSheets(x)[0];
+  same('Sheet 표 (초안 표시, 태그 글자, 수식 막기)', [sheet.name, sheet.rows[1].at(-2), toCsv(sheet.rows).includes("'=1+1"), new Set(sheet.rows.map((r) => r.length)).size], ['묶음 목록 (초안)', '#가/나/다', true, 1]);
+}
 process.exit(fail ? 1 : 0);

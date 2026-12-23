@@ -148,7 +148,15 @@ api.load(doc); const doc = api.getDoc(); const svg = api.exportSVG();
 
 ### 3-3. Trace-assist (`trace/`)
 
-대화 export, 카카오톡, PDF·텍스트를 공통 목록으로 읽어 묶음으로 정리하는 부분입니다(PRD 4-3). 규격과 작업 규칙은 `trace/README.md`에 있고, 시험은 `node trace/check.mjs`입니다. 아직 `index.html`에는 연결되어 있지 않습니다.
+대화 export, 카카오톡, PDF·텍스트를 공통 목록으로 읽어 묶음으로 정리하는 부분입니다(PRD 4-3). 규격과 작업 규칙은 `trace/README.md`에 있고, 시험은 `node trace/check.mjs`입니다. 파일을 읽고 묶음을 만드는 부분은 아직 `index.html`에 들어 있지 않고 명령줄로 씁니다.
+
+만든 Sheet는 Exmap이 읽습니다(`src/exmap.js`).
+
+- `traceCols`: `묶음 ID`와 `요약` 열이 있을 때만 묶음 표로 봅니다. 다른 표의 동작은 바뀌지 않습니다.
+- `REL`: 관계 종류별 선 모양. `edges[].relation`이 없는 연결은 예전 모양 그대로입니다.
+- `flowOf`: 누른 카드의 앞뒤 흐름. 모든 데이터에서 동작하며 내보낸 그림에는 들어가지 않습니다(`focusOff`).
+- 노드의 `until`, `check`, `where`는 묶음 표에서만 생깁니다.
+- 노트용 위젯(`tools/exmap-widget.mjs`)은 관계 종류를 아직 구분하지 않고 모두 점선 화살표로 그립니다.
 
 ## 4. API (임베드용)
 

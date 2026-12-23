@@ -1823,6 +1823,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
 
   /* ---------- English strings (Korean source text is the key) ---------- */
   C.addI18n({
+    '이어짐': 'Continues', '병행': 'In parallel', '끼어듦': 'Interrupted by', '참고': 'Refers to', '선행 묶음': 'Previous bundle', '확인 필요': 'Needs check', '원문 위치': 'Where in the source',
     '그림 복사': 'Copy image', '흰 배경 그림을 복사해 PowerPoint에 붙여 넣기 (Ctrl+V)': 'Copy a white-background image to paste into PowerPoint (Ctrl+V)',
     '그림을 복사했습니다. PowerPoint에 붙여 넣으세요 (Ctrl+V).': 'Image copied. Paste it into PowerPoint (Ctrl+V).',
     '그림을 만들지 못했습니다. 내보내기의 "SVG (흰 배경)"을 써 주세요.': 'Could not make the image. Use "SVG (white background)" in the Export menu.',
@@ -2015,6 +2016,15 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
   }
 
   /* 형식 정리: 불러온 JSON이 조금 틀려도 쓸 수 있게 맞춘다 */
+  /* 관계 종류별 선 모양 (PRD 4-3). 관계가 적히지 않은 연결은 지금까지의 모양 그대로 그린다 */
+  const REL = {
+    '이어짐': { dash: '5 4', w: 1.2, op: 1, arrow: true },
+    '병행': { dash: null, w: 0.9, op: 1, arrow: false },
+    '끼어듦': { dash: '9 5 2 5', w: 1.2, op: 1, arrow: true },
+    '참고': { dash: null, w: 1.2, op: 0.4, arrow: true },
+  };
+  /* 선 모양의 뜻을 적을 관계 종류. 이어짐뿐이면 지금까지의 그림과 같으므로 적지 않는다 */
+  const relUsed = () => { const a = Object.keys(REL).filter((k) => doc.edges.some((e) => e.relation === k)); return a.length === 1 && a[0] === '이어짐' ? [] : a; };
   function normalize(d) {
     const out = emptyDoc();
     out.title = str(d && d.title);
@@ -2029,6 +2039,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
       if (str(raw.status)) n.status = String(raw.status);
       n.tags = [...new Set((Array.isArray(raw.tags) ? raw.tags : (raw.tags ? String(raw.tags).split(/[,;|]/) : [])).map(str).filter(Boolean))];
       if (str(raw.summary)) n.summary = String(raw.summary);
+      for (const k of ['until', 'check', 'where']) if (str(raw[k])) n[k] = str(raw[k]); // 묶음 표(Trace-assist): 기간의 끝, 확인 필요, 원문 위치
       const s = raw.source;
       if (s && typeof s === 'object') { const so = {}; for (const k of ['name', 'location', 'link', 'origin']) if (str(s[k])) so[k] = str(s[k]); if (Object.keys(so).length) n.source = so; }
       else if (str(s)) n.source = isHttp(s) ? { link: str(s) } : { name: str(s) };
@@ -2066,7 +2077,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
       const k = from + '>' + to;
       if (eKey.has(k)) continue;
       eKey.add(k);
-      out.edges.push({ from, to, kind });
+      out.edges.push({ from, to, kind, ...(REL[e.relation] ? { relation: e.relation } : {}), ...(REL[e.relation] && str(e.reason) ? { reason: str(e.reason) } : {}) });
     }
     return out;
   }
@@ -2151,7 +2162,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
         ids.add(n.id);
         doc.nodes.push(n);
       }
-      for (const e of newDoc.edges) doc.edges.push({ from: ren[e.from] || e.from, to: ren[e.to] || e.to, kind: e.kind });
+      for (const e of newDoc.edges) doc.edges.push({ ...e, from: ren[e.from] || e.from, to: ren[e.to] || e.to });
       for (const t of newDoc.tags) { const old = doc.tags.find((x) => x.name === t.name); if (!old) doc.tags.push(t); else if (t.group && !old.group) old.group = t.group; }
       for (const s of sugg) s.node = ren[s.node] || s.node;
       if (newDoc.records) { doc.records = (doc.records || []).concat(newDoc.records.map((r) => ({ ...r, nodes: r.nodes.map((id) => ren[id] || id) }))); if (!doc.recordsLabel) doc.recordsLabel = newDoc.recordsLabel; }
@@ -2419,8 +2430,14 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
     next: /^(next|successors?|then|후속|다음|후속 ?(작업|항목|실험|단계))$/i,
   };
   const FIELDS = [['id', 'ID'], ['title', '제목'], ['type', '유형 (항목/아이디어)'], ['date', '날짜'], ['status', '상태'], ['tags', '태그 열'], ['summary', '요약'], ['link', '원본 링크'], ['prev', '선행'], ['next', '후속']];
+  /* 묶음 표(Trace-assist가 만든 표)의 열. '묶음 ID' 열이 있을 때만 묶음 표로 본다 */
+  function traceCols(header) {
+    const at = (re) => header.findIndex((h) => re.test(str(h))), id = at(/^묶음 ?ID$/i), title = at(/^요약$/);
+    return id < 0 || title < 0 ? null : { id, title, date: at(/^날짜$/), prev: at(/^선행 ?묶음$/), rel: at(/^관계 ?종류$/), why: at(/^연결 ?근거$/), where: at(/^원문 ?위치$/), check: at(/^확인 ?필요$/) };
+  }
   function guessMap(header) {
-    const map = {};
+    const map = {}, tc = traceCols(header);
+    if (tc) { for (const k of ['id', 'title', 'date', 'prev']) if (tc[k] >= 0) map[k] = tc[k]; return map; }
     for (const [f] of FIELDS) {
       const i = header.findIndex((h, j) => FIELD_HINTS[f].test(str(h)) && !Object.values(map).includes(j));
       if (i >= 0) map[f] = i;
@@ -2446,6 +2463,8 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
     const base = slug(sheetName || srcName);
     const used = new Set(Object.values(map).filter((v) => v != null));
     for (const ti of map.tagCols || []) used.add(ti);
+    const tc = traceCols(header), many = (r, k) => (tc && tc[k] >= 0 ? str(r[tc[k]]).split(/\s*;\s*/) : []);
+    if (tc) for (const k of ['rel', 'why', 'where', 'check']) if (tc[k] >= 0) used.add(tc[k]);
     const refs = [], seen = new Set();
     rows.forEach((r, i) => {
       if (!r.some((x) => str(x))) return;
@@ -2458,6 +2477,10 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
       n.title = cell('title') || r.map(str).find(Boolean) || `#${rowNo}`;
       const date = normDate(map.date == null ? '' : r[map.date]); if (date) n.date = date;
       if (cell('status')) n.status = cell('status');
+      if (tc) {
+        const until = normDate(cell('date').split('~')[1]); if (until && until !== date) n.until = until;
+        for (const k of ['where', 'check']) if (tc[k] >= 0 && str(r[tc[k]])) n[k] = str(r[tc[k]]);
+      }
       let summary = cell('summary');
       const extra = header.map((h, j) => (!used.has(j) && str(r[j]) ? `${str(h) || '#' + (j + 1)}: ${str(r[j])}` : '')).filter(Boolean);
       if (extra.length) summary = (summary ? summary + '\n\n' : '') + extra.join('\n');
@@ -2477,7 +2500,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
           } else sugg.push({ node: n.id, tag: v, group, by: 'source', reason: L('원본 열 "{c}"', { c: group }) });
         }
       }
-      refs.push({ n, prev: cell('prev'), next: cell('next') });
+      refs.push({ n, prev: cell('prev'), next: cell('next'), rel: many(r, 'rel'), why: many(r, 'why') });
       if (loose && cell('date')) loose.push({ id, side: 'date', text: cell('date').replace(/^['‘’]\s*/, '') });
       d.nodes.push(n);
     });
@@ -2490,8 +2513,8 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
   function resolveRefs(d, refs) {
     const byId = new Map(d.nodes.map((n) => [n.id, n])), byTitle = new Map(d.nodes.map((n) => [n.title, n]));
     const find = (s) => { const t = str(String(s).replace(/[(（][^)）]*[)）]/g, '')); return byId.get(s) || byId.get(t) || byTitle.get(s) || byTitle.get(t); };
-    for (const { n, prev, next } of refs) {
-      for (const p of String(prev || '').split(/[,;|]+/).map(str).filter(Boolean)) { const m = find(p); if (m && m !== n) d.edges.push({ from: m.id, to: n.id, kind: m.type === 'idea' ? 'idea' : 'sequence' }); else if (!m && loose) loose.push({ id: n.id, side: 'prev', text: p }); }
+    for (const { n, prev, next, rel = [], why = [] } of refs) {
+      for (const [i, p] of String(prev || '').split(/[,;|]+/).map(str).filter(Boolean).entries()) { const m = find(p); if (m && m !== n) d.edges.push({ from: m.id, to: n.id, kind: m.type === 'idea' ? 'idea' : 'sequence', relation: rel[i], reason: why[i] }); else if (!m && loose) loose.push({ id: n.id, side: 'prev', text: p }); }
       for (const p of String(next || '').split(/[,;|]+/).map(str).filter(Boolean)) { const m = find(p); if (m && m !== n) d.edges.push({ from: n.id, to: m.id, kind: n.type === 'idea' ? 'idea' : 'sequence' }); else if (!m && loose) loose.push({ id: n.id, side: 'next', text: p }); }
     }
   }
@@ -2723,7 +2746,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
     const mainIds = () => { const rows = sheets[si].rows; return new Set(map.id == null ? [] : rows.slice(headerOn ? 1 : 0).map((r) => str(r[map.id])).filter(Boolean)); };
     const guessDet = () => {
       di = -1; det = { link: -1, tag: -1 };
-      if (!headerOn) return;
+      if (!headerOn || traceCols(sheets[si].rows[0] || [])) return; // 묶음 표의 확인할 점은 '확인 필요' 열에 이미 있다
       const ids = mainIds();
       if (!ids.size) return;
       sheets.forEach((sh, i) => { if (i === si || di >= 0) return; const g = guessDetail(sh, ids); if (g.link >= 0) { di = i; det = g; } });
@@ -2740,8 +2763,13 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
         r.doc.records = detailRecords(sheets[di], det, ids);
         r.doc.recordsLabel = sheets[di].name;
       }
+      const trace = headerOn && !!traceCols(header);
       // 자동 불러오기: 지금 데이터와 ID가 겹치면 ID 기준으로 갱신, 아니면 새로 바꿈
       if (auto) mode = opts.fresh ? 'replace' : opts.sync && doc.nodes.length ? 'merge' : doc.nodes.some((n) => r.doc.nodes.some((x) => x.id === n.id)) ? 'merge' : 'replace';
+      // 묶음 ID(B1, B2…)는 표마다 다시 쓰이므로, 같은 링크에서 온 것이 아니면 합치지 않고 새로 바꾼다
+      if (auto && trace && mode === 'merge' && !opts.sync && !doc.nodes.some((n) => n.source && n.source.origin && r.doc.nodes.some((x) => x.id === n.id && x.source.origin === n.source.origin))) mode = 'replace';
+      // 묶음 표는 흐름을 보려는 것이라 연결선을 켜고, 실험이 아닌 기록은 카드에 날짜 대신 요약을 보인다(실험은 지금까지처럼 날짜와 태그). 그 뒤에 사용자가 바꾼 설정은 그대로 둔다
+      if (trace && mode === 'replace') { ui.leaf = header.some((h) => canonGroup(h) === '실험 주제') ? 'date' : 'title'; ui.edges = true; persistUI(); }
       // 다시 읽기(sync)에서는 사용자가 고른 가지 단계를 지킨다. 그 종류(열)가 Sheet에서 없어졌을 때만 새로 정한다
       const kinds = new Set(r.doc.tags.map((t) => t.group));
       const keepBr = opts.sync && !opts.fresh && !resetBr && doc.nodes.length && [ui.br1, ui.br2, ui.br3].filter(Boolean).every((k) => kinds.has(k));
@@ -2755,6 +2783,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
     // 링크로 읽은 표: ID와 제목 칸을 열 이름으로 찾았으면 열 지정 창 없이 바로 그린다
     if (opts.auto && headerOn) {
       const h = sheets[si].rows[0] || [];
+      if (map.id != null && map.title != null && traceCols(h)) { doImport('merge', true); return; }
       if (map.id != null && map.title != null && FIELD_HINTS.id.test(str(h[map.id])) && FIELD_HINTS.title.test(str(h[map.title]))) { doImport('merge', true); return; }
     }
     if (opts.sync) { showBanner(L('저장된 링크의 표에서 ID·제목 열을 찾지 못해 저장된 데이터를 보여 줍니다.'), () => tableDialog(name, sheets, Object.assign({}, opts, { auto: false, sync: false, keepView: false }))); return; }
@@ -3218,6 +3247,13 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
     const mine = recs().filter((r) => r.nodes.includes(n.id));
     const names = [...new Set(mine.map((r) => recName(r) || str(Object.values(r.fields)[0])).filter(Boolean))];
     if (names.length) { push(doc.recordsLabel || L('연결 행'), 'h', fs - 1.5, 1); names.forEach((nm) => push('· ' + nm, 'r', fs, 3)); }
+    if (n.where) { // 묶음 카드: 자르기 전의 요약, 앞 묶음과 이어진 근거, 확인할 점, 원문 위치
+      const some = (label, list) => { if (list.length) { push(label, 'h', fs - 1.5, 1); list.forEach((t) => push('· ' + t, 'r', fs, 6)); } };
+      if (!leafIsDate(n) && wrap(n.title, fs, NODE_W - 22).length > 2) push(n.title, 't', fs, 8);
+      some(L('선행 묶음'), doc.edges.filter((e) => e.to === n.id).map((e) => `${e.from}${e.relation ? ' ' + L(e.relation) : ''}${e.reason ? ': ' + e.reason : ''}`));
+      some(L('확인 필요'), n.check ? n.check.split(/\s*;\s*/) : []);
+      some(L('원문 위치'), n.where.split(/\s*;\s*/));
+    }
     push(L('태그 편집') + ' ›', 'e', fs - 1, 1);
     return out;
   }
@@ -3246,14 +3282,14 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
     const extH = ext.length ? 12 + ext.reduce((a, l) => a + l.lh, 0) + 2 : 0;
     if (leafIsDate(n)) {
       // 카드: 첫 줄 실험일(같은 날짜가 여럿이면 ID), 그 아래 태그 요약
-      const meta = [dateCount(n.date) > 1 ? n.id : '', n.type === 'idea' ? L('아이디어') : ''].filter(Boolean).join(' · ');
+      const meta = [dateCount(n.date) > 1 || n.where ? n.id : '', n.type === 'idea' ? L('아이디어') : '', n.check ? L('확인 필요') : ''].filter(Boolean).join(' · ');
       const sfs = fs - 1.5;
       const sum = wrapTags(tg, sfs, NODE_W - 24);
       const hm = 10 + fs + 2 + sum.length * sfs * 1.45 + 11;
       return { card: true, lines: [n.date], meta, sum, sfs, tl: [], w: NODE_W, hm, h: hm + extH, ext, fs };
     }
     const lines = wrap(n.title, fs, NODE_W - 22, 2);
-    const meta = [n.type === 'idea' ? L('아이디어') : '', n.date, n.status].filter(Boolean).join(' · ');
+    const meta = [n.type === 'idea' ? L('아이디어') : '', n.where ? n.id : '', n.until ? `${n.date} ~ ${n.until.slice(n.until.slice(0, 5) === n.date.slice(0, 5) ? 5 : 0)}` : n.date, n.status, n.check ? L('확인 필요') : ''].filter(Boolean).join(' · ');
     const tl = wrapTags(tg, fs - 2, NODE_W - 24);
     const hm = 12 + lines.length * fs * 1.3 + (meta ? fs * 1.25 : 0) + tl.length * fs * 1.2 + 8;
     return { lines, meta, tl, w: NODE_W, hm, h: hm + extH, ext, fs };
@@ -3386,6 +3422,17 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
 
   /* ---------- rendering ---------- */
   let svg, fig, lay = null;
+  /* 카드 하나로 들어오고 나가는 흐름. 앞뒤로 끝까지 따라가되, 병행과 참고는 흐름을 넘기지 않으므로 그 카드에 바로 닿은 것만 넣는다 */
+  let focusOff = false;
+  function flowOf(id) {
+    const out = new Set(), thru = (e) => e.relation !== '병행' && e.relation !== '참고';
+    if (!id) return null;
+    for (const [near, far] of [['to', 'from'], ['from', 'to']]) {
+      const todo = [id], seen = new Set(todo);
+      while (todo.length) { const at = todo.pop(); for (const e of doc.edges) if (e[near] === at && (at === id || thru(e))) { out.add(e); if (thru(e) && !seen.has(e[far])) { seen.add(e[far]); todo.push(e[far]); } } }
+    }
+    return out.size ? out : null;
+  }
   function renderCanvas() {
     if (!svg) return;
     const s = C.style(), dark = isDark(), P = white ? WHITE : DARK;
@@ -3512,6 +3559,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
     if (ui.edges) {
       const inst = new Map();
       for (const it of lay.items) { if (!inst.has(it.n.id)) inst.set(it.n.id, []); inst.get(it.n.id).push(it); }
+      const flow = focusOff ? null : flowOf(ui.sel);
       for (const e of doc.edges) {
         const A = inst.get(e.from), B = inst.get(e.to);
         if (!A || !B) continue;
@@ -3542,7 +3590,12 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
           const ox = Math.max(p1.x, p2.x) + 22 + Math.min(40, Math.abs(p2.y - p1.y) * 0.06);
           d = `M${p1.x} ${p1.y}C${ox} ${p1.y} ${ox} ${p2.y} ${p2.x} ${p2.y}`;
         }
-        mid.appendChild(svgEl('path', { d, fill: 'none', stroke: idea ? ideaCol : edgeCol, 'stroke-width': 1.2, 'stroke-opacity': dark ? 0.8 : 1, 'stroke-dasharray': idea ? '4 3' : (dark ? '5 4' : null), 'marker-start': idea ? 'url(#dm-dot-idea)' : 'url(#dm-dot)', 'marker-end': idea ? 'url(#dm-arrow-idea)' : 'url(#dm-arrow)', class: 'dm-edge' }));
+        const rel = REL[e.relation], on = flow && flow.has(e), arrows = !rel || rel.arrow;
+        const p = svgEl('path', { d, fill: 'none', stroke: idea ? ideaCol : edgeCol, 'stroke-width': rel ? rel.w : 1.2, 'stroke-opacity': dark ? 0.8 : 1, 'stroke-dasharray': rel ? rel.dash : idea ? '4 3' : (dark ? '5 4' : null), 'marker-start': !arrows ? null : idea ? 'url(#dm-dot-idea)' : 'url(#dm-dot)', 'marker-end': !arrows ? null : idea ? 'url(#dm-arrow-idea)' : 'url(#dm-arrow)', class: 'dm-edge' });
+        // 카드를 눌렀을 때: 그 카드로 들어오고 나가는 흐름은 진하게, 나머지는 흐리게
+        if (flow) { p.setAttribute('opacity', on ? 1 : 0.15); if (on) { p.setAttribute('stroke-width', (rel ? rel.w : 1.2) + 1); p.setAttribute('stroke-opacity', 1); if (dark) p.setAttribute('stroke', P.accent); } }
+        else if (rel && rel.op < 1) p.setAttribute('opacity', rel.op);
+        mid.appendChild(p);
       }
     }
 
@@ -3671,6 +3724,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
           ${br(1) && ui.layout === 'tree' ? `<div class="fld"><label>${esc(L('가지 2단계'))}</label><select class="in text" data-br="br2"><option value="">${esc(L('(없음)'))}</option>${tagGroups().filter((g) => g !== br(1)).map((g) => `<option ${g === br(2) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>` : ''}
           ${br(2) && ui.layout === 'tree' ? `<div class="fld"><label>${esc(L('가지 3단계'))}</label><select class="in text" data-br="br3"><option value="">${esc(L('(없음)'))}</option>${tagGroups().filter((g) => g !== br(1) && g !== br(2)).map((g) => `<option ${g === br(3) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>` : ''}` : ''}
         <label class="dm-chk"><input type="checkbox" data-uichk="edges" ${ui.edges ? 'checked' : ''}> ${esc(L('선행·후속 연결선 표시'))}</label>
+        ${ui.edges && relUsed().length ? `<div class="dm-rel">${relUsed().map((k) => `<span><svg width="40" height="10" aria-hidden="true" opacity="${REL[k].op}"><path d="M0 5H${REL[k].arrow ? 34 : 40}" fill="none" stroke="currentColor" stroke-width="${REL[k].w + 0.3}"${REL[k].dash ? ` stroke-dasharray="${REL[k].dash}"` : ''}/>${REL[k].arrow ? '<path d="M32 1L40 5L32 9z" fill="currentColor"/>' : ''}</svg>${esc(L(k))}</span>`).join('')}</div>` : ''}
         ${ui.layout === 'timeline' ? `<label class="dm-chk"><input type="checkbox" data-uichk="dateLinks" ${ui.dateLinks ? 'checked' : ''}> ${esc(L('날짜순 연결'))}</label>` : ''}
       </div>
       <div class="sec"><h4>${esc(L('태그'))} <span class="sub">${doc.tags.length}</span></h4>
@@ -3718,14 +3772,16 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
   /* note: 그림 아래쪽에 찍는 글 [Doc 이름, 갱신 시각] (명령줄 그리기에서만 씀) */
   function exportSVG(note, onWhiteBg) {
     white = !!onWhiteBg;
-    try { return buildSVG(note); } finally { if (white) { white = false; renderCanvas(); } }
+    focusOff = true; // 누른 카드의 흐름 강조는 화면에서만 보인다
+    try { return buildSVG(note); } finally { focusOff = false; if (white || ui.sel) { white = false; renderCanvas(); } }
   }
   function buildSVG(note) {
     const P = white ? WHITE : DARK;
     renderCanvas();
     const b = bbox(), m = compact ? 18 : 32;
     const nl = !note ? [] : textW(note.join(' · '), 12) <= b.w ? [note.join(' · ')] : note, nw = Math.max(0, ...nl.map((t) => textW(t, 12))); // 그림보다 길면 두 줄로
-    const x = Math.floor(b.x - m), y = Math.floor(b.y - m), w = Math.ceil(Math.max(b.w, nw) + m * 2), h = Math.ceil(b.h + m * 2) + (nl.length ? nl.length * 17 + 6 : 0);
+    const rels = ui.edges ? relUsed() : [], relW = rels.reduce((a, k) => a + 46 + textW(L(k), 12) + 18, 0); // 관계 종류가 있으면 선 모양의 뜻을 아래에 적는다
+    const x = Math.floor(b.x - m), y = Math.floor(b.y - m), w = Math.ceil(Math.max(b.w, nw, relW) + m * 2), h = Math.ceil(b.h + m * 2) + (nl.length ? nl.length * 17 + 6 : 0) + (rels.length ? 26 : 0);
     const out = svgEl('svg', { xmlns: NS, viewBox: `${x} ${y} ${w} ${h}`, width: w, height: h });
     out.appendChild(svgEl('rect', { x, y, width: w, height: h, fill: P.bg }));
     const g = fig.cloneNode(true);
@@ -3735,6 +3791,15 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
     g.querySelectorAll('title').forEach((e) => e.remove());
     if (white) g.querySelectorAll('[data-tagedit]').forEach((e) => e.remove()); // 누르는 글자('태그 편집')는 보고 자료에 필요 없다
     out.appendChild(g);
+    let lx = x + m;
+    for (const k of rels) {
+      const r = REL[k], ly = y + h - m - (nl.length ? nl.length * 17 + 6 : 0) - 2, col = P.edge || '#5C6672';
+      out.appendChild(svgEl('g', { opacity: r.op }, [
+        svgEl('path', { d: `M${lx} ${ly}H${lx + (r.arrow ? 33 : 38)}`, fill: 'none', stroke: col, 'stroke-width': r.w, 'stroke-dasharray': r.dash }),
+        ...(r.arrow ? [svgEl('path', { d: `M${lx + 31} ${ly - 4}L${lx + 38} ${ly}L${lx + 31} ${ly + 4}z`, fill: col })] : [])]));
+      out.appendChild(svgEl('text', { x: lx + 46, y: ly + 4, 'font-size': 12, 'font-family': C.fontFamily(), fill: P.ink2 }, [L(k)]));
+      lx += 46 + textW(L(k), 12) + 18;
+    }
     nl.forEach((t, i) => out.appendChild(svgEl('text', { x: x + m, y: y + h - m + 2 - (nl.length - 1 - i) * 17, 'font-size': 12, 'font-family': C.fontFamily(), fill: P.ink2 }, [t])));
     return { svg: '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(out), w, h };
   }
@@ -3957,6 +4022,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
 .dm-seg button{flex:1;border:none;border-right:1px solid var(--line);background:var(--chrome-2);color:var(--muted);height:30px;font-size:12px}
 .dm-seg button:last-child{border-right:none}.dm-seg button.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
 .dm-chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink)}
+.dm-rel{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:12px;color:var(--ink)}.dm-rel span{display:inline-flex;align-items:center;gap:6px}
 .dm-note{font-size:11.5px;color:var(--muted);line-height:1.45;margin:0}
 .dm-tags{display:flex;flex-wrap:wrap;gap:5px}
 .dm-tag{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;background:var(--chrome-2);color:var(--ink);padding:2px 8px;font-size:12px;height:24px}

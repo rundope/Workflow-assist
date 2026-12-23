@@ -82,6 +82,8 @@ if (!only) {
   same('노트용 그림: 관계 종류 칸이 비어 있으면 칸이 없을 때와 같음', [fingerprint(empty, '노트') === fingerprint(plain, '노트'), code(empty) === code(plain), code(plain).includes('확인 필요')], [true, true, false]);
   const drawn = [...code(rel).matchAll(/\{link\(on, \d+, `[^`]*`, '([^']*)', ([\d.]+), ([\d.]+), (\d)\)\}/g)].map((m) => m.slice(1).join(' '));
   same('노트용 그림: 관계 종류 4가지 선 모양', [drawn.length, [...new Set(drawn)].sort()], [7, ['5 4 1.25 1 1', '9 5 2 5 1.25 1 1', 'none 0.9 1 0', 'none 1.25 0.4 1']]);
+  const all = code(rel);
+  same('노트용 그림: 강조색은 한 곳에서만 정하고, 선은 나온 카드의 아래 끝에서 시작', [all.split('--cds-chart-categorical-1)').length - 1, all.includes('242 140 40'), (all.match(/`M[\d.]+ \$\{low\([\d.]+, \d+, 'card-/g) || []).length], [1, true, 7]);
   const wrong = structuredClone(rel); wrong[0].rows[2][9] = '연속';
   same('노트용 그림: 근거가 없거나 없는 관계 종류를 적으면 확인 필요', [rel, wrong].map((s) => (code(s).match(/-check'/g) || []).length), [1, 2]);
 }

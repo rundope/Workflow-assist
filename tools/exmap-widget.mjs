@@ -10,10 +10,14 @@ import { createHash } from 'node:crypto';
 const W = 760, PAD = 24, GUT = 34, MAX_COLS = 4, MAX_CARD = 260, IN = 12;
 /* 코드를 Doc에 옮겨 적는 양을 줄이려고 색과 도형은 모듈 안의 짧은 이름으로 쓴다. 글자만 하나씩 문자 그대로 적는다 */
 const INK = 'ink', QUIET = 'dim', LINE = 'line', ACCENT = 'hot';
-const PRELUDE = `const ink = 'var(--cds-text-primary)', dim = 'var(--cds-text-secondary)', line = 'var(--cds-chart-axis)', card = 'var(--cds-surface-1)', hot = 'var(--cds-chart-categorical-1)'; `
+/* 강조색(진행 중 테두리, 흐름 강조): 어두운 화면은 페이지와 같은 주황 #F28C28, 밝은 화면은 Doc 강조색 (2026-12-23 DH).
+ * 위젯은 Doc의 화면 색을 바로 알 수 없으므로 글자색 토큰의 밝기로 가른다. 글자가 밝으면(어두운 화면) 안쪽 주황이 불투명해져 거의 전부를 차지하고,
+ * 글자가 어두우면 주황이 투명해져 Doc 강조색만 남는다. 바깥의 rgb(from … / 1)은 섞으면서 옅어진 투명도를 되돌린다 */
+const HOT = 'rgb(from color-mix(in srgb, var(--cds-chart-categorical-1) 0.5%, rgb(from var(--cds-text-primary) 242 140 40 / clamp(0, r - 128, 1))) r g b / 1)';
+const PRELUDE = `const ink = 'var(--cds-text-primary)', dim = 'var(--cds-text-secondary)', line = 'var(--cds-chart-axis)', card = 'var(--cds-surface-1)', hot = '${HOT}'; `
   + `const tag = (n) => \`var(--cds-chart-categorical-\${n})\`; `
   + `const head = (x, y, w, h, c) => <rect x={x} y={y} width={w} height={h} rx='8' fill={c} fillOpacity='0.12' stroke={c} strokeWidth='1.25'/>; `
-  + `const box = (x, y, w, h, on) => <rect x={x} y={y} width={w} height={h} rx='8' fill={on ? 'color-mix(in srgb, var(--cds-chart-categorical-1) 12%, var(--cds-surface-1))' : card} stroke={on ? hot : line} strokeWidth={on ? 2 : 1}/>; `
+  + `const box = (x, y, w, h, on) => <rect x={x} y={y} width={w} height={h} rx='8' fill={on ? \`color-mix(in srgb, \${hot} 12%, \${card})\` : card} stroke={on ? hot : line} strokeWidth={on ? 2 : 1}/>; `
   + `const dot = (x, y, c) => <circle cx={x} cy={y} r='3.5' fill={c}/>; `
   + `const mark = (x, y, v) => <path d={\`M\${x} \${y}l4 \${v}l4 \${-v}\`} fill='none' stroke={line} strokeWidth='1.25'/>; `;
 const F = { title: 15, head: 13, date: 12.5, name: 13, small: 11.5 };
@@ -192,7 +196,7 @@ export function widgetCode(model, docName, time) {
   });
 
   function card(c) {
-    const n = c.n, id = uniq('card-' + slugOf(n.id)), s = id.slice(5), k = c.k, on = ONGOING.test(n.status);
+    const n = c.n, id = uniq('card-' + slugOf(n.id)), s = id.slice(5), k = c.k, on = ONGOING.test(n.status); c.cid = id;
     const head = [text(`${s}-${c.byId ? 'id' : 'date'}`, c.x + IN, c.y + 21, k, F.date, INK, c.label, BOLD)];
     if (c.inline) head.push(text(`${s}-status`, c.x + cardW - IN, c.y + 21, k, F.small, on ? INK : QUIET, c.status, ` textAnchor='end'${on ? BOLD : ''}`));
     c.st.forEach((l, i) => head.push(text(`${s}-status${i ? '-' + (i + 1) : ''}`, c.x + IN, c.y + 36 + i * 15, k, F.small, on ? INK : QUIET, l, on ? BOLD : '')));
@@ -227,7 +231,7 @@ export function widgetCode(model, docName, time) {
   /* 점선: 꺾이는 곳을 둥글게 */
   const path = (pts) => {
     const at = (p, dx, dy) => `${n1(p[0] + dx)} ${P(p[1] + dy, p[2])}`;
-    let d = 'M' + at(pts[0], 0, 0);
+    let d = `M${n1(pts[0][0])} \${low(${n1(pts[0][1])}, ${pts[0][2]}, '${pts[0][3]}')}`; // 카드 아래 끝에서 시작
     for (let i = 1; i < pts.length; i++) {
       const p = pts[i], a = pts[i - 1], z = pts[i + 1];
       if (!z) { d += 'L' + at(p, 0, 0); break; }
@@ -240,7 +244,7 @@ export function widgetCode(model, docName, time) {
   /* 관계 종류가 다른 선이 같은 카드에서 겹치지 않게 나가고 들어가는 자리를 조금씩 옮긴다 */
   const SHIFT = { '이어짐': 0, '병행': 10, '끼어듦': -10, '참고': 20 }, IN_SHIFT = { '이어짐': 0, '병행': 10, '끼어듦': 20, '참고': 30 };
   for (const { a, z, no, rel, kind, out, gut, into } of routes) {
-    const dx = SHIFT[rel], sx = a.cx + dx, from = [sx, a.y + a.h, a.k + 1], to = (x) => [x, z.y - 1, z.k], lane = (l, x) => [x, ...laneY.get(l.join('/'))];
+    const dx = SHIFT[rel], sx = a.cx + dx, from = [sx, a.y + a.h, a.k, a.cid], to = (x) => [x, z.y - 1, z.k], lane = (l, x) => [x, ...laneY.get(l.join('/'))];
     const draw = (pts) => dashed.push(`{link(on, ${no}, \`${path(pts)}\`, ${styleOf(rel)})}`);
     if (kind === 'straight') { draw([from, to(z.cx + dx)]); continue; }
     const ax = z.cx + (kind === 'next' && a.col > z.col ? 1 : -1) * (18 + IN_SHIFT[rel]);
@@ -252,7 +256,7 @@ export function widgetCode(model, docName, time) {
   y += 30;
   const foot = text('updated', PAD, y, rowBase, F.small, QUIET, `실험 ${model.nodes.length}건 · ${time} 갱신`);
   const H = Math.ceil(y + 18);
-  const code = `export default () => { ${PRELUDE}const [open, setOpen] = useState(''); const now = [${grow.join(', ')}].find((o) => o.id === open); const row = now ? now.k : ${rowBase}, d = now ? now.d : 0; const s = (y, k) => y + (k > row ? d : 0); `
+  const code = `export default () => { ${PRELUDE}const [open, setOpen] = useState(''); const now = [${grow.join(', ')}].find((o) => o.id === open); const row = now ? now.k : ${rowBase}, d = now ? now.d : 0; const s = (y, k) => y + (k > row ? d : 0), low = (y, k, id) => s(y, open === id ? k + 1 : k); `
     // 연결선 하나. 카드를 펼치면 그 카드의 앞뒤 흐름(f)은 강조색, 나머지는 40%. 강조한 선이 위에 오게 두 번에 나눠 그린다
     + `const link = (on, n, path, dash, w, op, arrow) => { const hit = !!(now && now.f && now.f.includes(\` \${n} \`)); return hit === on ? <path d={path} stroke={on ? hot : ink} strokeWidth={on ? w + 1 : w} strokeDasharray={dash} opacity={on ? 1 : now && now.f ? 0.4 : op} markerEnd={arrow ? (on ? 'url(#exmap-arrow-on)' : 'url(#exmap-arrow)') : undefined}/> : null; }; `
     + `const links = (on) => <g fill='none'>${dashed.join('')}</g>; `

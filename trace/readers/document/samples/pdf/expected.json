@@ -1,0 +1,113 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "document",
+    "files": [
+      "minutes.pdf"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": null,
+      "timeText": null,
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "가상 동호회 회의록 (지어낸 시험 데이터)",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "minutes.pdf",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": 1,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r2",
+      "time": "2026-01-05",
+      "timeText": "2026-01-05",
+      "timeFrom": "self",
+      "speaker": null,
+      "role": null,
+      "text": "2026-01-05",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "minutes.pdf",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": 1,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r3",
+      "time": "2026-01-05",
+      "timeText": "2026-01-05",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "회비는 한 달에 5,000원으로 정함.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "minutes.pdf",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": 1,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r4",
+      "time": "2026-01-12",
+      "timeText": "2026-01-12",
+      "timeFrom": "self",
+      "speaker": null,
+      "role": null,
+      "text": "2026-01-12",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "minutes.pdf",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": 2,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r5",
+      "time": "2026-01-12",
+      "timeText": "2026-01-12",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "회원 12명 가운데 9명이 참석함.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "minutes.pdf",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": 2,
+        "line": null,
+        "lineEnd": null
+      }
+    }
+  ],
+  "warnings": []
+}

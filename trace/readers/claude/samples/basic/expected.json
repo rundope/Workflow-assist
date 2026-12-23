@@ -1,0 +1,119 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "claude",
+    "files": [
+      "conversations.json"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": "2026-01-05T06:21:33.123456+00:00",
+      "timeText": "2026-01-05T06:21:33.123456+00:00",
+      "timeFrom": "self",
+      "speaker": "human",
+      "role": "user",
+      "text": "가상 화분 3개에 물을 며칠마다 주면 될까? 메모를 붙였어.",
+      "heading": null,
+      "attachments": [
+        {
+          "name": "메모.txt",
+          "text": "화분 1: 해가 잘 듦\n화분 2: 그늘\n화분 3: 창가"
+        }
+      ],
+      "where": {
+        "file": "conversations.json",
+        "part": "a0000000-0000-4000-8000-000000000001",
+        "partTitle": "가상 화분 물 주기 계획 (지어낸 시험 데이터)",
+        "item": "b0000000-0000-4000-8000-000000000001",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r2",
+      "time": "2026-01-05T06:21:41.500000+00:00",
+      "timeText": "2026-01-05T06:21:41.500000+00:00",
+      "timeFrom": "self",
+      "speaker": "assistant",
+      "role": "assistant",
+      "text": "화분 1과 3은 3일, 화분 2는 5일 간격을 권합니다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations.json",
+        "part": "a0000000-0000-4000-8000-000000000001",
+        "partTitle": "가상 화분 물 주기 계획 (지어낸 시험 데이터)",
+        "item": "b0000000-0000-4000-8000-000000000002",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r3",
+      "time": "2026-01-05T06:29:02.000000+00:00",
+      "timeText": "2026-01-05T06:29:02.000000+00:00",
+      "timeFrom": "self",
+      "speaker": "human",
+      "role": "user",
+      "text": "화분 2는 잎이 노래졌어. 사진도 봐 줘.",
+      "heading": null,
+      "attachments": [
+        {
+          "name": "화분2.jpg",
+          "text": null
+        }
+      ],
+      "where": {
+        "file": "conversations.json",
+        "part": "a0000000-0000-4000-8000-000000000001",
+        "partTitle": "가상 화분 물 주기 계획 (지어낸 시험 데이터)",
+        "item": "b0000000-0000-4000-8000-000000000004",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r4",
+      "time": "2026-01-05T06:30:10.000001+00:00",
+      "timeText": "2026-01-05T06:30:10.000001+00:00",
+      "timeFrom": "self",
+      "speaker": "assistant",
+      "role": "assistant",
+      "text": "물이 많을 때 생기는 모습과 비슷합니다. 7일 간격으로 늘려 보세요.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations.json",
+        "part": "a0000000-0000-4000-8000-000000000001",
+        "partTitle": "가상 화분 물 주기 계획 (지어낸 시험 데이터)",
+        "item": "b0000000-0000-4000-8000-000000000005",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "branch-omitted",
+      "count": 1,
+      "message": "고쳐 쓰기 전의 메시지 1개를 뺐습니다"
+    },
+    {
+      "code": "hidden-omitted",
+      "count": 1,
+      "message": "생각 과정 1개를 뺐습니다"
+    },
+    {
+      "code": "attachment-no-text",
+      "count": 1,
+      "message": "내용이 들어 있지 않은 첨부가 1개 있습니다"
+    }
+  ]
+}

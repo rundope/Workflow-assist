@@ -1,0 +1,114 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "chatgpt",
+    "files": [
+      "conversations-000.json"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": "2026-01-05T06:21:00.250Z",
+      "timeText": "1767594060.25",
+      "timeFrom": "self",
+      "speaker": "user",
+      "role": "user",
+      "text": "독서 모임 1회차 순서를 짜 줘. 6명이고 90분이야.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations-000.json",
+        "part": "e0000000-0000-4000-8000-000000000001",
+        "partTitle": "가상 독서 모임 준비 (지어낸 시험 데이터)",
+        "item": "f0000000-0000-4000-8000-000000000002",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r2",
+      "time": "2026-01-05T06:21:40.750Z",
+      "timeText": "1767594100.75",
+      "timeFrom": "self",
+      "speaker": "assistant",
+      "role": "assistant",
+      "text": "소개 15분, 토론 60분, 정리 15분을 권합니다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations-000.json",
+        "part": "e0000000-0000-4000-8000-000000000001",
+        "partTitle": "가상 독서 모임 준비 (지어낸 시험 데이터)",
+        "item": "f0000000-0000-4000-8000-000000000004",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r3",
+      "time": "2026-01-05T06:23:00.000Z",
+      "timeText": "1767594180",
+      "timeFrom": "self",
+      "speaker": "user",
+      "role": "user",
+      "text": "책 표지야. 어울리는 질문 하나만 뽑아 줘.",
+      "heading": null,
+      "attachments": [
+        {
+          "name": "file-service://file-EXAMPLE1",
+          "text": null
+        }
+      ],
+      "where": {
+        "file": "conversations-000.json",
+        "part": "e0000000-0000-4000-8000-000000000001",
+        "partTitle": "가상 독서 모임 준비 (지어낸 시험 데이터)",
+        "item": "f0000000-0000-4000-8000-000000000005",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r4",
+      "time": null,
+      "timeText": null,
+      "timeFrom": null,
+      "speaker": "assistant",
+      "role": "assistant",
+      "text": "주인공이 섬을 떠난 까닭은 무엇일까요?",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations-000.json",
+        "part": "e0000000-0000-4000-8000-000000000001",
+        "partTitle": "가상 독서 모임 준비 (지어낸 시험 데이터)",
+        "item": "f0000000-0000-4000-8000-000000000007",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "branch-omitted",
+      "count": 1,
+      "message": "다시 만들기 전의 답 1개를 뺐습니다"
+    },
+    {
+      "code": "hidden-omitted",
+      "count": 2,
+      "message": "화면에 보이지 않는 메시지 2개를 뺐습니다"
+    },
+    {
+      "code": "attachment-no-text",
+      "count": 1,
+      "message": "내용이 들어 있지 않은 첨부가 1개 있습니다"
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "kakaotalk",
+    "files": [
+      "KakaoTalk_example.txt"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": "2026-01-05T15:21",
+      "timeText": "2026년 1월 5일 월요일 | 오후 3:21",
+      "timeFrom": "heading",
+      "speaker": "가상인물1",
+      "role": null,
+      "text": "토요일 산책 장소 정하자",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalk_example.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 5,
+        "lineEnd": 5
+      }
+    },
+    {
+      "id": "r2",
+      "time": "2026-01-05T15:22",
+      "timeText": "2026년 1월 5일 월요일 | 오후 3:22",
+      "timeFrom": "heading",
+      "speaker": "가상인물2",
+      "role": null,
+      "text": "후보는 두 곳이야\n1. 가상공원\n2. 가상호수",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalk_example.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 6,
+        "lineEnd": 8
+      }
+    },
+    {
+      "id": "r3",
+      "time": "2026-01-05T15:25",
+      "timeText": "2026년 1월 5일 월요일 | 오후 3:25",
+      "timeFrom": "heading",
+      "speaker": "가상인물1",
+      "role": null,
+      "text": "사진",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalk_example.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 9,
+        "lineEnd": 9
+      }
+    },
+    {
+      "id": "r4",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일 월요일",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": "system",
+      "text": "가상인물3님이 들어왔습니다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalk_example.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 10,
+        "lineEnd": 10
+      }
+    },
+    {
+      "id": "r5",
+      "time": "2026-01-06T00:05",
+      "timeText": "2026년 1월 6일 화요일 | 오전 12:05",
+      "timeFrom": "heading",
+      "speaker": "가상인물3",
+      "role": null,
+      "text": "가상호수로 가자. 10시: 정문 앞",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalk_example.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 12,
+        "lineEnd": 12
+      }
+    }
+  ],
+  "warnings": []
+}

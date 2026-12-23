@@ -1,0 +1,399 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "document",
+    "files": [
+      "log.txt"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": null,
+      "timeText": null,
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "여러 날짜 표기 (지어낸 시험 데이터)",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "log.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 1,
+        "lineEnd": 1
+      }
+    },
+    {
+      "id": "r2",
+      "time": null,
+      "timeText": "단기 4359년 1월 5일",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "단기 4359년 1월 5일",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "log.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 3,
+        "lineEnd": 3
+      }
+    },
+    {
+      "id": "r3",
+      "time": null,
+      "timeText": "단기 4359년 1월 5일",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "연호가 적힌 날.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "log.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 4,
+        "lineEnd": 4
+      }
+    },
+    {
+      "id": "r4",
+      "time": null,
+      "timeText": "음력 12월 1일",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "음력 12월 1일",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "log.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 6,
+        "lineEnd": 6
+      }
+    },
+    {
+      "id": "r5",
+      "time": null,
+      "timeText": "음력 12월 1일",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "음력으로 적은 날.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "log.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 7,
+        "lineEnd": 7
+      }
+    },
+    {
+      "id": "r6",
+      "time": "2026-01-05",
+      "timeText": "二〇二六年 一月 五日 (月)",
+      "timeFrom": "self",
+      "speaker": null,
+      "role": null,
+      "text": "二〇二六年 一月 五日 (月) 晴",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "log.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 9,
+        "lineEnd": 9
+      }
+    },
+    {
+      "id": "r7",
+      "time": "2026-01-05",
+      "timeText": "二〇二六年 一月 五日 (月)",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "한자로 적은 날.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "log.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 10,
+        "lineEnd": 10
+      }
+    },
+    {
+      "id": "r8",
+      "time": "2026-01-06",
+      "timeText": "2026.1.6. 화요일",
+      "timeFrom": "self",
+      "speaker": null,
+      "role": null,
+      "text": "2026.1.6. 화요일 맑음, 영하 3도",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "log.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 12,
+        "lineEnd": 12
+      }
+    },
+    {
+      "id": "r9",
+      "time": "2026-01-06",
+      "timeText": "2026.1.6. 화요일",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "날씨를 함께 적은 날.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "log.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 13,
+        "lineEnd": 13
+      }
+    },
+    {
+      "id": "r10",
+      "time": "2026-01-07T15:20",
+      "timeText": "2026년 1월 7일 오후 3시 20분",
+      "timeFrom": "self",
+      "speaker": null,
+      "role": null,
+      "text": "2026년 1월 7일 오후 3시 20분",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "log.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 14,
+        "lineEnd": 14
+      }
+    },
+    {
+      "id": "r11",
+      "time": "2026-01-07T15:20",
+      "timeText": "2026년 1월 7일 오후 3시 20분",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "빈 줄 없이 이어진 다음 날.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "log.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 15,
+        "lineEnd": 15
+      }
+    },
+    {
+      "id": "r12",
+      "time": "2026-01-08",
+      "timeText": "2026-01-08",
+      "timeFrom": "self",
+      "speaker": null,
+      "role": null,
+      "text": "2026-01-08: 상자를 주문함",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "log.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 17,
+        "lineEnd": 17
+      }
+    },
+    {
+      "id": "r13",
+      "time": "2026-01-09",
+      "timeText": "2026-01-09",
+      "timeFrom": "self",
+      "speaker": null,
+      "role": null,
+      "text": "2026-01-09: 상자가 도착함\n상자는 두 개임.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "log.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 18,
+        "lineEnd": 19
+      }
+    },
+    {
+      "id": "r14",
+      "time": null,
+      "timeText": "2026-01-10 ~ 2026-01-12",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "2026-01-10 ~ 2026-01-12",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "log.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 21,
+        "lineEnd": 21
+      }
+    },
+    {
+      "id": "r15",
+      "time": null,
+      "timeText": "2026-01-10 ~ 2026-01-12",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "사흘 동안의 기록.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "log.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 22,
+        "lineEnd": 22
+      }
+    },
+    {
+      "id": "r16",
+      "time": null,
+      "timeText": "1/5/2026",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "1/5/2026",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "log.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 24,
+        "lineEnd": 24
+      }
+    },
+    {
+      "id": "r17",
+      "time": null,
+      "timeText": "1/5/2026",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "일과 월의 순서를 알 수 없는 날.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "log.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 25,
+        "lineEnd": 25
+      }
+    },
+    {
+      "id": "r18",
+      "time": "2026-01-12",
+      "timeText": "Monday, January 12, 2026",
+      "timeFrom": "self",
+      "speaker": null,
+      "role": null,
+      "text": "Monday, January 12, 2026",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "log.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 27,
+        "lineEnd": 27
+      }
+    },
+    {
+      "id": "r19",
+      "time": "2026-01-12",
+      "timeText": "Monday, January 12, 2026",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "영어로 적은 날.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "log.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 28,
+        "lineEnd": 28
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "time-unreadable",
+      "count": 4,
+      "message": "날짜로 읽을 수 없는 날짜 줄이 4개 있습니다: 단기 4359년 1월 5일, 음력 12월 1일, 2026-01-10 ~ 2026-01-12, 1/5/2026"
+    }
+  ]
+}

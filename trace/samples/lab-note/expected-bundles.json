@@ -1,0 +1,277 @@
+{
+  "format": "trace-bundles",
+  "version": 1,
+  "kind": "실험",
+  "bundles": [
+    {
+      "id": "B1",
+      "level1": "가상색소 A 추출 조건 잡기",
+      "level2": "추출",
+      "level3": "solvent 고르기",
+      "summary": "solvent P와 Q를 비교해 absorbance가 높은 Q로 정함",
+      "date": {
+        "start": "2026-01-05",
+        "end": "2026-01-05"
+      },
+      "links": [],
+      "sources": [
+        {
+          "time": "2026-01-05",
+          "where": {
+            "file": "note.md",
+            "part": null,
+            "partTitle": null,
+            "item": null,
+            "page": null,
+            "line": 7,
+            "lineEnd": 9
+          }
+        }
+      ],
+      "needsCheck": [],
+      "tags": [
+        {
+          "group": "시료",
+          "name": "가상잎 가루"
+        },
+        {
+          "group": "측정법",
+          "name": "450 nm absorbance"
+        }
+      ]
+    },
+    {
+      "id": "B2",
+      "level1": "가상색소 A 추출 조건 잡기",
+      "level2": "추출",
+      "level3": "시간 정하기",
+      "summary": "10, 20, 30 min을 비교해 20 min으로 정함",
+      "date": {
+        "start": "2026-01-06",
+        "end": "2026-01-06"
+      },
+      "links": [
+        {
+          "from": "B1",
+          "relation": "이어짐",
+          "reason": "B1에서 고른 solvent Q를 씀"
+        }
+      ],
+      "sources": [
+        {
+          "time": "2026-01-06",
+          "where": {
+            "file": "note.md",
+            "part": null,
+            "partTitle": null,
+            "item": null,
+            "page": null,
+            "line": 13,
+            "lineEnd": 14
+          }
+        }
+      ],
+      "needsCheck": [],
+      "tags": [
+        {
+          "group": "시료",
+          "name": "가상잎 가루"
+        },
+        {
+          "group": "측정법",
+          "name": "450 nm absorbance"
+        }
+      ]
+    },
+    {
+      "id": "B3",
+      "level1": "가상색소 A 추출 조건 잡기",
+      "level2": "정량",
+      "level3": "calibration curve",
+      "summary": "0~20 µg/mL calibration curve를 만들었고 R² 0.999임",
+      "date": {
+        "start": "2026-01-06",
+        "end": "2026-01-06"
+      },
+      "links": [
+        {
+          "from": "B2",
+          "relation": "병행",
+          "reason": "추출을 기다리는 동안 따로 만듦"
+        }
+      ],
+      "sources": [
+        {
+          "time": "2026-01-06",
+          "where": {
+            "file": "note.md",
+            "part": null,
+            "partTitle": null,
+            "item": null,
+            "page": null,
+            "line": 16,
+            "lineEnd": 17
+          }
+        }
+      ],
+      "needsCheck": [],
+      "tags": [
+        {
+          "group": "시료",
+          "name": "가상색소 A 표준품"
+        }
+      ]
+    },
+    {
+      "id": "B4",
+      "level1": "가상색소 A 추출 조건 잡기",
+      "level2": "장비",
+      "level3": "centrifuge 점검",
+      "summary": "뚜껑 센서 접촉 불량을 확인하고 부품을 바꿔 정상 작동함",
+      "date": {
+        "start": "2026-01-07",
+        "end": "2026-01-09"
+      },
+      "links": [],
+      "sources": [
+        {
+          "time": "2026-01-07",
+          "where": {
+            "file": "note.md",
+            "part": null,
+            "partTitle": null,
+            "item": null,
+            "page": null,
+            "line": 24,
+            "lineEnd": 24
+          }
+        },
+        {
+          "time": "2026-01-09",
+          "where": {
+            "file": "note.md",
+            "part": null,
+            "partTitle": null,
+            "item": null,
+            "page": null,
+            "line": 28,
+            "lineEnd": 28
+          }
+        }
+      ],
+      "needsCheck": [
+        "2026-01-07의 요일이 (목)으로 적혀 있으나 달력으로는 수요일임"
+      ],
+      "tags": []
+    },
+    {
+      "id": "B5",
+      "level1": "가상색소 A 추출 조건 잡기",
+      "level2": "추출",
+      "level3": "재현성 확인",
+      "summary": "20 min 조건을 3회 반복해 평균 0.79로 재현됨",
+      "date": {
+        "start": "2026-01-07",
+        "end": "2026-01-12"
+      },
+      "links": [
+        {
+          "from": "B2",
+          "relation": "이어짐",
+          "reason": "B2에서 정한 20 min 조건을 반복함"
+        },
+        {
+          "from": "B4",
+          "relation": "끼어듦",
+          "reason": "centrifuge 고장으로 1회차 뒤 멈췄다가 다시 함"
+        }
+      ],
+      "sources": [
+        {
+          "time": "2026-01-07",
+          "where": {
+            "file": "note.md",
+            "part": null,
+            "partTitle": null,
+            "item": null,
+            "page": null,
+            "line": 21,
+            "lineEnd": 22
+          }
+        },
+        {
+          "time": "2026-01-12",
+          "where": {
+            "file": "note.md",
+            "part": null,
+            "partTitle": null,
+            "item": null,
+            "page": null,
+            "line": 32,
+            "lineEnd": 33
+          }
+        }
+      ],
+      "needsCheck": [
+        "2026-01-07의 요일이 (목)으로 적혀 있으나 달력으로는 수요일임",
+        "1회차와 2회차 사이가 5일 끊김"
+      ],
+      "tags": [
+        {
+          "group": "시료",
+          "name": "가상잎 가루"
+        },
+        {
+          "group": "측정법",
+          "name": "450 nm absorbance"
+        }
+      ]
+    },
+    {
+      "id": "B6",
+      "level1": "가상색소 A 추출 조건 잡기",
+      "level2": "보관",
+      "level3": "온도 비교",
+      "summary": "추출액을 4 °C와 -20 °C에 나눠 둠. 결과는 아직 없음",
+      "date": {
+        "start": "2026-01-13",
+        "end": "2026-01-13"
+      },
+      "links": [
+        {
+          "from": "B5",
+          "relation": "이어짐",
+          "reason": "B5에서 추출한 액을 합쳐 씀"
+        },
+        {
+          "from": "B3",
+          "relation": "참고",
+          "reason": "농도 계산에 B3의 calibration curve를 쓸 예정"
+        }
+      ],
+      "sources": [
+        {
+          "time": "2026-01-13",
+          "where": {
+            "file": "note.md",
+            "part": null,
+            "partTitle": null,
+            "item": null,
+            "page": null,
+            "line": 37,
+            "lineEnd": 39
+          }
+        }
+      ],
+      "needsCheck": [
+        "50 µL × 6 = 300 µL인데 노트에는 총 350 µL로 적혀 있음"
+      ],
+      "tags": [
+        {
+          "group": "시료",
+          "name": "가상색소 A 추출액"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,179 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "document",
+    "files": [
+      "diary.txt"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": null,
+      "timeText": null,
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "가상 여행 일기 (지어낸 시험 데이터)",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "diary.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 1,
+        "lineEnd": 1
+      }
+    },
+    {
+      "id": "r2",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일 월요일",
+      "timeFrom": "self",
+      "speaker": null,
+      "role": null,
+      "text": "2026년 1월 5일 월요일",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "diary.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 3,
+        "lineEnd": 3
+      }
+    },
+    {
+      "id": "r3",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일 월요일",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "가상항에서 배를 탐. 바람이 세서 한 시간 늦게 떠남.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "diary.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 4,
+        "lineEnd": 4
+      }
+    },
+    {
+      "id": "r4",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일 월요일",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "저녁에 1월 9일 돌아오는 표를 예약함.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "diary.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 6,
+        "lineEnd": 6
+      }
+    },
+    {
+      "id": "r5",
+      "time": null,
+      "timeText": "2026년 2월 30일",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "2026년 2월 30일",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "diary.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 8,
+        "lineEnd": 8
+      }
+    },
+    {
+      "id": "r6",
+      "time": null,
+      "timeText": "2026년 2월 30일",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "가상섬 등대까지 걸음. 왕복 8 km.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "diary.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 9,
+        "lineEnd": 9
+      }
+    },
+    {
+      "id": "r7",
+      "time": null,
+      "timeText": "1월 7일",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "1월 7일",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "diary.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 11,
+        "lineEnd": 11
+      }
+    },
+    {
+      "id": "r8",
+      "time": null,
+      "timeText": "1월 7일",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "비가 와서 숙소에 머묾.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "diary.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 12,
+        "lineEnd": 12
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "time-unreadable",
+      "count": 2,
+      "message": "날짜로 읽을 수 없는 날짜 줄이 2개 있습니다: 2026년 2월 30일, 1월 7일"
+    }
+  ]
+}

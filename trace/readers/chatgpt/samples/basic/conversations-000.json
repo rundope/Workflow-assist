@@ -1,0 +1,210 @@
+[
+  {
+    "id": "e0000000-0000-4000-8000-000000000001",
+    "conversation_id": "e0000000-0000-4000-8000-000000000001",
+    "title": "가상 독서 모임 준비 (지어낸 시험 데이터)",
+    "create_time": 1767594060.25,
+    "update_time": 1767594260.5,
+    "current_node": "f0000000-0000-4000-8000-000000000007",
+    "default_model_slug": "example-model",
+    "is_archived": false,
+    "mapping": {
+      "client-created-root": {
+        "id": "client-created-root",
+        "message": null,
+        "parent": null
+      },
+      "f0000000-0000-4000-8000-000000000001": {
+        "id": "f0000000-0000-4000-8000-000000000001",
+        "message": {
+          "id": "f0000000-0000-4000-8000-000000000001",
+          "author": {
+            "role": "system",
+            "name": null,
+            "metadata": {}
+          },
+          "create_time": null,
+          "update_time": null,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              ""
+            ]
+          },
+          "status": "finished_successfully",
+          "end_turn": true,
+          "weight": 1,
+          "metadata": {
+            "is_visually_hidden_from_conversation": true
+          },
+          "recipient": "all",
+          "channel": null
+        },
+        "parent": "client-created-root"
+      },
+      "f0000000-0000-4000-8000-000000000002": {
+        "id": "f0000000-0000-4000-8000-000000000002",
+        "message": {
+          "id": "f0000000-0000-4000-8000-000000000002",
+          "author": {
+            "role": "user",
+            "name": null,
+            "metadata": {}
+          },
+          "create_time": 1767594060.25,
+          "update_time": null,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "독서 모임 1회차 순서를 짜 줘. 6명이고 90분이야."
+            ]
+          },
+          "status": "finished_successfully",
+          "end_turn": true,
+          "weight": 1,
+          "metadata": {},
+          "recipient": "all",
+          "channel": null
+        },
+        "parent": "f0000000-0000-4000-8000-000000000001"
+      },
+      "f0000000-0000-4000-8000-000000000003": {
+        "id": "f0000000-0000-4000-8000-000000000003",
+        "message": {
+          "id": "f0000000-0000-4000-8000-000000000003",
+          "author": {
+            "role": "assistant",
+            "name": null,
+            "metadata": {}
+          },
+          "create_time": 1767594069.5,
+          "update_time": null,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "소개 10분, 토론 60분, 정리 20분을 권합니다."
+            ]
+          },
+          "status": "finished_successfully",
+          "end_turn": true,
+          "weight": 1,
+          "metadata": {},
+          "recipient": "all",
+          "channel": null
+        },
+        "parent": "f0000000-0000-4000-8000-000000000002"
+      },
+      "f0000000-0000-4000-8000-000000000004": {
+        "id": "f0000000-0000-4000-8000-000000000004",
+        "message": {
+          "id": "f0000000-0000-4000-8000-000000000004",
+          "author": {
+            "role": "assistant",
+            "name": null,
+            "metadata": {}
+          },
+          "create_time": 1767594100.75,
+          "update_time": null,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "소개 15분, 토론 60분, 정리 15분을 권합니다."
+            ]
+          },
+          "status": "finished_successfully",
+          "end_turn": true,
+          "weight": 1,
+          "metadata": {},
+          "recipient": "all",
+          "channel": null
+        },
+        "parent": "f0000000-0000-4000-8000-000000000002"
+      },
+      "f0000000-0000-4000-8000-000000000005": {
+        "id": "f0000000-0000-4000-8000-000000000005",
+        "message": {
+          "id": "f0000000-0000-4000-8000-000000000005",
+          "author": {
+            "role": "user",
+            "name": null,
+            "metadata": {}
+          },
+          "create_time": 1767594180,
+          "update_time": null,
+          "content": {
+            "content_type": "multimodal_text",
+            "parts": [
+              {
+                "content_type": "image_asset_pointer",
+                "asset_pointer": "file-service://file-EXAMPLE1",
+                "size_bytes": 1000,
+                "width": 10,
+                "height": 10
+              },
+              "책 표지야. 어울리는 질문 하나만 뽑아 줘."
+            ]
+          },
+          "status": "finished_successfully",
+          "end_turn": true,
+          "weight": 1,
+          "metadata": {},
+          "recipient": "all",
+          "channel": null
+        },
+        "parent": "f0000000-0000-4000-8000-000000000004"
+      },
+      "f0000000-0000-4000-8000-000000000006": {
+        "id": "f0000000-0000-4000-8000-000000000006",
+        "message": {
+          "id": "f0000000-0000-4000-8000-000000000006",
+          "author": {
+            "role": "tool",
+            "name": null,
+            "metadata": {}
+          },
+          "create_time": 1767594185,
+          "update_time": null,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "(지어낸 도구 출력)"
+            ]
+          },
+          "status": "finished_successfully",
+          "end_turn": true,
+          "weight": 1,
+          "metadata": {},
+          "recipient": "all",
+          "channel": null
+        },
+        "parent": "f0000000-0000-4000-8000-000000000005"
+      },
+      "f0000000-0000-4000-8000-000000000007": {
+        "id": "f0000000-0000-4000-8000-000000000007",
+        "message": {
+          "id": "f0000000-0000-4000-8000-000000000007",
+          "author": {
+            "role": "assistant",
+            "name": null,
+            "metadata": {}
+          },
+          "create_time": null,
+          "update_time": null,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "주인공이 섬을 떠난 까닭은 무엇일까요?"
+            ]
+          },
+          "status": "finished_successfully",
+          "end_turn": true,
+          "weight": 1,
+          "metadata": {},
+          "recipient": "all",
+          "channel": null
+        },
+        "parent": "f0000000-0000-4000-8000-000000000006"
+      }
+    }
+  }
+]

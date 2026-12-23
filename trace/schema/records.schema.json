@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "공통 목록 (trace-records): 읽는 부분이 내놓는 출력",
+  "type": "object",
+  "required": ["format", "version", "source", "records", "warnings"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "trace-records" },
+    "version": { "const": 1 },
+    "source": {
+      "type": "object",
+      "required": ["reader", "files"],
+      "additionalProperties": false,
+      "properties": {
+        "reader": { "enum": ["claude", "chatgpt", "kakaotalk", "document"] },
+        "files": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "records": { "type": "array", "items": { "$ref": "#/$defs/record" } },
+    "warnings": { "type": "array", "items": { "$ref": "#/$defs/warning" } }
+  },
+  "$defs": {
+    "record": {
+      "type": "object",
+      "required": ["id", "time", "timeText", "timeFrom", "speaker", "role", "text", "heading", "attachments", "where"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^r[1-9][0-9]*$", "description": "이 목록 안에서만 쓰는 순번" },
+        "time": {
+          "type": ["string", "null"],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})?)?$",
+          "description": "원문에 적힌 만큼만. 시간대가 원문에 없으면 붙이지 않음"
+        },
+        "timeText": { "type": ["string", "null"], "description": "원문 표기 그대로. 두 곳에서 왔으면 ' | '로 이음" },
+        "timeFrom": { "enum": ["self", "heading", null], "description": "self = 항목 자체, heading = 위쪽 날짜 줄" },
+        "speaker": { "type": ["string", "null"], "description": "원문에 적힌 이름 그대로" },
+        "role": { "enum": ["user", "assistant", "system", null] },
+        "text": { "type": "string", "description": "원문 그대로. 고치거나 줄이지 않음" },
+        "heading": { "type": ["integer", "null"], "minimum": 1, "description": "제목이면 단계, 아니면 null" },
+        "attachments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "text"],
+            "additionalProperties": false,
+            "properties": { "name": { "type": ["string", "null"] }, "text": { "type": ["string", "null"] } }
+          }
+        },
+        "where": { "$ref": "#/$defs/where" }
+      }
+    },
+    "where": {
+      "type": "object",
+      "required": ["file", "part", "partTitle", "item", "page", "line", "lineEnd"],
+      "additionalProperties": false,
+      "properties": {
+        "file": { "type": "string", "minLength": 1 },
+        "part": { "type": ["string", "null"], "description": "파일 안의 대화 ID" },
+        "partTitle": { "type": ["string", "null"] },
+        "item": { "type": ["string", "null"], "description": "메시지 ID" },
+        "page": { "type": ["integer", "null"], "minimum": 1 },
+        "line": { "type": ["integer", "null"], "minimum": 1 },
+        "lineEnd": { "type": ["integer", "null"], "minimum": 1 }
+      }
+    },
+    "warning": {
+      "type": "object",
+      "required": ["code", "count", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "code": { "enum": ["branch-omitted", "hidden-omitted", "junk-skipped", "attachment-no-text", "time-unreadable", "line-unreadable", "page-unreadable"] },
+        "count": { "type": "integer", "minimum": 1 },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

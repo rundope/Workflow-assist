@@ -146,6 +146,10 @@ api.load(doc); const doc = api.getDoc(); const svg = api.exportSVG();
 - **크기 변화**: `keepView`가 화면 회전이나 패널 여닫기 뒤에 '맞춤' 상태면 다시 맞추고, 확대 중이면 보던 가운데를 지킵니다. 터치 화면(`pointer:coarse`)에서만 동작합니다.
 - **배치**: 폭 860px 이하(또는 높이 500px 이하의 터치 화면)에서는 설정 패널을 접고 상단의 패널 단추(`#btn-panel`, `.app.panel-open`)로 엽니다. `pointer:coarse`에서는 단추를 약 44px, 입력 칸 글자를 16px로 키웁니다 (iOS는 16px보다 작은 칸을 누르면 페이지를 확대함).
 
+### 3-3. Trace-assist (`trace/`)
+
+대화 export, 카카오톡, PDF·텍스트를 공통 목록으로 읽어 묶음으로 정리하는 부분입니다(PRD 4-3). 규격과 작업 규칙은 `trace/README.md`에 있고, 시험은 `node trace/check.mjs`입니다. 아직 `index.html`에는 연결되어 있지 않습니다.
+
 ## 4. API (임베드용)
 
 에디터 창에는 `window.WorkflowAssist`가 있고, 다른 origin에서는 postMessage로 같은 기능을 씁니다.

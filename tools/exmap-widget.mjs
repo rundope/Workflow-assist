@@ -88,6 +88,7 @@ export function widgetCode(model, docName, time) {
   const Y = (y, k) => (k ? `s(${n1(y)}, ${k})` : String(n1(y))), P = (y, k) => (k ? `\${${Y(y, k)}}` : Y(y, k)); // 식 안에서 / 경로 글자 안에서
   const text = (id, x, y, k, size, fill, str, more = '') => `<text data-claude-text-id='${uniq(id)}' x='${n1(x)}' y=${k ? `{${Y(y, k)}}` : `'${n1(y)}'`}${size === F.small ? '' : ` fontSize='${size}'`} fill={${fill}}${more}>${jsx(str)}</text>`;
   const BOLD = ` fontWeight='600'`, MID = ` textAnchor='middle'`;
+  const relOf = (e) => (model.REL[e.relation] ? e.relation : '이어짐'), styleOf = (k) => { const r = model.REL[k]; return `'${r.dash || 'none'}', ${r.w === 1.2 ? 1.25 : r.w}, ${r.op}, ${r.arrow ? 1 : 0}`; };
   const solid = [], dashed = [], heads = [], cardsOut = [], grow = [];
 
   /* 제목과 범례 */
@@ -95,9 +96,16 @@ export function widgetCode(model, docName, time) {
   title.forEach((l, i) => top.push(text(i ? `title-${i + 1}` : 'title', PAD, 30 + i * 20, 0, F.title, INK, l, BOLD)));
   let y = 30 + (title.length - 1) * 20 + 26;
   top.push(`<g data-claude-anchor='legend'><line x1='${PAD}' y1='${y - 4}' x2='${PAD + 28}' y2='${y - 4}' stroke={${LINE}} strokeWidth='1.25'/>${text('legend-solid', PAD + 36, y, 0, F.small, QUIET, '실험 단계로 나뉘는 가지')}`
-    + `<line x1='212' y1='${y - 4}' x2='238' y2='${y - 4}' stroke={${INK}} strokeWidth='1.25' strokeDasharray='5 4' markerEnd='url(#exmap-arrow)'/>${text('legend-dashed', 246, y, 0, F.small, QUIET, '선행 → 후속 실험')}`
+    + `<line x1='212' y1='${y - 4}' x2='238' y2='${y - 4}' stroke={${INK}} strokeWidth='1.25' strokeDasharray='5 4' markerEnd='url(#exmap-arrow)'/>${text('legend-dashed', 246, y, 0, F.small, QUIET, model.rels.includes('이어짐') ? '이어짐 (선행 → 후속)' : '선행 → 후속 실험')}`
     + `<rect x='366' y='${y - 11}' width='20' height='14' rx='4' fill={${ACCENT}} fillOpacity='0.12' stroke={${ACCENT}} strokeWidth='2'/>${text('legend-ongoing', 394, y, 0, F.small, QUIET, '진행 중')}`
     + `${text('legend-tap', W - PAD, y, 0, F.small, QUIET, '카드를 누르면 상세가 펼쳐짐', ` textAnchor='end'`)}</g>`);
+  /* 관계 종류를 적은 표만: 선 모양의 뜻 */
+  const rels = model.rels.filter((k) => k !== '이어짐');
+  if (rels.length) {
+    y += 20;
+    top.push(`<g data-claude-anchor='legend-links'>${rels.map((k, i) => { const r = model.REL[k], x = PAD + i * 104;
+      return `<line x1='${x}' y1='${y - 4}' x2='${x + 28}' y2='${y - 4}' stroke={${INK}} strokeWidth='${r.w}'${r.dash ? ` strokeDasharray='${r.dash}'` : ''}${r.op < 1 ? ` opacity='${r.op}'` : ''}${r.arrow ? ` markerEnd='url(#exmap-arrow)'` : ''}/>${text(`legend-link-${i + 1}`, x + 36, y, 0, F.small, QUIET, k)}`; }).join('')}</g>`);
+  }
   y += 24;
 
   /* 카드와 줄 */
@@ -112,19 +120,19 @@ export function widgetCode(model, docName, time) {
 
   /* 선행·후속 점선의 길: 카드 아래로 나와 줄 사이 통로 → 기둥 왼쪽 틈 → 줄 사이 통로 → 카드 위로 들어감. 카드 위를 지나지 않는다. */
   const lanes = new Map(), laneOf = (ch, src) => { if (!lanes.has(ch)) lanes.set(ch, []); const l = lanes.get(ch); if (!l.includes(src)) l.push(src); return [ch, l.indexOf(src)]; };
-  const seen = new Set(), routes = [];
-  for (const e of model.edges) {
-    if (seen.has(e.from + '\u0000' + e.to)) continue; seen.add(e.from + '\u0000' + e.to);
+  const routes = [];
+  for (const [no, e] of model.edges.entries()) {
+    const kindOf = relOf(e);
     const A = all.filter((c) => c.n.id === e.from), B = all.filter((c) => c.n.id === e.to);
     if (!A.length || !B.length) continue;
     const near = (a, z) => (a.b === z.b ? 0 : 8) + a.key.filter((k, i) => k !== z.key[i]).length; // 여러 가지에 나오는 실험은 가까운 쪽끼리 한 번만 잇는다
     let a = A[0], z = B[0]; for (const p of A) for (const q of B) if (near(p, q) < near(a, z)) { a = p; z = q; }
     const between = (p, q) => all.some((c) => c.b === a.b && c.col === z.col && c.row > p && c.row < q);
-    if (a.b === z.b && a.col === z.col && z.row > a.row && !between(a.row, z.row)) { routes.push({ a, z, kind: 'straight' }); continue; }
-    const src = a.k + ':' + a.col, out = laneOf(`${a.b}:${a.row + 1}`, src);
-    if (a.b === z.b && z.row === a.row + 1) { routes.push({ a, z, kind: 'next', out }); continue; }
+    if (a.b === z.b && a.col === z.col && z.row > a.row && !between(a.row, z.row)) { routes.push({ a, z, no, rel: kindOf, kind: 'straight' }); continue; }
+    const src = a.k + ':' + a.col + (kindOf === '이어짐' ? '' : kindOf), out = laneOf(`${a.b}:${a.row + 1}`, src);
+    if (a.b === z.b && z.row === a.row + 1) { routes.push({ a, z, no, rel: kindOf, kind: 'next', out }); continue; }
     const gut = laneOf(a.b === z.b ? `g${a.b}:${z.col}` : 'margin', src);
-    routes.push({ a, z, kind: 'far', out, gut, into: laneOf(`${z.b}:${z.row}`, src) });
+    routes.push({ a, z, no, rel: kindOf, kind: 'far', out, gut, into: laneOf(`${z.b}:${z.row}`, src) });
   }
 
   const laneY = new Map();
@@ -166,7 +174,7 @@ export function widgetCode(model, docName, time) {
       for (const c of row) {
         const dup = many.get(c.n.id) > 1 ? `중복 ${many.get(c.n.id)}` : '';
         c.byId = DATE_ID.test(c.n.id); c.label = c.byId ? c.n.id : c.n.date || '날짜 없음';
-        c.status = [c.n.status, c.n.idea ? '아이디어' : '', dup].filter(Boolean).join(' · ');
+        c.status = [c.n.status, c.n.idea ? '아이디어' : '', c.n.check.length ? '확인 필요' : '', dup].filter(Boolean).join(' · ');
         c.inline = c.status && textW(c.label, F.date) + 10 + textW(c.status, F.small) <= inner;
         c.st = c.status && !c.inline ? wrap(c.status, F.small, inner, 2) : [];
         c.short = wrap(c.n.title, F.name, inner, 2); c.full = wrap(c.n.title, F.name, inner);
@@ -204,10 +212,11 @@ export function widgetCode(model, docName, time) {
     };
     if (c.byId) block('when', '날짜', model.loose.filter((l) => l.id === n.id && l.side === 'date').slice(0, 1).map((l) => ({ str: l.text })));
     n.extra.forEach((g, i) => block(`tags${i + 1}`, g.group, g.tags.map((t) => ({ str: '#' + t, col: color(t) }))));
-    const refs = (side, from, to) => [...new Set([...model.edges.filter((e) => e[from] === n.id).map((e) => e[to]), ...model.loose.filter((l) => l.id === n.id && l.side === side && !NOTHING.test(l.text)).map((l) => l.text)])].map((str) => ({ str }));
+    const refs = (side, from, to) => [...new Set([...model.edges.filter((e) => e[from] === n.id).map((e) => e[to] + (e.relation ? ' ' + e.relation : '') + (e.reason && side === 'prev' ? ': ' + e.reason : '')), ...model.loose.filter((l) => l.id === n.id && l.side === side && !NOTHING.test(l.text)).map((l) => l.text)])].map((str) => ({ str }));
     block('prev', '선행 실험', refs('prev', 'to', 'from')); block('next', '후속 실험', refs('next', 'from', 'to'));
+    block('check', '확인 필요', n.check.map((str) => ({ str })));
     const d = Math.max(0, Math.ceil(yy + 10 - c.y - c.h)), is = `open === '${id}'`;
-    grow.push(`{ id: '${id}', k: ${k}, d: ${d} }`);
+    grow.push(`{ id: '${id}', k: ${k}, d: ${d}${n.flow.length ? `, f: ' ${n.flow.join(' ')} '` : ''} }`);
     const mx = c.x + cardW - IN - 4, my = c.y + c.h - 9; // 펼침 표시
     cardsOut.push(`<g data-claude-anchor='${id}' onClick={() => setOpen(${is} ? '' : '${id}')} style={{ cursor: 'pointer' }}>`
       + `{box(${c.x}, ${Y(c.y, k)}, ${cardW}, ${is} ? ${n1(c.h + d)} : ${n1(c.h)}, ${on})}`
@@ -228,25 +237,31 @@ export function widgetCode(model, docName, time) {
     }
     return d;
   };
-  for (const { a, z, kind, out, gut, into } of routes) {
-    const from = [a.cx, a.y + a.h, a.k + 1], to = (x) => [x, z.y - 1, z.k], lane = (l, x) => [x, ...laneY.get(l.join('/'))];
-    if (kind === 'straight') { dashed.push(path([from, to(z.cx)])); continue; }
-    const ax = z.cx + (kind === 'next' && a.col > z.col ? 18 : -18);
-    if (kind === 'next') { dashed.push(path([from, lane(out, a.cx), lane(out, ax), to(ax)])); continue; }
+  /* 관계 종류가 다른 선이 같은 카드에서 겹치지 않게 나가고 들어가는 자리를 조금씩 옮긴다 */
+  const SHIFT = { '이어짐': 0, '병행': 10, '끼어듦': -10, '참고': 20 }, IN_SHIFT = { '이어짐': 0, '병행': 10, '끼어듦': 20, '참고': 30 };
+  for (const { a, z, no, rel, kind, out, gut, into } of routes) {
+    const dx = SHIFT[rel], sx = a.cx + dx, from = [sx, a.y + a.h, a.k + 1], to = (x) => [x, z.y - 1, z.k], lane = (l, x) => [x, ...laneY.get(l.join('/'))];
+    const draw = (pts) => dashed.push(`{link(on, ${no}, \`${path(pts)}\`, ${styleOf(rel)})}`);
+    if (kind === 'straight') { draw([from, to(z.cx + dx)]); continue; }
+    const ax = z.cx + (kind === 'next' && a.col > z.col ? 1 : -1) * (18 + IN_SHIFT[rel]);
+    if (kind === 'next') { draw([from, lane(out, sx), lane(out, ax), to(ax)]); continue; }
     const gx = gut[0] === 'margin' ? 16 - (gut[1] % 3) * 5 : z.x - 20 - (gut[1] % 3) * 5;
-    dashed.push(path([from, lane(out, a.cx), lane(out, gx), lane(into, gx), lane(into, ax), to(ax)]));
+    draw([from, lane(out, sx), lane(out, gx), lane(into, gx), lane(into, ax), to(ax)]);
   }
 
   y += 30;
   const foot = text('updated', PAD, y, rowBase, F.small, QUIET, `실험 ${model.nodes.length}건 · ${time} 갱신`);
   const H = Math.ceil(y + 18);
   const code = `export default () => { ${PRELUDE}const [open, setOpen] = useState(''); const now = [${grow.join(', ')}].find((o) => o.id === open); const row = now ? now.k : ${rowBase}, d = now ? now.d : 0; const s = (y, k) => y + (k > row ? d : 0); `
+    // 연결선 하나. 카드를 펼치면 그 카드의 앞뒤 흐름(f)은 강조색, 나머지는 40%. 강조한 선이 위에 오게 두 번에 나눠 그린다
+    + `const link = (on, n, path, dash, w, op, arrow) => { const hit = !!(now && now.f && now.f.includes(\` \${n} \`)); return hit === on ? <path d={path} stroke={on ? hot : ink} strokeWidth={on ? w + 1 : w} strokeDasharray={dash} opacity={on ? 1 : now && now.f ? 0.4 : op} markerEnd={arrow ? (on ? 'url(#exmap-arrow-on)' : 'url(#exmap-arrow)') : undefined}/> : null; }; `
+    + `const links = (on) => <g fill='none'>${dashed.join('')}</g>; `
     + `return <svg viewBox={\`0 0 ${W} \${${H} + d}\`} fontSize='${F.small}' role='img' aria-label='${attr(`실험 흐름 · ${docName}`)}'>`
-    + `<defs><marker id='exmap-arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill={${INK}}/></marker></defs>`
+    + `<defs><marker id='exmap-arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill={${INK}}/></marker><marker id='exmap-arrow-on' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='5' markerHeight='5' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill={${ACCENT}}/></marker></defs>`
     + top.join('')
     + `<g data-claude-anchor='branches' fill='none' stroke={${LINE}} strokeWidth='1.25'>${solid.map((d) => `<path d={\`${d}\`}/>`).join('')}</g>`
     + heads.join('')
-    + `<g data-claude-anchor='links' fill='none' stroke={${INK}} strokeWidth='1.25' strokeDasharray='5 4'>${dashed.map((d) => `<path d={\`${d}\`} markerEnd='url(#exmap-arrow)'/>`).join('')}</g>`
+    + `<g data-claude-anchor='links'>{links(false)}{links(true)}</g>`
     + cardsOut.join('') + foot + '</svg>; };\n';
   return { code, width: W, height: H, count: model.nodes.length, links: routes.length };
 }

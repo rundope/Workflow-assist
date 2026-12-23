@@ -1,0 +1,73 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "kakaotalk",
+    "files": [
+      "KakaoTalkChats.txt"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": "2026-01-05T15:21",
+      "timeText": "Jan 5, 2026 at 3:21 PM",
+      "timeFrom": "self",
+      "speaker": "Person One",
+      "role": null,
+      "text": "Where shall we walk?",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalkChats.txt",
+        "part": null,
+        "partTitle": "Fictional Walk (made-up test data, 지어낸 시험 데이터)",
+        "item": null,
+        "page": null,
+        "line": 5,
+        "lineEnd": 5
+      }
+    },
+    {
+      "id": "r2",
+      "time": "2026-01-05T15:22",
+      "timeText": "Jan 5, 2026 at 3:22 PM",
+      "timeFrom": "self",
+      "speaker": "Person Two",
+      "role": null,
+      "text": "Two options\nPark A",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalkChats.txt",
+        "part": null,
+        "partTitle": "Fictional Walk (made-up test data, 지어낸 시험 데이터)",
+        "item": null,
+        "page": null,
+        "line": 6,
+        "lineEnd": 7
+      }
+    },
+    {
+      "id": "r3",
+      "time": "2026-01-05T15:23",
+      "timeText": "Jan 5, 2026 at 3:23 PM",
+      "timeFrom": "self",
+      "speaker": null,
+      "role": "system",
+      "text": "Person Three joined this chatroom.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalkChats.txt",
+        "part": null,
+        "partTitle": "Fictional Walk (made-up test data, 지어낸 시험 데이터)",
+        "item": null,
+        "page": null,
+        "line": 8,
+        "lineEnd": 8
+      }
+    }
+  ],
+  "warnings": []
+}

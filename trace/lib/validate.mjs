@@ -51,11 +51,15 @@ export function checkRecords(data, docs) {
   return out;
 }
 
+const only = (name) => (data, docs) => { const out = []; walk(data, docs[name + '.schema.json'], docs[name + '.schema.json'], docs, name === 'draft' ? '묶음 초안' : '분류 기준', out); return out; };
+export const checkDraft = only('draft'), checkCriteria = only('criteria');
+
 export function checkBundles(data, docs) {
   const out = [];
   walk(data, docs['bundles.schema.json'], docs['bundles.schema.json'], docs, '묶음표', out);
   if (out.length) return out;
   const ids = new Set();
+  for (const c of data.checks) for (const b of c.bundles) if (!data.bundles.some((x) => x.id === b)) out.push(`checks: 묶음 ${b}을(를) 찾을 수 없음`);
   for (const b of data.bundles) { if (ids.has(b.id)) out.push(`${b.id}: 묶음 ID가 겹침`); ids.add(b.id); }
   for (const b of data.bundles) {
     if (b.date && !(realDate(b.date.start) && realDate(b.date.end) && b.date.start <= b.date.end)) out.push(`${b.id}: 날짜가 맞지 않음`);

@@ -1,0 +1,113 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "document",
+    "files": [
+      "memo.txt"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일",
+      "timeFrom": "self",
+      "speaker": null,
+      "role": null,
+      "text": "2026년 1월 5일",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "memo.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 1,
+        "lineEnd": 1
+      }
+    },
+    {
+      "id": "r2",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "예전 Windows 인코딩으로 저장한 메모 (지어낸 시험 데이터).",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "memo.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 2,
+        "lineEnd": 2
+      }
+    },
+    {
+      "id": "r3",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일",
+      "timeFrom": "heading",
+      "speaker": "박보기",
+      "role": null,
+      "text": "잘 보이나요?",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "memo.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 4,
+        "lineEnd": 4
+      }
+    },
+    {
+      "id": "r4",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일",
+      "timeFrom": "heading",
+      "speaker": "최시험",
+      "role": null,
+      "text": "네.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "memo.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 5,
+        "lineEnd": 5
+      }
+    },
+    {
+      "id": "r5",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일",
+      "timeFrom": "heading",
+      "speaker": "박보기",
+      "role": null,
+      "text": "다행입니다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "memo.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 6,
+        "lineEnd": 6
+      }
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,194 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "claude",
+    "files": [
+      "conversations.json"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": "2024-06-01T00:05:00Z",
+      "timeText": "2024-06-01T00:05:00Z",
+      "timeFrom": "self",
+      "speaker": "human",
+      "role": "user",
+      "text": "예전 파일의 질문",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations.json",
+        "part": "old",
+        "partTitle": null,
+        "item": "e1",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r2",
+      "time": "2024-06-01T00:04:00Z",
+      "timeText": "2024-06-01T00:04:00Z",
+      "timeFrom": "self",
+      "speaker": "assistant",
+      "role": "assistant",
+      "text": "예전 파일의 답\n둘째 줄",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations.json",
+        "part": "old",
+        "partTitle": null,
+        "item": "e2",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r3",
+      "time": null,
+      "timeText": null,
+      "timeFrom": null,
+      "speaker": "human",
+      "role": "user",
+      "text": "시간이 없는 메시지",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations.json",
+        "part": "values",
+        "partTitle": "빈 값이 있는 대화 (지어낸 시험 데이터)",
+        "item": "g1",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r4",
+      "time": "2026-01-07T01:00:02.000000+00:00",
+      "timeText": "2026-01-07T01:00:02.000000+00:00",
+      "timeFrom": "self",
+      "speaker": null,
+      "role": null,
+      "text": "말한 사람이 없는 메시지",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations.json",
+        "part": "values",
+        "partTitle": "빈 값이 있는 대화 (지어낸 시험 데이터)",
+        "item": "g2",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r5",
+      "time": null,
+      "timeText": "2026-02-30T01:00:00.000000Z",
+      "timeFrom": null,
+      "speaker": "assistant",
+      "role": "assistant",
+      "text": "없는 날짜",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations.json",
+        "part": "values",
+        "partTitle": "빈 값이 있는 대화 (지어낸 시험 데이터)",
+        "item": "g3",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r6",
+      "time": "2026-01-07T01:00:04.000000+00:00",
+      "timeText": "2026-01-07T01:00:04.000000+00:00",
+      "timeFrom": "self",
+      "speaker": "assistant",
+      "role": "assistant",
+      "text": "찾아보겠습니다.\n\n  찾았습니다.\n",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations.json",
+        "part": "values",
+        "partTitle": "빈 값이 있는 대화 (지어낸 시험 데이터)",
+        "item": "g4",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r7",
+      "time": "2026-01-07T01:00:06.000000+00:00",
+      "timeText": "2026-01-07T01:00:06.000000+00:00",
+      "timeFrom": "self",
+      "speaker": "human",
+      "role": "user",
+      "text": "",
+      "heading": null,
+      "attachments": [
+        {
+          "name": null,
+          "text": "붙여 넣은 글"
+        }
+      ],
+      "where": {
+        "file": "conversations.json",
+        "part": "values",
+        "partTitle": "빈 값이 있는 대화 (지어낸 시험 데이터)",
+        "item": "g6",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r8",
+      "time": "2026-01-07T01:00:08.000000+00:00",
+      "timeText": "2026-01-07T01:00:08.000000+00:00",
+      "timeFrom": "self",
+      "speaker": "human",
+      "role": "user",
+      "text": "ID가 없는 메시지",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations.json",
+        "part": "no-id",
+        "partTitle": "ID가 없는 대화 (지어낸 시험 데이터)",
+        "item": "[2].chat_messages[0]",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "hidden-omitted",
+      "count": 3,
+      "message": "도구 3개를 뺐습니다"
+    },
+    {
+      "code": "junk-skipped",
+      "count": 3,
+      "message": "대화가 아니거나 내용이 없는 값 3개를 건너뛰었습니다"
+    },
+    {
+      "code": "time-unreadable",
+      "count": 1,
+      "message": "읽을 수 없는 시간이 1개 있습니다"
+    }
+  ]
+}

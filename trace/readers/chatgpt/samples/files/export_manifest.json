@@ -1,0 +1,9 @@
+{
+  "note": "지어낸 시험 데이터",
+  "files": [
+    "conversations-000.json",
+    "conversations-001.json",
+    "conversations-002.json",
+    "user.json"
+  ]
+}

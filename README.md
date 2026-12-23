@@ -127,7 +127,7 @@ index.html           앱 전체 (HTML + CSS + JS, 외부 의존성 없음) — �
 src/exmap.js         Exmap 탭의 원본 코드 (tools/build-inline.mjs가 index.html에 끼워 넣음)
 tools/               build-inline.mjs (Exmap 코드를 index.html에 넣는 스크립트), exmap-render.mjs (Exmap 그림을 명령어로 PNG·SVG로 만듦), exmap-widget.mjs (노트용 Exmap: Claude Doc 위젯 코드)
 examples/            Exmap 예시 파일 (지어낸 데이터)
-trace/               Trace-assist 공통 규격 · 읽는 부분 · 시험 (trace/README.md)
+trace/               Trace-assist 읽는 부분 · 묶음 정리 · 시험 (trace/README.md)
 manual.html          브라우저 언어에 맞는 사용 설명서로 이동
 manual_en.html       사용 설명서 — 영어
 manual_kr.html       사용 설명서 — 한국어

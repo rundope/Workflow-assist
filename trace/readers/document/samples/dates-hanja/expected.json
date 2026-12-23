@@ -1,0 +1,199 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "document",
+    "files": [
+      "diary.txt"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": null,
+      "timeText": null,
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "지어낸 시험 데이터: 한자 날짜와 한글 독음",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "diary.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 1,
+        "lineEnd": 1
+      }
+    },
+    {
+      "id": "r2",
+      "time": null,
+      "timeText": "昭和五年(소화오년) 二月三日(이월삼일) (月(월))",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "○ 昭和五年(소화오년) 二月三日(이월삼일) (月(월))",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "diary.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 3,
+        "lineEnd": 3
+      }
+    },
+    {
+      "id": "r3",
+      "time": null,
+      "timeText": "昭和五年(소화오년) 二月三日(이월삼일) (月(월))",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "지어낸 내용. 서기로 바꾸지 않고 원문 표기를 남긴다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "diary.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 4,
+        "lineEnd": 4
+      }
+    },
+    {
+      "id": "r4",
+      "time": null,
+      "timeText": "二月卅日(이월삼십일)",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "○ 二月卅日(이월삼십일)",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "diary.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 6,
+        "lineEnd": 6
+      }
+    },
+    {
+      "id": "r5",
+      "time": null,
+      "timeText": "二月卅日(이월삼십일)",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "없는 날짜이고 연도도 없다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "diary.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 7,
+        "lineEnd": 7
+      }
+    },
+    {
+      "id": "r6",
+      "time": null,
+      "timeText": "단기4283년2월3일(금요) 상오 10시",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "단기4283년2월3일(금요) 상오 10시",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "diary.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 9,
+        "lineEnd": 9
+      }
+    },
+    {
+      "id": "r7",
+      "time": null,
+      "timeText": "단기4283년2월3일(금요) 상오 10시",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "지어낸 회의 내용.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "diary.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 10,
+        "lineEnd": 10
+      }
+    },
+    {
+      "id": "r8",
+      "time": "1950-02-03T13:20",
+      "timeText": "1950년 2월 3일 하오 1시20분",
+      "timeFrom": "self",
+      "speaker": null,
+      "role": null,
+      "text": "1950년 2월 3일 하오 1시20분",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "diary.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 12,
+        "lineEnd": 12
+      }
+    },
+    {
+      "id": "r9",
+      "time": "1950-02-03T13:20",
+      "timeText": "1950년 2월 3일 하오 1시20분",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "지어낸 회의 내용. 月給(월급)처럼 본문의 독음은 그대로 둔다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "diary.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 13,
+        "lineEnd": 13
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "time-unreadable",
+      "count": 3,
+      "message": "날짜로 읽을 수 없는 날짜 줄이 3개 있습니다: 昭和五年(소화오년) 二月三日(이월삼일) (月(월)), 二月卅日(이월삼십일), 단기4283년2월3일(금요) 상오 10시"
+    }
+  ]
+}

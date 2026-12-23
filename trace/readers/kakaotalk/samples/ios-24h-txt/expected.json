@@ -1,0 +1,53 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "kakaotalk",
+    "files": [
+      "KakaoTalkChats.txt"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": "2026-01-05T00:05",
+      "timeText": "2026. 1. 5. 0:05",
+      "timeFrom": "self",
+      "speaker": "가상인물1",
+      "role": null,
+      "text": "지어낸 시험 데이터",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalkChats.txt",
+        "part": null,
+        "partTitle": "가상인물2",
+        "item": null,
+        "page": null,
+        "line": 4,
+        "lineEnd": 4
+      }
+    },
+    {
+      "id": "r2",
+      "time": "2026-01-05T15:21",
+      "timeText": "2026. 1. 5. 15:21",
+      "timeFrom": "self",
+      "speaker": "가상인물2",
+      "role": null,
+      "text": "24시간제 표기",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalkChats.txt",
+        "part": null,
+        "partTitle": "가상인물2",
+        "item": null,
+        "page": null,
+        "line": 5,
+        "lineEnd": 5
+      }
+    }
+  ],
+  "warnings": []
+}

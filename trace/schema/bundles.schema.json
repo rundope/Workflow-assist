@@ -2,13 +2,28 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "공통 양식 (trace-bundles): 묶음 정리 단계의 출력. PRD 4-3의 '공통 양식 칸'",
   "type": "object",
-  "required": ["format", "version", "kind", "bundles"],
+  "required": ["format", "version", "status", "kind", "bundles", "checks"],
   "additionalProperties": false,
   "properties": {
     "format": { "const": "trace-bundles" },
     "version": { "const": 1 },
+    "status": { "enum": ["초안", "확인됨"], "description": "만든 직후는 늘 초안. 사용자가 확인한 뒤에만 확인됨으로 바꿈" },
     "kind": { "enum": ["실험", "업무", "대화"], "description": "기록 종류. 분류와 태그의 보이는 이름을 정함" },
-    "bundles": { "type": "array", "items": { "$ref": "#/$defs/bundle" } }
+    "bundles": { "type": "array", "items": { "$ref": "#/$defs/bundle" } },
+    "checks": {
+      "type": "array",
+      "description": "사람이 확인할 점 전체. bundles가 비어 있으면 묶음 하나에 딸리지 않는 것(읽지 못한 부분, 어느 묶음에도 없는 항목)",
+      "items": {
+        "type": "object",
+        "required": ["code", "message", "bundles"],
+        "additionalProperties": false,
+        "properties": {
+          "code": { "type": "string", "minLength": 1, "description": "ai = AI가 적은 것, 나머지는 코드가 찾은 것" },
+          "message": { "type": "string", "minLength": 1 },
+          "bundles": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+        }
+      }
+    }
   },
   "$defs": {
     "bundle": {
@@ -52,7 +67,7 @@
             "required": ["time", "where"],
             "additionalProperties": false,
             "properties": {
-              "time": { "type": ["string", "null"] },
+              "time": { "type": ["string", "null"], "description": "원문의 시간. 원문에서 바로 읽히지 않는 날짜는 계산한 날짜" },
               "where": { "$ref": "records.schema.json#/$defs/where" }
             }
           }

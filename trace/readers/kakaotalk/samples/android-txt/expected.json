@@ -1,0 +1,133 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "kakaotalk",
+    "files": [
+      "KakaoTalk_Chats_example.txt"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": "2026-01-05T15:21",
+      "timeText": "2026년 1월 5일 오후 3:21",
+      "timeFrom": "self",
+      "speaker": "가상인물1",
+      "role": null,
+      "text": "토요일 산책 장소 정하자",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalk_Chats_example.txt",
+        "part": null,
+        "partTitle": "가상 산책 모임 (지어낸 시험 데이터)",
+        "item": null,
+        "page": null,
+        "line": 6,
+        "lineEnd": 6
+      }
+    },
+    {
+      "id": "r2",
+      "time": "2026-01-05T15:22",
+      "timeText": "2026년 1월 5일 오후 3:22",
+      "timeFrom": "self",
+      "speaker": "가상인물2",
+      "role": null,
+      "text": "후보는 두 곳이야\n\n1. 가상공원 : 가까움\n2026년 1월 10일 토요일\n[가상인물9] [오후 1:00] 붙여 넣은 다른 모양의 줄",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalk_Chats_example.txt",
+        "part": null,
+        "partTitle": "가상 산책 모임 (지어낸 시험 데이터)",
+        "item": null,
+        "page": null,
+        "line": 7,
+        "lineEnd": 11
+      }
+    },
+    {
+      "id": "r3",
+      "time": "2026-01-05T15:25",
+      "timeText": "2026년 1월 5일 오후 3:25",
+      "timeFrom": "self",
+      "speaker": "가상인물1",
+      "role": null,
+      "text": "사진 3장",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalk_Chats_example.txt",
+        "part": null,
+        "partTitle": "가상 산책 모임 (지어낸 시험 데이터)",
+        "item": null,
+        "page": null,
+        "line": 12,
+        "lineEnd": 12
+      }
+    },
+    {
+      "id": "r4",
+      "time": "2026-01-05T15:26",
+      "timeText": "2026년 1월 5일 오후 3:26",
+      "timeFrom": "self",
+      "speaker": null,
+      "role": "system",
+      "text": "가상인물3님이 들어왔습니다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalk_Chats_example.txt",
+        "part": null,
+        "partTitle": "가상 산책 모임 (지어낸 시험 데이터)",
+        "item": null,
+        "page": null,
+        "line": 13,
+        "lineEnd": 13
+      }
+    },
+    {
+      "id": "r5",
+      "time": "2026-01-06T00:05",
+      "timeText": "2026년 1월 6일 오전 12:05",
+      "timeFrom": "self",
+      "speaker": "가상인물3",
+      "role": null,
+      "text": "가상호수로 가자. 10시 : 정문 앞",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalk_Chats_example.txt",
+        "part": null,
+        "partTitle": "가상 산책 모임 (지어낸 시험 데이터)",
+        "item": null,
+        "page": null,
+        "line": 16,
+        "lineEnd": 16
+      }
+    },
+    {
+      "id": "r6",
+      "time": "2026-01-06T12:10",
+      "timeText": "2026년 1월 6일 오후 12:10",
+      "timeFrom": "self",
+      "speaker": "가상인물1",
+      "role": null,
+      "text": "삭제된 메시지입니다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalk_Chats_example.txt",
+        "part": null,
+        "partTitle": "가상 산책 모임 (지어낸 시험 데이터)",
+        "item": null,
+        "page": null,
+        "line": 17,
+        "lineEnd": 17
+      }
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,157 @@
+{
+  "format": "trace-draft",
+  "version": 1,
+  "bundles": [
+    {
+      "id": "B1",
+      "level1": "가상색소 A 추출 조건 잡기",
+      "level2": "추출",
+      "level3": "solvent 고르기",
+      "summary": "solvent P와 Q를 비교해 absorbance가 높은 Q로 정함",
+      "items": [
+        "r4"
+      ],
+      "links": [],
+      "tags": [
+        {
+          "group": "시료",
+          "name": "가상잎 가루"
+        },
+        {
+          "group": "측정법",
+          "name": "450 nm absorbance"
+        }
+      ],
+      "needsCheck": []
+    },
+    {
+      "id": "B2",
+      "level1": "가상색소 A 추출 조건 잡기",
+      "level2": "추출",
+      "level3": "시간 정하기",
+      "summary": "10, 20, 30 min을 비교해 20 min으로 정함",
+      "items": [
+        "r6"
+      ],
+      "links": [
+        {
+          "from": "B1",
+          "relation": "이어짐",
+          "reason": "B1에서 고른 solvent Q를 씀"
+        }
+      ],
+      "tags": [
+        {
+          "group": "시료",
+          "name": "가상잎 가루"
+        },
+        {
+          "group": "측정법",
+          "name": "450 nm absorbance"
+        }
+      ],
+      "needsCheck": []
+    },
+    {
+      "id": "B3",
+      "level1": "가상색소 A 추출 조건 잡기",
+      "level2": "정량",
+      "level3": "calibration curve",
+      "summary": "0~20 µg/mL calibration curve를 만들었고 R² 0.999임",
+      "items": [
+        "r7"
+      ],
+      "links": [
+        {
+          "from": "B2",
+          "relation": "병행",
+          "reason": "추출을 기다리는 동안 따로 만듦"
+        }
+      ],
+      "tags": [
+        {
+          "group": "시료",
+          "name": "가상색소 A 표준품"
+        }
+      ],
+      "needsCheck": []
+    },
+    {
+      "id": "B4",
+      "level1": "가상색소 A 추출 조건 잡기",
+      "level2": "장비",
+      "level3": "centrifuge 점검",
+      "summary": "뚜껑 센서 접촉 불량을 확인하고 부품을 바꿔 정상 작동함",
+      "items": [
+        "r10",
+        "r12"
+      ],
+      "links": [],
+      "tags": [],
+      "needsCheck": []
+    },
+    {
+      "id": "B5",
+      "level1": "가상색소 A 추출 조건 잡기",
+      "level2": "추출",
+      "level3": "재현성 확인",
+      "summary": "20 min 조건을 3회 반복해 평균 0.79로 재현됨",
+      "items": [
+        "r9",
+        "r14"
+      ],
+      "links": [
+        {
+          "from": "B2",
+          "relation": "이어짐",
+          "reason": "B2에서 정한 20 min 조건을 반복함"
+        },
+        {
+          "from": "B4",
+          "relation": "끼어듦",
+          "reason": "centrifuge 고장으로 1회차 뒤 멈췄다가 다시 함"
+        }
+      ],
+      "tags": [
+        {
+          "group": "시료",
+          "name": "가상잎 가루"
+        },
+        {
+          "group": "측정법",
+          "name": "450 nm absorbance"
+        }
+      ],
+      "needsCheck": []
+    },
+    {
+      "id": "B6",
+      "level1": "가상색소 A 추출 조건 잡기",
+      "level2": "보관",
+      "level3": "온도 비교",
+      "summary": "추출액을 4 °C와 -20 °C에 나눠 둠. 결과는 아직 없음",
+      "items": [
+        "r16"
+      ],
+      "links": [
+        {
+          "from": "B5",
+          "relation": "이어짐",
+          "reason": "B5에서 추출한 액을 합쳐 씀"
+        },
+        {
+          "from": "B3",
+          "relation": "참고",
+          "reason": "농도 계산에 B3의 calibration curve를 쓸 예정"
+        }
+      ],
+      "tags": [
+        {
+          "group": "시료",
+          "name": "가상색소 A 추출액"
+        }
+      ],
+      "needsCheck": []
+    }
+  ]
+}

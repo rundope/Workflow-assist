@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "묶음 초안 (trace-draft): AI가 규칙대로 내놓는 답. 원문 위치와 날짜는 적지 않고 항목 번호만 적음(코드가 채움)",
+  "type": "object",
+  "required": ["format", "version", "bundles"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "trace-draft" },
+    "version": { "const": 1 },
+    "bundles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "level1", "level2", "level3", "summary", "items", "links", "tags", "needsCheck"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^B[1-9][0-9]*$" },
+          "level1": { "type": "string", "minLength": 1 },
+          "level2": { "type": ["string", "null"] },
+          "level3": { "type": ["string", "null"] },
+          "summary": { "type": "string", "minLength": 1, "pattern": "^[^\\n]+$" },
+          "items": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^r[1-9][0-9]*(-r[1-9][0-9]*)?$" } },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["from", "relation", "reason"],
+              "additionalProperties": false,
+              "properties": {
+                "from": { "type": "string", "minLength": 1 },
+                "relation": { "enum": ["이어짐", "병행", "끼어듦", "참고"] },
+                "reason": { "type": "string" }
+              }
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["group", "name"],
+              "additionalProperties": false,
+              "properties": { "group": { "type": "string", "minLength": 1 }, "name": { "type": "string", "minLength": 1 } }
+            }
+          },
+          "needsCheck": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+        }
+      }
+    }
+  }
+}

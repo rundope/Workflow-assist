@@ -1,0 +1,173 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "document",
+    "files": [
+      "memo.md"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": null,
+      "timeText": null,
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "가상 메모 (지어낸 시험 데이터)",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "memo.md",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 1,
+        "lineEnd": 1
+      }
+    },
+    {
+      "id": "r2",
+      "time": null,
+      "timeText": null,
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "목적: 상자 색 고르기\n시료: 빨강, 파랑\n결과: 파랑\n목적: 상자 크기 정하기\n결과: 20 cm",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "memo.md",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 3,
+        "lineEnd": 7
+      }
+    },
+    {
+      "id": "r3",
+      "time": "2026-01-05",
+      "timeText": "2026-01-05",
+      "timeFrom": "self",
+      "speaker": null,
+      "role": null,
+      "text": "2026-01-05 크기 재기",
+      "heading": 2,
+      "attachments": [],
+      "where": {
+        "file": "memo.md",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 9,
+        "lineEnd": 9
+      }
+    },
+    {
+      "id": "r4",
+      "time": "2026-01-05",
+      "timeText": "2026-01-05",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "방법",
+      "heading": 3,
+      "attachments": [],
+      "where": {
+        "file": "memo.md",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 11,
+        "lineEnd": 11
+      }
+    },
+    {
+      "id": "r5",
+      "time": "2026-01-05",
+      "timeText": "2026-01-05",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "자로 세 번 잼.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "memo.md",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 13,
+        "lineEnd": 13
+      }
+    },
+    {
+      "id": "r6",
+      "time": "2026-01-05",
+      "timeText": "2026-01-05",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "```\n# 제목이 아닌 줄\n\n2026-01-06\n```",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "memo.md",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 15,
+        "lineEnd": 19
+      }
+    },
+    {
+      "id": "r7",
+      "time": null,
+      "timeText": null,
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "남은 일",
+      "heading": 2,
+      "attachments": [],
+      "where": {
+        "file": "memo.md",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 21,
+        "lineEnd": 21
+      }
+    },
+    {
+      "id": "r8",
+      "time": null,
+      "timeText": null,
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "- 뚜껑 만들기\n- 3일 말리기",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "memo.md",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 23,
+        "lineEnd": 24
+      }
+    }
+  ],
+  "warnings": []
+}

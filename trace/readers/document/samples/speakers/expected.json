@@ -1,0 +1,273 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "document",
+    "files": [
+      "minutes.txt"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": null,
+      "timeText": null,
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "가상 동호회 회의록 (지어낸 시험 데이터)",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "minutes.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 1,
+        "lineEnd": 1
+      }
+    },
+    {
+      "id": "r2",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일(월) 오후 2시 ~ 4시",
+      "timeFrom": "self",
+      "speaker": null,
+      "role": null,
+      "text": "일시: 2026년 1월 5일(월) 오후 2시 ~ 4시",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "minutes.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 2,
+        "lineEnd": 2
+      }
+    },
+    {
+      "id": "r3",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일(월) 오후 2시 ~ 4시",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "장소: 가상회관\n참석자: 김가상(회장), 이예시, 별빛\n사회자: 김가상",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "minutes.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 3,
+        "lineEnd": 5
+      }
+    },
+    {
+      "id": "r4",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일(월) 오후 2시 ~ 4시",
+      "timeFrom": "heading",
+      "speaker": "김가상",
+      "role": null,
+      "text": "회비를 정하겠습니다.\n더 하실 말씀 있나요?",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "minutes.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 7,
+        "lineEnd": 8
+      }
+    },
+    {
+      "id": "r5",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일(월) 오후 2시 ~ 4시",
+      "timeFrom": "heading",
+      "speaker": "이예시",
+      "role": null,
+      "text": "5,000원이 좋겠습니다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "minutes.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 9,
+        "lineEnd": 9
+      }
+    },
+    {
+      "id": "r6",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일(월) 오후 2시 ~ 4시",
+      "timeFrom": "heading",
+      "speaker": "별빛",
+      "role": null,
+      "text": "동의합니다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "minutes.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 10,
+        "lineEnd": 10
+      }
+    },
+    {
+      "id": "r7",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일(월) 오후 2시 ~ 4시",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "결정: 회비 5,000원",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "minutes.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 11,
+        "lineEnd": 11
+      }
+    },
+    {
+      "id": "r8",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일(월) 오후 2시 ~ 4시",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "목적: 다음 모임 정하기\n결과: 1월 9일로 정함",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "minutes.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 13,
+        "lineEnd": 14
+      }
+    },
+    {
+      "id": "r9",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일(월) 오후 2시 ~ 4시",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "○ 장소: 가상회관",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "minutes.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 16,
+        "lineEnd": 16
+      }
+    },
+    {
+      "id": "r10",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일(월) 오후 2시 ~ 4시",
+      "timeFrom": "heading",
+      "speaker": "의장 김가상",
+      "role": null,
+      "text": "지금부터 표결을 시작하겠습니다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "minutes.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 17,
+        "lineEnd": 17
+      }
+    },
+    {
+      "id": "r11",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일(월) 오후 2시 ~ 4시",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "○위원장 임명 동의",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "minutes.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 18,
+        "lineEnd": 18
+      }
+    },
+    {
+      "id": "r12",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일(월) 오후 2시 ~ 4시",
+      "timeFrom": "heading",
+      "speaker": "이예시 위원",
+      "role": null,
+      "text": "질문이 있습니다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "minutes.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 19,
+        "lineEnd": 19
+      }
+    },
+    {
+      "id": "r13",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일(월) 오후 2시 ~ 4시",
+      "timeFrom": "heading",
+      "speaker": "사회자",
+      "role": null,
+      "text": "마치겠습니다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "minutes.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 20,
+        "lineEnd": 20
+      }
+    }
+  ],
+  "warnings": []
+}

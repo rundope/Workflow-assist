@@ -1,0 +1,164 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "document",
+    "files": [
+      "scan-mixed.pdf"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": null,
+      "timeText": null,
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "가상 면담 기록 (지어낸 시험 데이터)",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "scan-mixed.pdf",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": 1,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r2",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일 (월)",
+      "timeFrom": "self",
+      "speaker": null,
+      "role": null,
+      "text": "2026년 1월 5일 (월)",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "scan-mixed.pdf",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": 1,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r3",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일 (월)",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "참석자: 김가상, 이예시",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "scan-mixed.pdf",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": 1,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r4",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일 (월)",
+      "timeFrom": "heading",
+      "speaker": "김가상",
+      "role": null,
+      "text": "상자는 몇 개인가요?",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "scan-mixed.pdf",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": 1,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r5",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일 (월)",
+      "timeFrom": "heading",
+      "speaker": "이예시",
+      "role": null,
+      "text": "세 개입니다. 부피는 10³ mL입니다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "scan-mixed.pdf",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": 1,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r6",
+      "time": null,
+      "timeText": "1월 6일",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "1월 6일",
+      "heading": 1,
+      "attachments": [],
+      "where": {
+        "file": "scan-mixed.pdf",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": 3,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r7",
+      "time": null,
+      "timeText": "1월 6일",
+      "timeFrom": null,
+      "speaker": null,
+      "role": null,
+      "text": "쪽이 바뀐 뒤의 기록.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "scan-mixed.pdf",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": 3,
+        "line": null,
+        "lineEnd": null
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "time-unreadable",
+      "count": 1,
+      "message": "날짜로 읽을 수 없는 날짜 줄이 1개 있습니다: 1월 6일"
+    },
+    {
+      "code": "page-unreadable",
+      "count": 1,
+      "message": "2쪽: 글자 정보가 없는 그림(스캔본)입니다"
+    }
+  ]
+}

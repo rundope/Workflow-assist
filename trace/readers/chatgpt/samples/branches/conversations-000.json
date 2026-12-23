@@ -1,0 +1,175 @@
+[
+  {
+    "id": "conv-a",
+    "conversation_id": "conv-a",
+    "title": "가상 화분 물 주기 (지어낸 시험 데이터)",
+    "create_time": 1767600000,
+    "update_time": 1767600900,
+    "current_node": "a3",
+    "mapping": {
+      "a0": {
+        "id": "a0",
+        "message": null,
+        "parent": null
+      },
+      "a1": {
+        "id": "a1",
+        "message": {
+          "id": "a1",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1767600000,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "화분에 물은 언제 줘?"
+            ]
+          },
+          "metadata": {}
+        },
+        "parent": "a0"
+      },
+      "a2": {
+        "id": "a2",
+        "message": {
+          "id": "a2",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1767600010,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "겉흙이 마르면 주세요."
+            ]
+          },
+          "metadata": {}
+        },
+        "parent": "a1"
+      },
+      "a3": {
+        "id": "a3",
+        "message": {
+          "id": "a3",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1767600020,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "고마워."
+            ]
+          },
+          "metadata": {}
+        },
+        "parent": "a2"
+      },
+      "a4": {
+        "id": "a4",
+        "message": {
+          "id": "a4",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1767600100,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "선인장에 물은 언제 줘?"
+            ]
+          },
+          "metadata": {}
+        },
+        "parent": "a0"
+      },
+      "a5": {
+        "id": "a5",
+        "message": {
+          "id": "a5",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1767600110,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "한 달에 한 번이면 됩니다."
+            ]
+          },
+          "metadata": {}
+        },
+        "parent": "a4"
+      }
+    }
+  },
+  {
+    "id": "conv-b",
+    "conversation_id": "conv-b",
+    "title": "가상 소풍 도시락 (지어낸 시험 데이터)",
+    "create_time": 1767600000,
+    "update_time": 1767600900,
+    "mapping": {
+      "b0": {
+        "id": "b0",
+        "message": null,
+        "parent": null
+      },
+      "b1": {
+        "id": "b1",
+        "message": {
+          "id": "b1",
+          "author": {
+            "role": "user"
+          },
+          "create_time": 1767600200,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "도시락 메뉴 하나만."
+            ]
+          },
+          "metadata": {}
+        },
+        "parent": "b0"
+      },
+      "b3": {
+        "id": "b3",
+        "message": {
+          "id": "b3",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1767600230,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "김밥을 권합니다."
+            ]
+          },
+          "metadata": {}
+        },
+        "parent": "b1"
+      },
+      "b2": {
+        "id": "b2",
+        "message": {
+          "id": "b2",
+          "author": {
+            "role": "assistant"
+          },
+          "create_time": 1767600210,
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "샌드위치를 권합니다."
+            ]
+          },
+          "metadata": {}
+        },
+        "parent": "b1"
+      }
+    }
+  }
+]

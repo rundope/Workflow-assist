@@ -1,0 +1,200 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "chatgpt",
+    "files": [
+      "conversations-000.json",
+      "conversations-001.json"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": "2026-01-05T08:00:00.000Z",
+      "timeText": "1767600000",
+      "timeFrom": "self",
+      "speaker": "user",
+      "role": "user",
+      "text": "화분에 물은 언제 줘?",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations-000.json",
+        "part": "conv-a",
+        "partTitle": "가상 화분 물 주기 (지어낸 시험 데이터)",
+        "item": "a1",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r2",
+      "time": "2026-01-05T08:00:10.000Z",
+      "timeText": "1767600010",
+      "timeFrom": "self",
+      "speaker": "assistant",
+      "role": "assistant",
+      "text": "겉흙이 마르면 주세요.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations-000.json",
+        "part": "conv-a",
+        "partTitle": "가상 화분 물 주기 (지어낸 시험 데이터)",
+        "item": "a2",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r3",
+      "time": "2026-01-05T08:00:20.000Z",
+      "timeText": "1767600020",
+      "timeFrom": "self",
+      "speaker": "user",
+      "role": "user",
+      "text": "고마워.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations-000.json",
+        "part": "conv-a",
+        "partTitle": "가상 화분 물 주기 (지어낸 시험 데이터)",
+        "item": "a3",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r4",
+      "time": "2026-01-05T08:03:20.000Z",
+      "timeText": "1767600200",
+      "timeFrom": "self",
+      "speaker": "user",
+      "role": "user",
+      "text": "도시락 메뉴 하나만.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations-000.json",
+        "part": "conv-b",
+        "partTitle": "가상 소풍 도시락 (지어낸 시험 데이터)",
+        "item": "b1",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r5",
+      "time": "2026-01-05T08:03:50.000Z",
+      "timeText": "1767600230",
+      "timeFrom": "self",
+      "speaker": "assistant",
+      "role": "assistant",
+      "text": "김밥을 권합니다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations-000.json",
+        "part": "conv-b",
+        "partTitle": "가상 소풍 도시락 (지어낸 시험 데이터)",
+        "item": "b3",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r6",
+      "time": "2026-01-05T08:05:20.000Z",
+      "timeText": "1767600320",
+      "timeFrom": "self",
+      "speaker": "user",
+      "role": "user",
+      "text": "접는 우산이 나아?",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations-001.json",
+        "part": "conv-c",
+        "partTitle": "가상 우산 고르기 (지어낸 시험 데이터)",
+        "item": "c3",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r7",
+      "time": null,
+      "timeText": null,
+      "timeFrom": null,
+      "speaker": "assistant",
+      "role": "assistant",
+      "text": "들고 다니기 편합니다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations-001.json",
+        "part": "conv-c",
+        "partTitle": "가상 우산 고르기 (지어낸 시험 데이터)",
+        "item": "c4",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r8",
+      "time": "2026-01-05T08:06:40.000Z",
+      "timeText": "1767600400",
+      "timeFrom": "self",
+      "speaker": "user",
+      "role": "user",
+      "text": "30분 산책 길 추천해 줘.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations-001.json",
+        "part": "conv-d",
+        "partTitle": "가상 산책 길 (지어낸 시험 데이터)",
+        "item": "d1",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    },
+    {
+      "id": "r9",
+      "time": "2026-01-05T08:06:45.500Z",
+      "timeText": "1767600405.5",
+      "timeFrom": "self",
+      "speaker": "assistant",
+      "role": "assistant",
+      "text": "강가 길을 권합니다.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "conversations-001.json",
+        "part": "conv-d",
+        "partTitle": "가상 산책 길 (지어낸 시험 데이터)",
+        "item": "d2",
+        "page": null,
+        "line": null,
+        "lineEnd": null
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "branch-omitted",
+      "count": 5,
+      "message": "갈라진 다른 가지의 메시지 5개를 뺐습니다"
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "format": "trace-records",
+  "version": 1,
+  "source": {
+    "reader": "kakaotalk",
+    "files": [
+      "KakaoTalk_1.txt",
+      "KakaoTalk_2.txt"
+    ]
+  },
+  "records": [
+    {
+      "id": "r1",
+      "time": null,
+      "timeText": "오후 3:20",
+      "timeFrom": null,
+      "speaker": "가상인물1",
+      "role": null,
+      "text": "날짜 줄보다 앞에 있는 메시지",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalk_1.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 4,
+        "lineEnd": 4
+      }
+    },
+    {
+      "id": "r2",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일 월요일",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": null,
+      "text": "알 수 없는 안내",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalk_1.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 6,
+        "lineEnd": 6
+      }
+    },
+    {
+      "id": "r3",
+      "time": "2026-01-05",
+      "timeText": "2026년 1월 5일 월요일",
+      "timeFrom": "heading",
+      "speaker": null,
+      "role": "system",
+      "text": "가상인물3님이 들어왔습니다.\n타인, 기관 등의 사칭에 유의해 주세요.",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalk_1.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 7,
+        "lineEnd": 8
+      }
+    },
+    {
+      "id": "r4",
+      "time": "2026-01-05T15:21",
+      "timeText": "2026년 1월 5일 월요일 | 오후 3:21",
+      "timeFrom": "heading",
+      "speaker": "[팀장] 가상인물1",
+      "role": null,
+      "text": "내일 [오후 3:04]에 보자\n\n2026년 1월 5일 오후 3:22, 가상인물9 : 붙여 넣은 다른 모양의 줄",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalk_1.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 9,
+        "lineEnd": 11
+      }
+    },
+    {
+      "id": "r5",
+      "time": null,
+      "timeText": "2026년 2월 30일 월요일 | 오후 1:00",
+      "timeFrom": null,
+      "speaker": "가상인물2",
+      "role": null,
+      "text": "파일: 가상지도.pdf",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalk_1.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 14,
+        "lineEnd": 14
+      }
+    },
+    {
+      "id": "r6",
+      "time": "2026-01-06T12:00",
+      "timeText": "2026년 1월 6일 수요일 | 오후 12:00",
+      "timeFrom": "heading",
+      "speaker": "가상인물2",
+      "role": null,
+      "text": "나눠 저장한 뒤쪽 파일, 요일은 틀림",
+      "heading": null,
+      "attachments": [],
+      "where": {
+        "file": "KakaoTalk_2.txt",
+        "part": null,
+        "partTitle": null,
+        "item": null,
+        "page": null,
+        "line": 2,
+        "lineEnd": 2
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "time-unreadable",
+      "count": 2,
+      "message": "날짜나 시간을 읽을 수 없어 time을 비운 항목"
+    },
+    {
+      "code": "line-unreadable",
+      "count": 1,
+      "message": "형식을 알 수 없거나 글자·따옴표가 깨진 줄 (읽은 만큼 항목에 남김)"
+    }
+  ]
+}

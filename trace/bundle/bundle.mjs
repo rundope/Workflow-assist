@@ -1,6 +1,7 @@
 /* 묶음 정리. AI에게 줄 글을 만들고(requestText), AI의 답(초안)에 원문 위치와 날짜를 채우고 검사해 공통 양식으로 만든다(buildBundles).
    AI를 부르거나 밖으로 보내는 코드는 없다. 만든 묶음은 늘 "초안"이다. 브라우저에서 그대로 동작한다. */
 import { days, resolveDays } from './dates.mjs';
+import { keepIds, keyOf, lastNo } from './ids.mjs';
 import { josa } from './josa.mjs';
 import { numberChecks } from './numbers.mjs';
 
@@ -73,11 +74,18 @@ function sourcesOf(items, dayOf) {
   return out.map((x) => x.s);
 }
 
-/** 초안 + 공통 목록 + 분류 기준 → 공통 양식. 초안에 고쳐야 할 오류가 있으면 { errors }를 돌려준다 */
-export function buildBundles(draft, list, criteria) {
+/** 초안 + 공통 목록 + 분류 기준 → 공통 양식. base(예전 묶음)를 주면 이어지는 묶음의 ID를 그대로 쓰고 ids에 결과를 돌려준다. 초안에 고쳐야 할 오류가 있으면 { errors }를 돌려준다 */
+export function buildBundles(draft, list, criteria, base = null) {
   if (!criteria.confirmed) throw new Error('분류 기준이 아직 확인되지 않았습니다');
   const { records } = list, byId = new Map(records.map((r) => [r.id, r])), errors = [], ids = new Set(), inBundle = new Map();
   for (const b of draft.bundles) { if (ids.has(b.id)) errors.push(`${b.id}: 묶음 ID가 겹침`); ids.add(b.id); }
+  let last = lastNo(draft.bundles), report = null;
+  // 초안에 고칠 오류가 있으면 아래에서 초안의 번호 그대로 알린다
+  const sound = draft.bundles.every((b) => expand(b.items).every((id) => byId.has(id)) && b.links.every((l) => ids.has(l.from)));
+  if (base && sound && !errors.length) {
+    ({ draft, last, report } = keepIds(draft, base, (b) => expand(b.items).map((id) => byId.get(id)).filter(Boolean)));
+    ids.clear(); draft.bundles.forEach((b) => ids.add(b.id));
+  }
   const { dayOf, checks: found } = resolveDays(records, criteria);
   for (const r of records) for (const m of [...numberChecks(r.text), ...r.attachments.flatMap((a) => numberChecks(a.text || ''))]) found.push({ code: 'number', message: m, records: [r.id] });
 
@@ -95,7 +103,7 @@ export function buildBundles(draft, list, criteria) {
     for (const l of b.links) if (!l.reason.trim()) add('no-reason', `${josa(l.from, '과', '와')}의 연결(${l.relation})에 근거가 없음`, [b.id]);
     for (const k of ['level1', 'level2', 'level3']) if (b[k] && listed[k].size && !listed[k].has(b[k])) add('new-name', `분류 "${b[k]}"은(는) 정한 기준에 없는 이름임`, [b.id]);
     for (const t of b.tags) if (tagNames.size && !tagNames.get(t.group)?.has(t.name)) add('new-name', `태그 "${t.name}"(${t.group})은(는) 정한 기준에 없는 이름임. 기존 태그와 같은 대상인지 확인`, [b.id]);
-    return { id: b.id, level1: b.level1, level2: b.level2, level3: b.level3, summary: b.summary, date: dd.length ? { start: dd[0], end: dd.at(-1) } : null, links: b.links, sources: sourcesOf(items, dayOf), needsCheck: [], tags: b.tags };
+    return { id: b.id, level1: b.level1, level2: b.level2, level3: b.level3, summary: b.summary, date: dd.length ? { start: dd[0], end: dd.at(-1) } : null, links: b.links, sources: sourcesOf(items, dayOf), needsCheck: [], tags: b.tags, keys: [...new Set(items.map(keyOf))] };
   });
   if (errors.length) return { errors };
 
@@ -122,5 +130,5 @@ export function buildBundles(draft, list, criteria) {
   const datesDone = records.every((r) => r.time || !r.timeText || dayOf.has(r.id) || told.has(r.id));
   for (const w of list.warnings) if (w.code !== 'time-unreadable' || !datesDone) add('reader', `읽을 때 알림: ${w.message}`, []);
   for (const c of checks) for (const id of c.bundles) of.get(id).needsCheck.push(c.message);
-  return { errors: [], doc: { format: 'trace-bundles', version: 1, status: '초안', kind: criteria.kind, bundles, checks } };
+  return { errors: [], ids: report, doc: { format: 'trace-bundles', version: 1, status: '초안', kind: criteria.kind, lastId: last, bundles, checks } };
 }

@@ -9,6 +9,7 @@
     "version": { "const": 1 },
     "status": { "enum": ["초안", "확인됨"], "description": "만든 직후는 늘 초안. 사용자가 확인한 뒤에만 확인됨으로 바꿈" },
     "kind": { "enum": ["실험", "업무", "대화"], "description": "기록 종류. 분류와 태그의 보이는 이름을 정함" },
+    "lastId": { "type": "integer", "minimum": 0, "description": "지금까지 쓴 가장 큰 묶음 번호. 없어진 묶음의 ID를 다시 쓰지 않으려고 적음" },
     "bundles": { "type": "array", "items": { "$ref": "#/$defs/bundle" } },
     "checks": {
       "type": "array",
@@ -81,7 +82,8 @@
             "additionalProperties": false,
             "properties": { "group": { "type": "string", "minLength": 1 }, "name": { "type": "string", "minLength": 1 } }
           }
-        }
+        },
+        "keys": { "type": "array", "items": { "type": "string", "pattern": "^[0-9a-z]+$" }, "description": "묶음에 든 기록의 지문. 다시 묶을 때 ID를 이어 주는 데 씀 (bundle/ids.mjs)" }
       }
     }
   }

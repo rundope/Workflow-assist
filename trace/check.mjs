@@ -68,6 +68,28 @@ if (!only) {
   const edit = (f) => { const d = structuredClone(draft); f(d.bundles); return buildBundles(d, list, criteria); }, codes = (r) => r.doc.checks.map((c) => c.code);
   same('없는 항목과 없는 선행 묶음은 오류', edit((b) => { b[0].items = ['r99']; b[1].links[0].from = 'B99'; }).errors.length, 2);
   same('근거 없는 연결, 도는 연결, 기준에 없는 이름을 알림', ['no-reason', 'link-cycle', 'new-name'].filter((c) => codes(edit((b) => { b[1].links[0].reason = ''; b[0].links = [{ from: 'B2', relation: '이어짐', reason: '시험' }]; b[2].level2 = '새 이름'; })).includes(c)), ['no-reason', 'link-cycle', 'new-name']);
+  /* 묶음 ID 고정: 앞에 새 날을 끼워 항목 번호와 줄이 모두 밀리고, AI가 번호를 거꾸로 매긴 경우 */
+  const note = new TextDecoder().decode(new Uint8Array(await readFile(new URL('note.md', at)))), read = (t, name = 'note.md') => READERS.find((r) => r.id === 'document').read([{ name, bytes: new TextEncoder().encode(t) }]);
+  const again = async (text, name, change = () => {}) => { // 같은 묶음을 새 목록의 번호로 다시 적은 초안
+    const l = await read(text, name), at = new Map(l.records.map((r) => [r.text, r.id])), old = new Map(list.records.map((r) => [r.id, r.text])), flip = (id) => 'B' + (draft.bundles.length + 1 - id.slice(1));
+    const ids = (s) => { const [a, b = a] = s.split('-').map((x) => +x.slice(1)); return Array.from({ length: b - a + 1 }, (_, i) => at.get(old.get('r' + (a + i)))).filter(Boolean); };
+    const d = { ...draft, bundles: draft.bundles.map((b) => ({ ...b, id: flip(b.id), items: b.items.flatMap(ids), links: b.links.map((x) => ({ ...x, from: flip(x.from), reason: x.reason.replace(x.from, flip(x.from)) })) })).filter((b) => b.items.length) };
+    change(d.bundles, l); return buildBundles(d, l, criteria, doc);
+  };
+  const shape = (d) => d.bundles.map((b) => [b.id, b.summary, b.links]), before = '## 2026-01-02 (금)\n\n가상 준비물을 주문하고 도착 날짜를 적어 둠.\n\n## 2026-01-05 (월)', more = note.replace('## 2026-01-05 (월)', before);
+  const moved = await again(more, '다른 이름.md', (b, l) => b.push({ ...b[0], id: 'B9', summary: '가상 준비물 주문', items: [l.records.find((r) => r.text.startsWith('가상 준비물')).id], links: [] }));
+  same('다시 묶어도 ID, 연결, 연결 근거가 그대로', [shape(moved.doc).slice(0, 6), moved.ids.added, moved.ids.gone, moved.doc.lastId, checkBundles(moved.doc, docs)], [shape(doc), ['B7'], [], 7, []]);
+  const less = await again(note, 'note.md', (b) => { b.splice(b.findIndex((x) => x.id === 'B1'), 1); }); // 거꾸로 매겼으므로 B1은 예전 B6
+  const back = buildBundles(draft, list, criteria, less.doc);
+  same('없어진 ID는 다시 쓰지 않음', [less.ids.gone, less.doc.lastId, back.ids.added, back.doc.bundles.at(-1).id], [['B6'], 6, ['B7'], 'B7']);
+  const lump = (...sets) => ({ ...draft, bundles: sets.map((items, i) => ({ ...draft.bundles[0], id: 'B' + (i + 1), items })) }), whole = buildBundles(lump(['r4', 'r6-r7']), list, criteria).doc, halves = buildBundles(lump(['r4'], ['r6-r7']), list, criteria, whole);
+  same('묶음이 나뉘거나 합쳐지면 기록이 많은 쪽의 ID를 쓰고 알림', [halves.ids.split, halves.doc.bundles.map((b) => [b.id, b.keys.length]), buildBundles(lump(['r4', 'r6-r7']), list, criteria, halves.doc).ids.merged], [[['B1', ['B1', 'B2']]], [['B1', 2], ['B2', 1]], [['B1', ['B1', 'B2']]]]);
+  const fixed = note.replace('P 0.42, Q 0.61. solvent Q로 정함.', 'P 0.43, Q 0.61. solvent Q로 정함.'), l2 = await read(fixed), typo = buildBundles(draft, l2, criteria, doc);
+  same('원문을 고쳐 지문이 바뀌면 자리와 요약으로 짐작하고 알림', [typo.doc.bundles.map((b) => b.id), typo.ids.guessed], [doc.bundles.map((b) => b.id), ['B1']]);
+  const named = await again(note, 'note.md', (b) => { b[0].summary = '시료 B2를 고름'; });
+  same('글 안의 번호는 고치지 않고 알림', [named.doc.bundles[0].summary, named.doc.bundles[0].needsCheck.filter((t) => t.includes('묶음 번호라면'))], ['시료 B2를 고름', ['글에 적힌 B2이(가) 묶음 번호라면 지금은 B5임']]);
+  const wrong0 = edit((b) => { b[0].items = ['r99']; b[1].links[0].from = 'B99'; }), noKeys = structuredClone(doc); noKeys.bundles.forEach((b) => delete b.keys);
+  same('초안의 오류는 예전 묶음이 있어도 알리고, 지문이 없는 파일은 거절', [buildBundles({ ...draft, bundles: draft.bundles.map((b, i) => (i ? b : { ...b, items: ['r99'] })) }, list, criteria, doc).errors.length, wrong0.errors.length, threw(() => buildBundles(draft, list, criteria, noKeys))], [1, 2, true]);
   same('한 줄 안의 숫자', ['2+3=6, 끝', '10 × 3 = 30', '50 µL씩 6개(총 350 µL)', '가 7표, 나 2표, 합계 10', '1,000 + 500 = 1,500', '1/3 = 0.33'].map((t) => numberChecks(t).length), [1, 0, 1, 1, 0, 0]);
   same('단위가 바뀌는 식은 건너뛰고 단위가 같은 식만 검사', ['500 µL + 1 mL = 1.5 mL', '100 µL × 10 = 1 mL', '5천 + 5천 = 1만', '20 × 5 = 100 / 2', '10 ng/µL × 5 µL = 50 ng', '10 ng/µL × 5 µL = 60 ng', '20 µL × 7 = 150 µL', '20 µL + 30 µL = 60 µL', '3명 × 5,000원 = 16,000원'].map((t) => numberChecks(t).length), [0, 0, 0, 0, 0, 1, 1, 1, 1]);
   const row = (id, timeText) => ({ id, time: null, timeText, timeFrom: 'self', heading: 1, where: { file: 'a', part: null } });

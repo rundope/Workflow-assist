@@ -1823,7 +1823,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
 
   /* ---------- English strings (Korean source text is the key) ---------- */
   C.addI18n({
-    '이어짐': 'Continues', '병행': 'In parallel', '끼어듦': 'Interrupted by', '참고': 'Refers to', '선행 묶음': 'Previous bundle', '선행 실험': 'Previous experiment', '확인 필요': 'Needs check', '원문 위치': 'Where in the source',
+    '이어짐': 'Continues', '병행': 'In parallel', '끼어듦': 'Interrupted by', '참고': 'Refers to', '선행 묶음': 'Previous bundle', '선행 실험': 'Previous experiment', '후속 묶음': 'Next bundle', '후속 실험': 'Next experiment', '확인 필요': 'Needs check', '원문 위치': 'Where in the source',
     '그림 복사': 'Copy image', '흰 배경 그림을 복사해 PowerPoint에 붙여 넣기 (Ctrl+V)': 'Copy a white-background image to paste into PowerPoint (Ctrl+V)',
     '그림을 복사했습니다. PowerPoint에 붙여 넣으세요 (Ctrl+V).': 'Image copied. Paste it into PowerPoint (Ctrl+V).',
     '그림을 만들지 못했습니다. 내보내기의 "SVG (흰 배경)"을 써 주세요.': 'Could not make the image. Use "SVG (white background)" in the Export menu.',
@@ -2041,7 +2041,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
       if (str(raw.status)) n.status = String(raw.status);
       n.tags = [...new Set((Array.isArray(raw.tags) ? raw.tags : (raw.tags ? String(raw.tags).split(/[,;|]/) : [])).map(str).filter(Boolean))];
       if (str(raw.summary)) n.summary = String(raw.summary);
-      for (const k of ['until', 'check', 'where']) if (str(raw[k])) n[k] = str(raw[k]); // 묶음 표(Trace-assist): 기간의 끝, 확인 필요, 원문 위치
+      for (const k of ['until', 'check', 'where', 'result', 'plan']) if (str(raw[k])) n[k] = str(raw[k]); // 묶음 표(Trace-assist): 기간의 끝, 확인 필요, 원문 위치. 모든 표: Result and Discussion, 후속 칸에 적은 계획
       const s = raw.source;
       if (s && typeof s === 'object') { const so = {}; for (const k of ['name', 'location', 'link', 'origin']) if (str(s[k])) so[k] = str(s[k]); if (Object.keys(so).length) n.source = so; }
       else if (str(s)) n.source = isHttp(s) ? { link: str(s) } : { name: str(s) };
@@ -2439,6 +2439,9 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
   }
   /* 관계 종류·연결 근거 열은 실험 목록 같은 다른 표에도 넣을 수 있다. 값은 선행 칸의 ID와 같은 순서로 ';'로 나눈다 */
   const relCols = (header) => ({ rel: header.findIndex((h) => /^관계 ?종류$/.test(str(h))), why: header.findIndex((h) => /^연결 ?근거$/.test(str(h))) });
+  /* 결과와 그래서 다음에 할 일을 적은 한 줄 (PRD 4-3). 펼친 카드에 보여 준다 */
+  const resultCol = (header) => header.findIndex((h) => /^results? ?(and|&) ?discussions?$/i.test(str(h)));
+  const NOTHING = /^(없음|미정|none|n\/a|tbd|[-–—]+)$/i;
   function guessMap(header) {
     const map = {}, tc = traceCols(header);
     if (tc) { for (const k of ['id', 'title', 'date', 'prev']) if (tc[k] >= 0) map[k] = tc[k]; return map; }
@@ -2467,8 +2470,8 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
     const base = slug(sheetName || srcName);
     const used = new Set(Object.values(map).filter((v) => v != null));
     for (const ti of map.tagCols || []) used.add(ti);
-    const tc = traceCols(header), rc = relCols(header), many = (r, k, re) => (rc[k] >= 0 ? str(r[rc[k]]).split(re).map(str) : []);
-    for (const j of [rc.rel, rc.why, ...(tc ? [tc.where, tc.check] : [])]) if (j >= 0) used.add(j);
+    const tc = traceCols(header), rc = relCols(header), rd = resultCol(header), many = (r, k, re) => (rc[k] >= 0 ? str(r[rc[k]]).split(re).map(str) : []);
+    for (const j of [rc.rel, rc.why, rd, ...(tc ? [tc.where, tc.check] : [])]) if (j >= 0) used.add(j);
     const refs = [], seen = new Set();
     rows.forEach((r, i) => {
       if (!r.some((x) => str(x))) return;
@@ -2485,6 +2488,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
         const until = normDate(cell('date').split('~')[1]); if (until && until !== date) n.until = until;
         for (const k of ['where', 'check']) if (tc[k] >= 0 && str(r[tc[k]])) n[k] = str(r[tc[k]]);
       }
+      if (rd >= 0 && str(r[rd])) n.result = str(r[rd]);
       let summary = cell('summary');
       const extra = header.map((h, j) => (!used.has(j) && str(r[j]) ? `${str(h) || '#' + (j + 1)}: ${str(r[j])}` : '')).filter(Boolean);
       if (extra.length) summary = (summary ? summary + '\n\n' : '') + extra.join('\n');
@@ -2519,7 +2523,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
     const find = (s) => { const t = str(String(s).replace(/[(（][^)）]*[)）]/g, '')); return byId.get(s) || byId.get(t) || byTitle.get(s) || byTitle.get(t); };
     for (const { n, prev, next, rel = [], why = [] } of refs) {
       for (const [i, p] of String(prev || '').split(/[,;|]+/).map(str).filter(Boolean).entries()) { const m = find(p); if (m && m !== n) { d.edges.push({ from: m.id, to: n.id, kind: m.type === 'idea' ? 'idea' : 'sequence', relation: rel[i], reason: why[i] }); checkRel(n, m.id, rel[i], why[i]); } else if (!m && loose) loose.push({ id: n.id, side: 'prev', text: p }); }
-      for (const p of String(next || '').split(/[,;|]+/).map(str).filter(Boolean)) { const m = find(p); if (m && m !== n) d.edges.push({ from: n.id, to: m.id, kind: n.type === 'idea' ? 'idea' : 'sequence' }); else if (!m && loose) loose.push({ id: n.id, side: 'next', text: p }); }
+      for (const p of String(next || '').split(/[,;|]+/).map(str).filter(Boolean)) { const m = find(p); if (m && m !== n) d.edges.push({ from: n.id, to: m.id, kind: n.type === 'idea' ? 'idea' : 'sequence' }); else if (!m) { if (loose) loose.push({ id: n.id, side: 'next', text: p }); if (!NOTHING.test(p)) n.plan = n.plan ? n.plan + '; ' + p : p; } }
     }
   }
 
@@ -3264,11 +3268,13 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
     const mine = recs().filter((r) => r.nodes.includes(n.id));
     const names = [...new Set(mine.map((r) => recName(r) || str(Object.values(r.fields)[0])).filter(Boolean))];
     if (names.length) { push(doc.recordsLabel || L('연결 행'), 'h', fs - 1.5, 1); names.forEach((nm) => push('· ' + nm, 'r', fs, 3)); }
-    const into = doc.edges.filter((e) => e.to === n.id);
-    if (n.where || n.check || into.some((e) => e.relation || e.reason)) { // 묶음 카드: 자르기 전의 요약, 앞 묶음과 이어진 근거, 확인할 점, 원문 위치
+    const into = doc.edges.filter((e) => e.to === n.id), next = [...new Set(doc.edges.filter((e) => e.from === n.id).map((e) => `${e.to}${e.relation ? ' ' + L(e.relation) : ''}`))].concat(n.plan ? n.plan.split(/\s*;\s*/) : []);
+    if (n.where || n.check || n.result || into.length || next.length) { // 자르기 전의 요약(묶음), 결과, 앞뒤 실험과 이어진 근거, 확인할 점, 원문 위치
       const some = (label, list) => { if (list.length) { push(label, 'h', fs - 1.5, 1); list.forEach((t) => push('· ' + t, 'r', fs, 6)); } };
       if (!leafIsDate(n) && wrap(n.title, fs, NODE_W - 22).length > 2) push(n.title, 't', fs, 8);
+      some('Result and Discussion', n.result ? [n.result] : []);
       some(L(n.where ? '선행 묶음' : '선행 실험'), into.map((e) => `${e.from}${e.relation ? ' ' + L(e.relation) : ''}${e.reason ? ': ' + e.reason : ''}`));
+      some(L(n.where ? '후속 묶음' : '후속 실험'), next); // 선행 칸을 거꾸로 보고 채운다. 후속 칸에 사람이 적은 계획은 뒤에 그대로 둔다
       some(L('확인 필요'), n.check ? n.check.split(/\s*;\s*/) : []);
       some(L('원문 위치'), n.where ? n.where.split(/\s*;\s*/) : []);
     }
@@ -4219,7 +4225,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
       else leaves.push({ path: p, ids: [...g.nodes].sort(byDate).map((n) => n.id) });
     };
     groups(doc.nodes).forEach((g) => walk(g, 1, []));
-    const nodes = doc.nodes.map((n) => ({ id: n.id, title: n.title, date: n.date || '', status: n.status || '', idea: n.type === 'idea', check: n.check ? n.check.split(/\s*;\s*/) : [],
+    const nodes = doc.nodes.map((n) => ({ id: n.id, title: n.title, date: n.date || '', status: n.status || '', result: n.result || '', idea: n.type === 'idea', check: n.check ? n.check.split(/\s*;\s*/) : [],
       extra: tagGroups().filter((g) => !used.has(g)).map((g) => ({ group: g, tags: n.tags.filter((t) => groupOf(t) === g) })).filter((x) => x.tags.length) }));
     // flow: 카드를 눌렀을 때 진하게 보일 연결의 번호(edges의 순서). rels: 선 모양의 뜻을 적을 관계 종류
     nodes.forEach((n) => { n.flow = [...(flowOf(n.id) || [])].map((e) => doc.edges.indexOf(e)); });

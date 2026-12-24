@@ -215,6 +215,7 @@ export function widgetCode(model, docName, time) {
       yy += 4;
     };
     if (c.byId) block('when', '날짜', model.loose.filter((l) => l.id === n.id && l.side === 'date').slice(0, 1).map((l) => ({ str: l.text })));
+    if (n.result) block('result', 'Result and Discussion', [{ str: n.result }]);
     n.extra.forEach((g, i) => block(`tags${i + 1}`, g.group, g.tags.map((t) => ({ str: '#' + t, col: color(t) }))));
     const refs = (side, from, to) => [...new Set([...model.edges.filter((e) => e[from] === n.id).map((e) => e[to] + (e.relation ? ' ' + e.relation : '') + (e.reason && side === 'prev' ? ': ' + e.reason : '')), ...model.loose.filter((l) => l.id === n.id && l.side === side && !NOTHING.test(l.text)).map((l) => l.text)])].map((str) => ({ str }));
     block('prev', '선행 실험', refs('prev', 'to', 'from')); block('next', '후속 실험', refs('next', 'from', 'to'));

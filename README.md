@@ -31,7 +31,7 @@ A web editor for drawing journal-grade workflows and flowcharts for papers and r
   - View as a topic tree or on a date axis, grouped and colored by tag; click a card to open its details
   - Links between earlier and later experiments, drawn in four line styles when the table says how they relate: continues, in parallel, interrupted by, refers to
   - With links shown, click a card to highlight the flow into and out of it; the other links fade
-  - Date-based IDs stay short: `2026.01.05-01` is shown as `2026.01.05` until that day has a second experiment
+  - Works with date-based IDs: `2026.01.05` for the first experiment of a day, then `2026.01.05-01`, `-02`, shown in that order
   - Export SVG / PNG / JSON or copy the figure; a command-line tool also makes a clickable figure for a Claude Doc
 - **Embed API** — put the editor into another website with an iframe and exchange documents through `postMessage` (see `embed-example.html`, `DEVELOPER.md`)
 
@@ -112,7 +112,7 @@ MIT — see `LICENSE`.
   - 주제별 트리와 날짜 축으로 보기, 태그별로 묶고 색으로 구분, 카드를 누르면 상세가 펼쳐짐
   - 선행·후속 실험의 연결선. 표에 관계 종류를 적으면 선 모양 네 가지(이어짐·병행·끼어듦·참고)로 구분
   - 연결선을 켜고 카드를 누르면 그 실험으로 들어오고 나가는 흐름만 진하게 보이고 나머지 선은 흐려짐
-  - 날짜로 된 ID는 짧게 표시: 그날 실험이 하나뿐이면 `2026.01.05-01`을 `2026.01.05`로 보여 줌
+  - 날짜로 만든 ID를 읽음: 그날 첫 실험은 `2026.01.05`, 그다음은 `2026.01.05-01`, `-02`이고 이 순서로 보여 줌
   - SVG / PNG / JSON 내보내기와 그림 복사. 명령줄 도구로 Claude Doc에 넣는 누를 수 있는 그림도 만듦
 - **임베드 API** — 다른 웹사이트에 iframe으로 넣고 `postMessage`로 문서를 주고받기 (`embed-example.html`, `DEVELOPER.md` 참고)
 
@@ -194,7 +194,7 @@ MIT — `LICENSE` 참고.
   - トピック別のツリーと日付軸で表示し、タグごとにまとめて色分け。カードをクリックすると詳細を表示
   - 前後の実験をつなぐ線。表に関係の種類を書くと、4 種類の線（続き・並行・割り込み・参考）で区別
   - 線を表示した状態でカードをクリックすると、その実験に出入りする流れだけを強調し、ほかの線は薄く表示
-  - 日付形式の ID は短く表示：その日の実験が 1 件だけなら `2026.01.05-01` を `2026.01.05` と表示
+  - 日付形式の ID に対応：その日の最初の実験は `2026.01.05`、次は `2026.01.05-01`、`-02` とし、この順に表示
   - SVG / PNG / JSON の書き出しと図のコピー。コマンドラインツールで Claude Doc 用のクリックできる図も作成
 - **埋め込み API** — 他のウェブサイトに iframe で埋め込み、`postMessage` で文書をやり取り（`embed-example.html`、`DEVELOPER.md` 参照）
 
@@ -276,7 +276,7 @@ MIT — `LICENSE` を参照。
   - 以主题树或日期轴显示，按标签分组并着色；点击卡片可展开详情
   - 前后实验之间的连接线。表格中写明关系类型时，用四种线型区分（延续、并行、插入、参考）
   - 显示连接线后，点击卡片会突出显示进出该实验的流程，其余连线变淡
-  - 日期形式的 ID 简短显示：当天只有一个实验时，`2026.01.05-01` 显示为 `2026.01.05`
+  - 支持日期形式的 ID：当天第一个实验为 `2026.01.05`，之后依次为 `2026.01.05-01`、`-02`，并按此顺序显示
   - 导出 SVG / PNG / JSON 或复制图片；命令行工具还可生成用于 Claude Doc 的可点击图
 - **嵌入 API** — 用 iframe 嵌入其他网站，通过 `postMessage` 交换文档（参见 `embed-example.html`、`DEVELOPER.md`）
 

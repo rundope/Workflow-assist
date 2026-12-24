@@ -113,11 +113,12 @@ if (!only) {
   const plain = await table('exmap-sheet.json'), empty = structuredClone(plain), rel = await table('exmap-sheet-relations.json');
   empty[0].rows.forEach((r, i) => r.push(i ? '' : '관계 종류', i ? '' : '연결 근거'));
   same('노트용 그림: 관계 종류 칸이 비어 있으면 칸이 없을 때와 같음', [fingerprint(empty, '노트') === fingerprint(plain, '노트'), code(empty) === code(plain), code(plain).includes('확인 필요')], [true, true, false]);
-  const days = (...ids) => [{ name: '실험 목록', rows: [plain[0].rows[0], ...ids.map((id, i) => { const r = [...plain[0].rows[1]]; r[0] = id; r[1] = id.slice(0, 10).replace(/\./g, '-'); r[8] = ids[i - 1] || '없음'; r[9] = ids[i + 1] || '2026.02.02-01 (계획)'; return r; })] }];
-  const idsIn = (s) => [...new Set([...code(s).matchAll(/>(2026\.\d\d\.\d\d[^<]*)</g)].map((m) => m[1]))].sort();
-  same('노트용 그림: 하루에 실험이 하나면 ID의 -01을 숨김 (카드, 선행·후속)', idsIn(days('2026.01.05-01', '2026.01.12-01')), ['2026.01.05', '2026.01.12', '2026.02.02 (계획)']);
-  same('노트용 그림: 하루에 둘이면 그 날짜만 번호까지', idsIn(days('2026.01.05-01', '2026.01.05-02', '2026.01.12-01')), ['2026.01.05-01', '2026.01.05-02', '2026.01.12', '2026.02.02 (계획)']);
-  same('노트용 그림: -02만 남은 날짜는 번호를 보이고, 카드의 내부 이름은 전체 ID', [idsIn(days('2026.01.05-02')), code(days('2026.01.05-01')).includes("card-2026-01-05-01'")], [['2026.01.05-02', '2026.02.02 (계획)'], true]);
+  /* 실험 ID: 그날 첫 실험은 날짜만, 둘째부터 -01 */
+  const days = (...ids) => [{ name: '실험 목록', rows: [plain[0].rows[0], ...ids.map((id, i) => { const r = [...plain[0].rows[1]]; r[0] = id; r[1] = id.replace("'", '').slice(0, 10).replace(/\./g, '-'); r[2] = '가상 시험 ' + (99 - i); r[8] = i && ids[0][0] === "'" ? ids[0] : '없음'; r[9] = '2026.02.02 (계획)'; return r; })] }];
+  const cards = (s) => [...code(s).matchAll(/data-claude-text-id='[^']*-(id|date)' [^>]*>([^<]*)</g)].map((m) => (m[1] === 'id' ? '' : '날짜 ') + m[2]);
+  same('노트용 그림: 번호 없는 날짜 ID를 실험 ID로 읽고, 같은 날은 번호 순서로 놓음', cards(days('2026.01.05-10', '2026.01.05-02', '2026.01.05', '2026.01.05-01', '2026.01.12')), ['2026.01.05', '2026.01.05-01', '2026.01.05-02', '2026.01.05-10', '2026.01.12']);
+  same('노트용 그림: 첫 실험부터 -01을 붙인 예전 표도 적힌 그대로 보임', cards(days('2026.01.05-02', '2026.01.05-01', '2026.01.12-01')), ['2026.01.05-01', '2026.01.05-02', '2026.01.12-01']);
+  same("노트용 그림: ID가 겹치면 ' (2)'를 붙이고, 글자로 넣은 ID의 앞 따옴표를 뺌", [cards(days("'2026.01.05", '2026.01.05', '2026.01.05-01')), code(days("'2026.01.05", '2026.01.12')).split('{link(on, ').length - 1], [['2026.01.05', '2026.01.05 (2)', '2026.01.05-01'], 1]);
   const drawn = [...code(rel).matchAll(/\{link\(on, \d+, `[^`]*`, '([^']*)', ([\d.]+), ([\d.]+), (\d)\)\}/g)].map((m) => m.slice(1).join(' '));
   same('노트용 그림: 관계 종류 4가지 선 모양', [drawn.length, [...new Set(drawn)].sort()], [7, ['5 4 1.25 1 1', '9 5 2 5 1.25 1 1', 'none 0.9 1 0', 'none 1.25 0.4 1']]);
   const all = code(rel);

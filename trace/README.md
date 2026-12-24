@@ -11,7 +11,7 @@ trace/
   schema/criteria.schema.json  분류 기준 (사용자가 확인한 것)
   schema/draft.schema.json     묶음 초안 (AI의 답)
   lib/                         검사기, zip 풀기, 파일 알림 (공용)
-  bundle/                      묶음 규칙(RULES.md), 요청 글, 날짜·숫자 검사, Sheet 표
+  bundle/                      묶음 규칙(RULES.md), 요청 글, 날짜·숫자 검사, 묶음 ID 이어 주기, Sheet 표
   readers/index.mjs            읽는 부분 등록 (공용, 네 개가 이미 등록됨)
   readers/<이름>/reader.mjs    읽는 부분: claude, chatgpt, kakaotalk, document(PDF·텍스트)
   readers/<이름>/samples/<예시>/  입력 파일 + expected.json(정답)
@@ -27,6 +27,7 @@ trace/
 node trace/run.mjs 내보낸파일.zip --out 목록.json
 node trace/bundle.mjs request 목록.json --criteria 기준.json --out 요청      요청-1.md를 AI에게 주고 답(JSON)을 파일로 저장
 node trace/bundle.mjs build   목록.json --criteria 기준.json --draft 답.json --out 묶음.json
+node trace/bundle.mjs build   새목록.json --criteria 기준.json --draft 새답.json --base 묶음.json --out 묶음-2.json   데이터를 더해 다시 묶을 때
 node trace/bundle.mjs sheet   묶음.json --out 묶음-sheet.json --csv 묶음.csv
 node tools/exmap-render.mjs --in 묶음-sheet.json --out 그림.png --doc "문서 이름" --time "갱신 시각"
 node trace/bundle.mjs confirm 묶음.json --out 묶음-확인.json               사용자가 확인했다고 말한 뒤에만
@@ -35,6 +36,8 @@ node trace/bundle.mjs confirm 묶음.json --out 묶음-확인.json              
 - **분류 기준**(`criteria.schema.json`)은 사용자와 정합니다. `confirmed`가 `true`가 아니면 정리를 시작하지 않습니다. 이름 목록이 비어 있으면 정하지 않은 것이고, 목록에 없는 이름이 나오면 "확인 필요"로 표시합니다. 처음 해 보는 경우는 `samples/lab-note/criteria.json`을 본떠 만듭니다.
 - **자료가 길면** 요청을 여러 번으로 나눕니다(기본 60,000자). 두 번째부터 `--part 2 --draft 답1.json`처럼 앞의 답을 넣으면 같은 목적이 같은 묶음 ID로 이어집니다. `build`에는 답을 모두 넣습니다.
 - **요청 글에는 원문이 그대로 들어 있습니다.** 어느 AI에 붙여 넣을지는 사용자가 정합니다.
+- **다시 묶을 때는 `--base`에 예전 묶음 파일을 넣습니다.** 목록과 답은 예전 자료까지 포함한 전체로 만듭니다. 같은 기록이 가장 많이 든 묶음이 예전 ID를 이어받고, 새 묶음은 지금까지 쓴 번호의 다음부터 받습니다. 없어진 ID는 다시 쓰지 않습니다. 묶음이 나뉘면 기록이 많은 쪽이 ID를 이어받습니다. 화면에 그대로·새로·없어진·나뉜·합쳐진 ID가 나옵니다.
+- 이어 주는 근거는 묶음 파일의 `keys`(기록 내용의 짧은 지문)입니다. 원문의 글을 고치면 그 기록의 지문이 바뀝니다. 묶음의 기록이 모두 바뀌었으면 원문의 자리와 요약으로 짐작하고, 짐작한 것을 알립니다.
 - **만든 묶음은 늘 "초안"**이고 Sheet 이름에도 "(초안)"이 붙습니다.
 
 ### 코드가 찾는 확인할 점 (`checks`)

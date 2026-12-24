@@ -11,6 +11,7 @@ import { resolveDays } from './bundle/dates.mjs';
 import { numberChecks } from './bundle/numbers.mjs';
 import { toCsv, toSheets } from './bundle/sheet.mjs';
 import { loadSchemas } from './lib/schemas.mjs';
+import { unzip } from './lib/unzip.mjs';
 
 const only = process.argv[2], here = new URL('./', import.meta.url), docs = await loadSchemas();
 let fail = 0;
@@ -68,12 +69,22 @@ if (!only) {
   same('없는 항목과 없는 선행 묶음은 오류', edit((b) => { b[0].items = ['r99']; b[1].links[0].from = 'B99'; }).errors.length, 2);
   same('근거 없는 연결, 도는 연결, 기준에 없는 이름을 알림', ['no-reason', 'link-cycle', 'new-name'].filter((c) => codes(edit((b) => { b[1].links[0].reason = ''; b[0].links = [{ from: 'B2', relation: '이어짐', reason: '시험' }]; b[2].level2 = '새 이름'; })).includes(c)), ['no-reason', 'link-cycle', 'new-name']);
   same('한 줄 안의 숫자', ['2+3=6, 끝', '10 × 3 = 30', '50 µL씩 6개(총 350 µL)', '가 7표, 나 2표, 합계 10', '1,000 + 500 = 1,500', '1/3 = 0.33'].map((t) => numberChecks(t).length), [1, 0, 1, 1, 0, 0]);
+  same('단위가 바뀌는 식은 건너뛰고 단위가 같은 식만 검사', ['500 µL + 1 mL = 1.5 mL', '100 µL × 10 = 1 mL', '5천 + 5천 = 1만', '20 × 5 = 100 / 2', '10 ng/µL × 5 µL = 50 ng', '10 ng/µL × 5 µL = 60 ng', '20 µL × 7 = 150 µL', '20 µL + 30 µL = 60 µL', '3명 × 5,000원 = 16,000원'].map((t) => numberChecks(t).length), [0, 0, 0, 0, 0, 1, 1, 1, 1]);
   const row = (id, timeText) => ({ id, time: null, timeText, timeFrom: 'self', heading: 1, where: { file: 'a', part: null } });
   const d = resolveDays([row('r1', '단기 4281년 12월 31일 (금)'), row('r2', '1월 2일'), row('r3', '昭和二年 四月十二日'), row('r4', '음력 3월 1일')]);
   same('연호와 연도 없는 날짜', [[...d.dayOf], d.checks.map((c) => c.code)], [[['r1', '1948-12-31'], ['r2', '1949-01-02'], ['r3', '1927-04-12']], ['date-order', 'date-unreadable', 'date-computed']]);
   const x = structuredClone(doc); x.bundles[0].summary = '=1+1'; x.bundles[0].tags = [{ group: '시료', name: '가,나;다' }];
   const sheet = toSheets(x)[0];
   same('Sheet 표 (초안 표시, 태그 글자, 수식 막기)', [sheet.name, sheet.rows[1].at(-2), toCsv(sheet.rows).includes("'=1+1"), new Set(sheet.rows.map((r) => r.length)).size], ['묶음 목록 (초안)', '#가/나/다', true, 1]);
+  const utc = (time) => resolveDays([{ ...row('r1', time), time, heading: null }], { utcOffset: '+09:00' }).dayOf.get('r1');
+  same('UTC로 적힌 시간을 한국 날짜로', ['2026-01-05T20:00:00Z', '2026-01-05T20:00:00+00:00', '2026-01-05T20:00:00+09:00'].map(utc), ['2026-01-06', '2026-01-06', '2026-01-05']);
+  x.bundles[0].sources = [{ time: '2026-01-05T20:00:00Z', where: { file: 'a', partTitle: '가; 나', page: null, line: null, lineEnd: null } }];
+  same('Sheet 표의 원문 위치 (UTC 표시, 제목의 ;)', toSheets(x)[0].rows[1][9], '가, 나 2026-01-05 20:00 UTC');
+  const name = Uint8Array.of(0xb0, 0xa1, 0x2e, 0x74, 0x78, 0x74), zip = new Uint8Array(30 + 6 + 1 + 46 + 6 + 22), dv = new DataView(zip.buffer); // CP949 이름 "가.txt", 내용 "a"
+  dv.setUint32(0, 0x04034b50, true); dv.setUint16(26, 6, true); zip.set(name, 30); zip[36] = 97;
+  dv.setUint32(37, 0x02014b50, true); dv.setUint32(57, 1, true); dv.setUint32(61, 1, true); dv.setUint16(65, 6, true); zip.set(name, 83);
+  dv.setUint32(89, 0x06054b50, true); dv.setUint16(99, 1, true); dv.setUint32(105, 37, true);
+  same('한국어 Windows zip의 파일 이름', (await unzip(zip)).map((f) => [f.name, new TextDecoder().decode(f.bytes)]), [['가.txt', 'a']]);
   /* 노트용 그림: 실험 목록 표의 '관계 종류'·'연결 근거' 열 */
   const { widget, fingerprint, toSheets: input } = await import('../tools/exmap-render.mjs');
   const table = async (name) => input(await json(new URL('../examples/' + name, here))), code = (s) => widget(s, '노트', '').code;

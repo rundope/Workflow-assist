@@ -26,7 +26,13 @@ A web editor for drawing journal-grade workflows and flowcharts for papers and r
 - **Journal-style presets** — Nature / Cell / Mono, Okabe–Ito-based palettes plus your own colors
 - **15 templates** — general (basic flowchart, organization chart, PDCA cycle), papers (experimental workflow, CONSORT, PRISMA 2020, study design, ML pipeline, in vivo timeline, observational cohort/STROBE) and reports (approval process, phase-gate, data flow, AS-IS/TO-BE, roadmap)
 - **Mind map mode** — switch the whole screen to an XMind-style mind map: Tab/Enter to add topics, auto-balanced layout, Tony Buzan-style text-on-branch with tapered curves, shapes and pasted pictures, drag to move, collapse/expand, SVG/PNG/JSON export
-- **Exmap (Experiment Map)** — load experiment notes from a table, Markdown, text or a Claude Sheet and see them as a topic tree or on a date axis, grouped and colored by tag
+- **Exmap (Experiment Map)** — load experiment records and see how they connect
+  - Load a table (CSV, XLSX), Markdown, text or JSON, or paste a table copied from a document. Opened on claude.ai, it can also read a Claude Sheet from its link
+  - View as a topic tree or on a date axis, grouped and colored by tag; click a card to open its details
+  - Links between earlier and later experiments, drawn in four line styles when the table says how they relate: continues, in parallel, interrupted by, refers to
+  - With links shown, click a card to highlight the flow into and out of it; the other links fade
+  - Date-based IDs stay short: `2026.01.05-01` is shown as `2026.01.05` until that day has a second experiment
+  - Export SVG / PNG / JSON or copy the figure; a command-line tool also makes a clickable figure for a Claude Doc
 - **Embed API** — put the editor into another website with an iframe and exchange documents through `postMessage` (see `embed-example.html`, `DEVELOPER.md`)
 
 ### Run locally
@@ -52,7 +58,11 @@ All three let you connect a custom domain (add a CNAME record); HTTPS is applied
 ### Files
 
 ```
-index.html           The whole app (HTML + CSS + JS, no dependencies) — this file is the source code
+index.html           The whole app (HTML + CSS + JS, no dependencies) — this file is the source code, except for the Exmap tab
+src/exmap.js         Source of the Exmap tab (tools/build-inline.mjs puts it into index.html)
+tools/               Scripts: put the Exmap code into index.html, draw Exmap figures from the command line
+examples/            Example files for Exmap (made-up data)
+trace/               In development: command-line tools that read other kinds of records (chat exports, PDF, text)
 manual.html          Opens the user guide in the browser's language
 manual_en.html       User guide — English
 manual_kr.html       User guide — Korean
@@ -64,7 +74,7 @@ README.md            This document
 LICENSE              MIT
 ```
 
-There is no build step: open `index.html` and it runs; put it on static hosting and it is live. No React/Vite tooling is needed — see `DEVELOPER.md` for adding it to an existing site.
+There is no build step to use it: open `index.html` and it runs; put it on static hosting and it is live. After editing `src/exmap.js`, run `node tools/build-inline.mjs`. No React/Vite tooling is needed — see `DEVELOPER.md` for adding it to an existing site.
 
 ### Browser support
 
@@ -97,7 +107,13 @@ MIT — see `LICENSE`.
 - **학술지 스타일 프리셋** — Nature / Cell / Mono, Okabe–Ito 계열 팔레트 + 사용자 색 추가
 - **예제 15종** — 일반(기본 순서도, 조직도, PDCA 순환도), 논문용(실험 워크플로우, CONSORT, PRISMA 2020, 연구 설계, ML 파이프라인, 동물실험 타임라인, 관찰 코호트/STROBE), 보고서용(승인 프로세스, Phase-gate, 데이터 흐름도, AS-IS/TO-BE, 로드맵)
 - **마인드맵 모드** — 화면 전체를 XMind식 마인드맵으로 전환: Tab/Enter로 주제 추가, 양쪽 자동 배치, 가지 위에 글씨를 얹는 토니 부잔식 곡선 가지, 모양·붙여넣은 그림, 끌어서 옮기기, 접기/펼치기, SVG/PNG/JSON 내보내기
-- **Exmap (Experiment Map, 익스맵)** — 표·Markdown·텍스트·Claude Sheet의 실험 기록을 불러와 태그별로 묶고, 주제별 트리와 날짜 축으로 보기
+- **Exmap (Experiment Map, 익스맵)** — 실험 기록을 불러와 실험끼리 어떻게 이어지는지 보기
+  - 표(CSV, XLSX), Markdown, 텍스트, JSON 파일을 열거나 문서에서 복사한 표를 붙여 넣기. claude.ai에서 연 페이지에서는 Claude Sheet를 링크로 읽기
+  - 주제별 트리와 날짜 축으로 보기, 태그별로 묶고 색으로 구분, 카드를 누르면 상세가 펼쳐짐
+  - 선행·후속 실험의 연결선. 표에 관계 종류를 적으면 선 모양 네 가지(이어짐·병행·끼어듦·참고)로 구분
+  - 연결선을 켜고 카드를 누르면 그 실험으로 들어오고 나가는 흐름만 진하게 보이고 나머지 선은 흐려짐
+  - 날짜로 된 ID는 짧게 표시: 그날 실험이 하나뿐이면 `2026.01.05-01`을 `2026.01.05`로 보여 줌
+  - SVG / PNG / JSON 내보내기와 그림 복사. 명령줄 도구로 Claude Doc에 넣는 누를 수 있는 그림도 만듦
 - **임베드 API** — 다른 웹사이트에 iframe으로 넣고 `postMessage`로 문서를 주고받기 (`embed-example.html`, `DEVELOPER.md` 참고)
 
 ### 로컬에서 실행
@@ -123,11 +139,11 @@ python -m http.server 5173
 ### 파일 구조
 
 ```
-index.html           앱 전체 (HTML + CSS + JS, 외부 의존성 없음) — 이 파일이 곧 소스코드
+index.html           앱 전체 (HTML + CSS + JS, 외부 의존성 없음) — Exmap 탭을 뺀 나머지는 이 파일이 곧 소스코드
 src/exmap.js         Exmap 탭의 원본 코드 (tools/build-inline.mjs가 index.html에 끼워 넣음)
 tools/               build-inline.mjs (Exmap 코드를 index.html에 넣는 스크립트), exmap-render.mjs (Exmap 그림을 명령어로 PNG·SVG로 만듦), exmap-widget.mjs (노트용 Exmap: Claude Doc 위젯 코드)
 examples/            Exmap 예시 파일 (지어낸 데이터)
-trace/               Trace-assist 읽는 부분 · 묶음 정리 · 시험 (trace/README.md)
+trace/               개발 중: 다른 기록(대화 내보내기, PDF, 텍스트)을 읽는 명령줄 도구
 manual.html          브라우저 언어에 맞는 사용 설명서로 이동
 manual_en.html       사용 설명서 — 영어
 manual_kr.html       사용 설명서 — 한국어
@@ -139,7 +155,7 @@ README.md            이 문서
 LICENSE              MIT
 ```
 
-빌드 과정이 없습니다. `index.html`을 열면 그대로 실행되고, 정적 호스팅에 올리면 그대로 서비스됩니다. React/Vite 같은 도구는 필요 없으며, 기존 사이트에 넣는 방법은 `DEVELOPER.md`를 보세요.
+사용할 때 빌드 과정은 필요 없습니다. `index.html`을 열면 그대로 실행되고, 정적 호스팅에 올리면 그대로 서비스됩니다. `src/exmap.js`를 고친 뒤에는 `node tools/build-inline.mjs`를 실행합니다. React/Vite 같은 도구는 필요 없으며, 기존 사이트에 넣는 방법은 `DEVELOPER.md`를 보세요.
 
 ### 브라우저 지원
 
@@ -173,6 +189,13 @@ MIT — `LICENSE` 참고.
 - **学術誌スタイルのプリセット** — Nature / Cell / Mono、Okabe–Ito 系のパレット＋ユーザー色の追加
 - **テンプレート 15 種** — 一般（基本のフローチャート、組織図、PDCA サイクル）、論文用（実験ワークフロー、CONSORT、PRISMA 2020、研究デザイン、ML パイプライン、動物実験タイムライン、観察コホート/STROBE）、レポート用（承認プロセス、Phase-gate、データフロー図、AS-IS/TO-BE、ロードマップ）
 - **マインドマップモード** — 画面全体を XMind 風のマインドマップに切り替え：Tab/Enter でトピック追加、左右の自動配置、枝の上に文字を載せるトニー・ブザン式の曲線、形・貼り付けた画像、ドラッグで移動、折りたたみ/展開、SVG/PNG/JSON 書き出し
+- **Exmap (Experiment Map)** — 実験記録を読み込み、実験どうしのつながりを表示
+  - 表（CSV、XLSX）、Markdown、テキスト、JSON を開くか、文書からコピーした表を貼り付け。claude.ai で開いたページでは Claude Sheet をリンクから読み込み可能
+  - トピック別のツリーと日付軸で表示し、タグごとにまとめて色分け。カードをクリックすると詳細を表示
+  - 前後の実験をつなぐ線。表に関係の種類を書くと、4 種類の線（続き・並行・割り込み・参考）で区別
+  - 線を表示した状態でカードをクリックすると、その実験に出入りする流れだけを強調し、ほかの線は薄く表示
+  - 日付形式の ID は短く表示：その日の実験が 1 件だけなら `2026.01.05-01` を `2026.01.05` と表示
+  - SVG / PNG / JSON の書き出しと図のコピー。コマンドラインツールで Claude Doc 用のクリックできる図も作成
 - **埋め込み API** — 他のウェブサイトに iframe で埋め込み、`postMessage` で文書をやり取り（`embed-example.html`、`DEVELOPER.md` 参照）
 
 ### ローカルで実行
@@ -198,7 +221,11 @@ python -m http.server 5173
 ### ファイル構成
 
 ```
-index.html           アプリ全体（HTML + CSS + JS、外部依存なし）— このファイルがソースコード
+index.html           アプリ全体（HTML + CSS + JS、外部依存なし）— Exmap タブ以外はこのファイルがソースコード
+src/exmap.js         Exmap タブのソースコード（tools/build-inline.mjs が index.html に組み込む）
+tools/               スクリプト：Exmap のコードを index.html に組み込む、Exmap の図をコマンドラインで作成
+examples/            Exmap のサンプルファイル（架空のデータ）
+trace/               開発中：ほかの記録（チャットの書き出し、PDF、テキスト）を読むコマンドラインツール
 manual.html          ブラウザの言語に合ったユーザーガイドへ移動
 manual_en.html       ユーザーガイド — 英語
 manual_kr.html       ユーザーガイド — 韓国語
@@ -210,7 +237,7 @@ README.md            この文書
 LICENSE              MIT
 ```
 
-ビルドは不要です。`index.html` を開けばそのまま動き、静的ホスティングに置けばそのまま公開されます。React/Vite などのツールは不要で、既存のサイトに組み込む方法は `DEVELOPER.md` を参照してください。
+ビルドは不要です。`index.html` を開けばそのまま動き、静的ホスティングに置けばそのまま公開されます。`src/exmap.js` を編集した後は `node tools/build-inline.mjs` を実行します。React/Vite などのツールは不要で、既存のサイトに組み込む方法は `DEVELOPER.md` を参照してください。
 
 ### 対応ブラウザ
 
@@ -244,6 +271,13 @@ MIT — `LICENSE` を参照。
 - **期刊风格预设** — Nature / Cell / Mono，基于 Okabe–Ito 的调色板，并可添加自定义颜色
 - **15 个示例模板** — 通用（基本流程图、组织结构图、PDCA 循环图）、论文用（实验工作流程、CONSORT、PRISMA 2020、研究设计、ML 流程、动物实验时间线、观察性队列/STROBE）和报告用（审批流程、Phase-gate、数据流图、AS-IS/TO-BE、路线图）
 - **思维导图模式** — 整个界面切换为 XMind 风格的思维导图：Tab/Enter 添加主题、左右自动排布、文字位于分支上的托尼·博赞式曲线、形状和粘贴的图片、拖动移动、折叠/展开、SVG/PNG/JSON 导出
+- **Exmap (Experiment Map)** — 载入实验记录，查看实验之间的联系
+  - 打开表格（CSV、XLSX）、Markdown、文本或 JSON 文件，也可粘贴从文档中复制的表格。在 claude.ai 上打开页面时，还能通过链接读取 Claude Sheet
+  - 以主题树或日期轴显示，按标签分组并着色；点击卡片可展开详情
+  - 前后实验之间的连接线。表格中写明关系类型时，用四种线型区分（延续、并行、插入、参考）
+  - 显示连接线后，点击卡片会突出显示进出该实验的流程，其余连线变淡
+  - 日期形式的 ID 简短显示：当天只有一个实验时，`2026.01.05-01` 显示为 `2026.01.05`
+  - 导出 SVG / PNG / JSON 或复制图片；命令行工具还可生成用于 Claude Doc 的可点击图
 - **嵌入 API** — 用 iframe 嵌入其他网站，通过 `postMessage` 交换文档（参见 `embed-example.html`、`DEVELOPER.md`）
 
 ### 本地运行
@@ -269,7 +303,11 @@ python -m http.server 5173
 ### 文件结构
 
 ```
-index.html           整个应用（HTML + CSS + JS，无外部依赖）— 此文件即源代码
+index.html           整个应用（HTML + CSS + JS，无外部依赖）— 除 Exmap 标签页外，此文件即源代码
+src/exmap.js         Exmap 标签页的源代码（由 tools/build-inline.mjs 写入 index.html）
+tools/               脚本：将 Exmap 代码写入 index.html，用命令行生成 Exmap 图
+examples/            Exmap 示例文件（虚构数据）
+trace/               开发中：读取其他记录（聊天导出、PDF、文本）的命令行工具
 manual.html          按浏览器语言跳转到对应的使用指南
 manual_en.html       使用指南 — 英语
 manual_kr.html       使用指南 — 韩语
@@ -281,7 +319,7 @@ README.md            本文档
 LICENSE              MIT
 ```
 
-无需构建：打开 `index.html` 即可运行，放到静态托管上即可上线。不需要 React/Vite 等工具；如需集成到现有网站，请参阅 `DEVELOPER.md`。
+无需构建：打开 `index.html` 即可运行，放到静态托管上即可上线。修改 `src/exmap.js` 后，请运行 `node tools/build-inline.mjs`。不需要 React/Vite 等工具；如需集成到现有网站，请参阅 `DEVELOPER.md`。
 
 ### 浏览器支持
 

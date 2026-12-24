@@ -153,6 +153,8 @@
   const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
   /* ---------- document model ---------- */
+  /* 겹친 ID에 번호를 붙인다. 날짜만 적은 ID는 -2를 붙이면 그날의 셋째 실험(-02)처럼 보이므로 ' (2)'로 적는다 */
+  const freeId = (id, taken) => { if (!taken.has(id)) return id; const at = (k) => (/^\d{4}\.\d{2}\.\d{2}$/.test(id) ? `${id} (${k})` : `${id}-${k}`); let k = 2; while (taken.has(at(k))) k++; return at(k); };
   const emptyDoc = () => ({ format: FORMAT, version: 1, title: '', nodes: [], edges: [], tags: [] });
   /* records: 노드에 딸린 상세 행(예: 실험마다 쓴 시료). {nodes:[id], tags:[태그], fields:{열 이름: 값}, sheet} */
   let doc = emptyDoc();
@@ -248,7 +250,7 @@
     for (const raw of (d && Array.isArray(d.nodes) ? d.nodes : [])) {
       if (!raw || typeof raw !== 'object') continue;
       let id = str(raw.id) || 'n' + (out.nodes.length + 1);
-      if (ids.has(id)) { let k = 2; while (ids.has(id + '-' + k)) k++; id = id + '-' + k; }
+      id = freeId(id, ids);
       ids.add(id);
       const n = { id, type: raw.type === 'idea' ? 'idea' : 'item', title: str(raw.title) || id };
       const date = normDate(raw.date); if (date) n.date = date;
@@ -374,7 +376,7 @@
       const ids = new Set(doc.nodes.map((n) => n.id));
       const ren = {};
       for (const n of newDoc.nodes) {
-        if (ids.has(n.id)) { let k = 2; while (ids.has(n.id + '-' + k)) k++; ren[n.id] = n.id + '-' + k; n.id = ren[n.id]; }
+        if (ids.has(n.id)) n.id = ren[n.id] = freeId(n.id, ids);
         ids.add(n.id);
         doc.nodes.push(n);
       }
@@ -689,7 +691,7 @@
       const rowNo = headerRowNo + 1 + i;
       const cell = (f) => (map[f] == null ? '' : str(r[map[f]]));
       let id = cell('id') || `${base}-${rowNo}`;
-      if (seen.has(id)) { let k = 2; while (seen.has(id + '-' + k)) k++; id = id + '-' + k; }
+      id = freeId(id, seen);
       seen.add(id);
       const n = { id, type: /idea|아이디어|가설|hypothesis/i.test(cell('type')) ? 'idea' : 'item' };
       n.title = cell('title') || r.map(str).find(Boolean) || `#${rowNo}`;
@@ -955,7 +957,8 @@
   }
   function tableDialog(name, sheets, opts) {
     opts = opts || {};
-    sheets = sheets.filter((s) => s.rows.length);
+    // 표 프로그램이 날짜로 바꾸지 않게 글자로 넣은 ID('2026.01.05)의 앞 따옴표를 뺀다
+    sheets = sheets.filter((s) => s.rows.length).map((s) => ({ ...s, rows: s.rows.map((r) => r.map((v) => (typeof v === 'string' ? v.replace(/^\s*['‘’](?=\d{4}\.\d{2}\.\d{2})/, '') : v))) }));
     if (!sheets.length) { toast(L('읽을 수 있는 항목이 없습니다.')); return; }
     let si = 0, headerOn = true, map, direct = false;
     const guess = () => {
@@ -1457,13 +1460,14 @@
     if (none.length) out.push({ key: g.key + '\u0001\u0000none', tag: '', label: L('{g} 없음', { g: b2 }), color: g.color, nodes: none });
     return out;
   }
-  const byDate = (a, b) => (a.date && b.date ? a.date.localeCompare(b.date) : a.date ? -1 : b.date ? 1 : 0) || a.title.localeCompare(b.title);
+  /* 날짜로 된 실험 ID (2026-12-24 DH): 그날 첫 실험은 날짜만(2026.01.05), 둘째는 2026.01.05-01, 셋째는 -02. 첫 실험부터 -01을 붙인 예전 표도 그대로 읽는다.
+   * 같은 날짜 안에서는 이 ID의 순서로 놓고, 다른 모양의 ID는 그 뒤에 제목순으로 놓는다 */
+  const DATE_ID = /^\d{4}\.\d{2}\.\d{2}(-\d+)*( \(\d+\))?$/;
+  const byId = (a, b) => { const p = DATE_ID.test(a.id), q = DATE_ID.test(b.id); return p && q ? a.id.localeCompare(b.id, 'en', { numeric: true }) : q - p; };
+  const byDate = (a, b) => (a.date && b.date ? a.date.localeCompare(b.date) : a.date ? -1 : b.date ? 1 : 0) || byId(a, b) || a.title.localeCompare(b.title);
   /* 트리에서 노드 글자를 날짜로 할 때: 같은 날짜가 여럿이면 ID로 구분 */
   let dcKey = null, dcMap = new Map();
   const dateCount = (d) => { if (dcKey !== doc.nodes) { dcKey = doc.nodes; dcMap = new Map(); for (const x of doc.nodes) if (x.date) dcMap.set(x.date, (dcMap.get(x.date) || 0) + 1); } return dcMap.get(d) || 0; };
-  /* 화면에 보이는 실험 ID (2026-12-24 DH): 그 날짜의 실험이 하나뿐이면 '2026.01.05-01'의 -01을 숨기고, 둘째 실험이 생기면 모두 번호까지 보인다.
-   * 보이는 글자만 바꾼다. 연결·정렬·저장·태그는 늘 전체 ID를 쓴다. 글 뒤에 말이 붙은 것(예: '2026.01.26-01 (계획)')도 받는다. */
-  const shownId = (text) => { const m = /^(\d{4}\.\d{2}\.\d{2})-01(?![\d-])/.exec(text); return m && !doc.nodes.some((x) => x.id !== m[0] && (x.id === m[1] || x.id.startsWith(m[1] + '-'))) ? m[1] + text.slice(m[0].length) : text; };
   const leafIsDate = (n) => ui.leaf === 'date' && ui.layout === 'tree' && !!n.date;
   /* 펼친 노드(누르면 펼침, 다시 누르면 접힘)와 태그 편집 중인 노드. 화면 상태라 저장하지 않는다. */
   const openSet = new Set();
@@ -1480,7 +1484,7 @@
     if (n.where || n.check || into.some((e) => e.relation || e.reason)) { // 묶음 카드: 자르기 전의 요약, 앞 묶음과 이어진 근거, 확인할 점, 원문 위치
       const some = (label, list) => { if (list.length) { push(label, 'h', fs - 1.5, 1); list.forEach((t) => push('· ' + t, 'r', fs, 6)); } };
       if (!leafIsDate(n) && wrap(n.title, fs, NODE_W - 22).length > 2) push(n.title, 't', fs, 8);
-      some(L(n.where ? '선행 묶음' : '선행 실험'), into.map((e) => `${shownId(e.from)}${e.relation ? ' ' + L(e.relation) : ''}${e.reason ? ': ' + e.reason : ''}`));
+      some(L(n.where ? '선행 묶음' : '선행 실험'), into.map((e) => `${e.from}${e.relation ? ' ' + L(e.relation) : ''}${e.reason ? ': ' + e.reason : ''}`));
       some(L('확인 필요'), n.check ? n.check.split(/\s*;\s*/) : []);
       some(L('원문 위치'), n.where ? n.where.split(/\s*;\s*/) : []);
     }
@@ -1511,8 +1515,8 @@
     const ext = openSet.has(n.id) ? detailLines(n, fs) : [];
     const extH = ext.length ? 12 + ext.reduce((a, l) => a + l.lh, 0) + 2 : 0;
     if (leafIsDate(n)) {
-      // 카드: 첫 줄 실험일(같은 날짜가 여럿이면 ID도. 날짜와 같은 글자면 뺌), 그 아래 태그 요약
-      const id = shownId(n.id), meta = [(dateCount(n.date) > 1 && id.replace(/\./g, '-') !== n.date) || n.where ? id : '', n.type === 'idea' ? L('아이디어') : '', n.check ? L('확인 필요') : ''].filter(Boolean).join(' · ');
+      // 카드: 첫 줄 실험일(같은 날짜가 여럿이면 ID도. 그날 첫 실험은 ID가 날짜와 같으므로 뺌), 그 아래 태그 요약
+      const meta = [(dateCount(n.date) > 1 && n.id.replace(/\./g, '-') !== n.date) || n.where ? n.id : '', n.type === 'idea' ? L('아이디어') : '', n.check ? L('확인 필요') : ''].filter(Boolean).join(' · ');
       const sfs = fs - 1.5;
       const sum = wrapTags(tg, sfs, NODE_W - 24);
       const hm = 10 + fs + 2 + sum.length * sfs * 1.45 + 11;
@@ -2024,7 +2028,7 @@
     if (!n) { el.innerHTML = ''; return; }
     const sug = pending.map((p, i) => [p, i]).filter(([p]) => p.node === n.id);
     el.innerHTML = `
-      <div class="dm-edhead"><div><div class="sub">${esc(L('태그 편집'))} · ${esc(shownId(n.id))}</div><div class="dm-title">${esc(n.date ? n.date + ' ' : '')}${esc(n.title)}</div></div><button class="dm-x" data-x="close" title="✕">✕</button></div>
+      <div class="dm-edhead"><div><div class="sub">${esc(L('태그 편집'))} · ${esc(n.id)}</div><div class="dm-title">${esc(n.date ? n.date + ' ' : '')}${esc(n.title)}</div></div><button class="dm-x" data-x="close" title="✕">✕</button></div>
       <div class="dm-tags">${n.tags.map((t) => `<span class="dm-tag on"><i style="background:${tagColor(t)}"></i>${esc(t)}${groupOf(t) ? `<small>${esc(groupOf(t))}</small>` : ''}<button class="dm-x" data-untag="${esc(t)}" title="✕">✕</button></span>`).join('') || `<span class="dm-note">${esc(L('태그 없음'))}</span>`}</div>
       <div class="row"><select class="in text" id="dm-addtag"><option value="">${esc(L('태그 추가'))}</option>${doc.tags.filter((t) => !n.tags.includes(t.name)).map((t) => `<option>${esc(t.name)}</option>`).join('')}</select></div>
       <div class="row"><input class="in text" id="dm-newtag" placeholder="${esc(L('새 태그 이름…'))}" maxlength="40"><button class="btn" data-dm="addnewtag">${esc(L('추가'))}</button></div>
@@ -2431,11 +2435,11 @@
       else leaves.push({ path: p, ids: [...g.nodes].sort(byDate).map((n) => n.id) });
     };
     groups(doc.nodes).forEach((g) => walk(g, 1, []));
-    const nodes = doc.nodes.map((n) => ({ id: n.id, label: shownId(n.id), title: n.title, date: n.date || '', status: n.status || '', idea: n.type === 'idea', check: n.check ? n.check.split(/\s*;\s*/) : [],
+    const nodes = doc.nodes.map((n) => ({ id: n.id, title: n.title, date: n.date || '', status: n.status || '', idea: n.type === 'idea', check: n.check ? n.check.split(/\s*;\s*/) : [],
       extra: tagGroups().filter((g) => !used.has(g)).map((g) => ({ group: g, tags: n.tags.filter((t) => groupOf(t) === g) })).filter((x) => x.tags.length) }));
     // flow: 카드를 눌렀을 때 진하게 보일 연결의 번호(edges의 순서). rels: 선 모양의 뜻을 적을 관계 종류
     nodes.forEach((n) => { n.flow = [...(flowOf(n.id) || [])].map((e) => doc.edges.indexOf(e)); });
-    return { leaves, nodes, edges: doc.edges.map((e) => ({ from: e.from, to: e.to, relation: e.relation || '', reason: e.reason || '' })), REL, rels: relUsed(), loose: loose.map((l) => (l.side === 'date' ? l : { ...l, text: shownId(l.text) })), tags: doc.tags.map((t) => t.name) };
+    return { leaves, nodes, edges: doc.edges.map((e) => ({ from: e.from, to: e.to, relation: e.relation || '', reason: e.reason || '' })), REL, rels: relUsed(), loose, tags: doc.tags.map((t) => t.name) };
   }
 
   if (C.headless) {

@@ -22,7 +22,7 @@ const PRELUDE = `const ink = 'var(--cds-text-primary)', dim = 'var(--cds-text-se
   + `const mark = (x, y, v) => <path d={\`M\${x} \${y}l4 \${v}l4 \${-v}\`} fill='none' stroke={line} strokeWidth='1.25'/>; `;
 const F = { title: 15, head: 13, date: 12.5, name: 13, small: 11.5 };
 const ONGOING = /^(진행(?!.*완료)|ongoing|in progress|running)/i, NOTHING = /^(없음|미정|none|n\/a|tbd|[-–—]+)$/i;
-const DATE_ID = /^\d{4}\.\d{2}\.\d{2}(-\d+)+$/; // 날짜와 순번으로 된 실험 ID (예: 2026.01.05-01). 카드 맨 위에 날짜 대신 이 ID를 보여 준다. 보이는 글자는 label(그 날짜에 하나뿐이면 -01을 숨김)
+const DATE_ID = /^\d{4}\.\d{2}\.\d{2}(-\d+)*( \(\d+\))?$/; // 날짜로 된 실험 ID. 그날 첫 실험은 2026.01.05, 둘째는 2026.01.05-01 (src/exmap.js의 DATE_ID와 같음). 카드 맨 위에 날짜 대신 이 ID를 보여 준다
 
 /* 글자 폭 어림값: Doc의 글꼴은 여기서 알 수 없으므로 조금 넉넉하게 잡는다 */
 const chW = (c) => (/[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60]/.test(c) ? 0.95 : c.codePointAt(0) > 0xffff ? 1.2 : /[MW@%mw]/.test(c) ? 0.9 : /[A-Z#&×→]/.test(c) ? 0.7 : /[ .,:;'|!()[\]ijlft-]/.test(c) ? 0.36 : 0.58);
@@ -177,7 +177,7 @@ export function widgetCode(model, docName, time) {
       const row = band.cards.filter((c) => c.row === r);
       for (const c of row) {
         const dup = many.get(c.n.id) > 1 ? `중복 ${many.get(c.n.id)}` : '';
-        c.byId = DATE_ID.test(c.n.id); c.label = c.byId ? c.n.label : c.n.date || '날짜 없음';
+        c.byId = DATE_ID.test(c.n.id); c.label = c.byId ? c.n.id : c.n.date || '날짜 없음';
         c.status = [c.n.status, c.n.idea ? '아이디어' : '', c.n.check.length ? '확인 필요' : '', dup].filter(Boolean).join(' · ');
         c.inline = c.status && textW(c.label, F.date) + 10 + textW(c.status, F.small) <= inner;
         c.st = c.status && !c.inline ? wrap(c.status, F.small, inner, 2) : [];
@@ -216,7 +216,7 @@ export function widgetCode(model, docName, time) {
     };
     if (c.byId) block('when', '날짜', model.loose.filter((l) => l.id === n.id && l.side === 'date').slice(0, 1).map((l) => ({ str: l.text })));
     n.extra.forEach((g, i) => block(`tags${i + 1}`, g.group, g.tags.map((t) => ({ str: '#' + t, col: color(t) }))));
-    const refs = (side, from, to) => [...new Set([...model.edges.filter((e) => e[from] === n.id).map((e) => byId.get(e[to]).label + (e.relation ? ' ' + e.relation : '') + (e.reason && side === 'prev' ? ': ' + e.reason : '')), ...model.loose.filter((l) => l.id === n.id && l.side === side && !NOTHING.test(l.text)).map((l) => l.text)])].map((str) => ({ str }));
+    const refs = (side, from, to) => [...new Set([...model.edges.filter((e) => e[from] === n.id).map((e) => e[to] + (e.relation ? ' ' + e.relation : '') + (e.reason && side === 'prev' ? ': ' + e.reason : '')), ...model.loose.filter((l) => l.id === n.id && l.side === side && !NOTHING.test(l.text)).map((l) => l.text)])].map((str) => ({ str }));
     block('prev', '선행 실험', refs('prev', 'to', 'from')); block('next', '후속 실험', refs('next', 'from', 'to'));
     block('check', '확인 필요', n.check.map((str) => ({ str })));
     const d = Math.max(0, Math.ceil(yy + 10 - c.y - c.h)), is = `open === '${id}'`;

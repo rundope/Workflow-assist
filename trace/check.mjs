@@ -119,6 +119,13 @@ if (!only) {
   same('노트용 그림: 번호 없는 날짜 ID를 실험 ID로 읽고, 같은 날은 번호 순서로 놓음', cards(days('2026.01.05-10', '2026.01.05-02', '2026.01.05', '2026.01.05-01', '2026.01.12')), ['2026.01.05', '2026.01.05-01', '2026.01.05-02', '2026.01.05-10', '2026.01.12']);
   same('노트용 그림: 첫 실험부터 -01을 붙인 예전 표도 적힌 그대로 보임', cards(days('2026.01.05-02', '2026.01.05-01', '2026.01.12-01')), ['2026.01.05-01', '2026.01.05-02', '2026.01.12-01']);
   same("노트용 그림: ID가 겹치면 ' (2)'를 붙이고, 글자로 넣은 ID의 앞 따옴표를 뺌", [cards(days("'2026.01.05", '2026.01.05', '2026.01.05-01')), code(days("'2026.01.05", '2026.01.12')).split('{link(on, ').length - 1], [['2026.01.05', '2026.01.05 (2)', '2026.01.05-01'], 1]);
+  /* Result and Discussion과 후속 (PRD 4-3) */
+  const one = (s, h, v) => { const c = JSON.parse(JSON.stringify(s)), [head, ...rows] = c[0].rows; if (!head.includes(h)) head.push(h); for (const r of rows) r[head.indexOf(h)] = v(r[0]); return c; };
+  const shown = (s, id) => { const t = code(s); return [...t.matchAll(new RegExp(`'${id}-(?:result|next)-(\\d+)(-\\d+)?' [^>]*>([^<]*)<`, 'g'))].reduce((a, m) => { if (m[2]) a.push(a.pop() + ' ' + m[3]); else a.push(m[3]); return a; }, []); }; // 폭 때문에 나뉜 줄은 잇는다
+  same('노트용 그림: 후속을 선행 칸에서 거꾸로 채우고, 후속 칸의 계획 메모는 남김', [shown(one(rel, 'Result and Discussion', () => ''), '2026-01-12'), shown(one(rel, 'Result and Discussion', () => ''), '2026-02-02')], [['2026.01.19 이어짐', '2026.01.19-01 병행'], ['가상 장비로 다시 확인 (계획)']]);
+  same('노트용 그림: Result and Discussion 한 줄을 보이고, 빈 칸이면 제목도 보이지 않음', [shown(one(rel, 'Result and Discussion', (id) => (id === '2026.02.02' ? '값이 같음 → 끝냄' : '')), '2026-02-02')[0], (code(one(rel, 'Result and Discussion', () => '')).match(/Result and Discussion/g) || []).length], ['값이 같음 → 끝냄', 0]);
+  const work = [{ name: '업무 목록', rows: [['ID', '날짜', '이름', '대분류', '중분류', '소분류', '선행', '관계 종류', '연결 근거', '후속', '상태', 'Result and Discussion', '담당자', '도구'], ['2026.01.05', '2026-01-05', '가상 견적', '#행사', '#장소', '#조사', '', '', '', '', '완료', 'A홀이 쌈 → A홀로 예약', '#가상인1', '#메일'], ['2026.01.05-01', '2026-01-05', '가상 예약', '#행사', '#장소', '#확정', '2026.01.05', '이어짐', '견적에서 고름', '', '초안', '', '#가상인2', '#전화']] }];
+  same('노트용 그림: 공통 칸 이름으로 만든 업무 Sheet도 읽음', ['가상 예약', '초안', 'A홀이 쌈 → A홀로 예약', '#가상인2', '2026.01.05 이어짐: 견적에서 고름'].filter((t) => !code(work).includes('>' + t + '<')), []);
   const drawn = [...code(rel).matchAll(/\{link\(on, \d+, `[^`]*`, '([^']*)', ([\d.]+), ([\d.]+), (\d)\)\}/g)].map((m) => m.slice(1).join(' '));
   same('노트용 그림: 관계 종류 4가지 선 모양', [drawn.length, [...new Set(drawn)].sort()], [7, ['5 4 1.25 1 1', '9 5 2 5 1.25 1 1', 'none 0.9 1 0', 'none 1.25 0.4 1']]);
   const all = code(rel);

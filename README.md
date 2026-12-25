@@ -29,6 +29,7 @@ A web editor for drawing journal-grade workflows and flowcharts for papers and r
 - **Exmap (Experiment Map)** — load experiment records and see how they connect
   - Load a table (CSV, XLSX), Markdown, text or JSON, or paste a table copied from a document. Opened on claude.ai, it can also read a Claude Sheet from its link
   - View as a topic tree or on a date axis, grouped and colored by tag; click a card to open its details
+  - An opened card shows the earlier and later experiments (the later ones are worked out from the links) and, if the table has a `Result and Discussion` column, that line too
   - Links between earlier and later experiments, drawn in four line styles when the table says how they relate: continues, in parallel, interrupted by, refers to
   - With links shown, click a card to highlight the flow into and out of it; the other links fade
   - Works with date-based IDs: `2026.01.05` for the first experiment of a day, then `2026.01.05-01`, `-02`, shown in that order
@@ -110,6 +111,7 @@ MIT — see `LICENSE`.
 - **Exmap (Experiment Map, 익스맵)** — 실험 기록을 불러와 실험끼리 어떻게 이어지는지 보기
   - 표(CSV, XLSX), Markdown, 텍스트, JSON 파일을 열거나 문서에서 복사한 표를 붙여 넣기. claude.ai에서 연 페이지에서는 Claude Sheet를 링크로 읽기
   - 주제별 트리와 날짜 축으로 보기, 태그별로 묶고 색으로 구분, 카드를 누르면 상세가 펼쳐짐
+  - 펼친 카드에 선행·후속 실험을 보여 줌(후속은 선행 칸을 보고 자동으로 채움). 표에 `Result and Discussion` 칸이 있으면 그 내용도 보여 줌
   - 선행·후속 실험의 연결선. 표에 관계 종류를 적으면 선 모양 네 가지(이어짐·병행·끼어듦·참고)로 구분
   - 연결선을 켜고 카드를 누르면 그 실험으로 들어오고 나가는 흐름만 진하게 보이고 나머지 선은 흐려짐
   - 날짜로 만든 ID를 읽음: 그날 첫 실험은 `2026.01.05`, 그다음은 `2026.01.05-01`, `-02`이고 이 순서로 보여 줌
@@ -192,6 +194,7 @@ MIT — `LICENSE` 참고.
 - **Exmap (Experiment Map)** — 実験記録を読み込み、実験どうしのつながりを表示
   - 表（CSV、XLSX）、Markdown、テキスト、JSON を開くか、文書からコピーした表を貼り付け。claude.ai で開いたページでは Claude Sheet をリンクから読み込み可能
   - トピック別のツリーと日付軸で表示し、タグごとにまとめて色分け。カードをクリックすると詳細を表示
+  - 開いたカードに前後の実験を表示（後の実験はつながりから自動で補完）。表に `Result and Discussion` 列があれば、その内容も表示
   - 前後の実験をつなぐ線。表に関係の種類を書くと、4 種類の線（続き・並行・割り込み・参考）で区別
   - 線を表示した状態でカードをクリックすると、その実験に出入りする流れだけを強調し、ほかの線は薄く表示
   - 日付形式の ID に対応：その日の最初の実験は `2026.01.05`、次は `2026.01.05-01`、`-02` とし、この順に表示
@@ -274,6 +277,7 @@ MIT — `LICENSE` を参照。
 - **Exmap (Experiment Map)** — 载入实验记录，查看实验之间的联系
   - 打开表格（CSV、XLSX）、Markdown、文本或 JSON 文件，也可粘贴从文档中复制的表格。在 claude.ai 上打开页面时，还能通过链接读取 Claude Sheet
   - 以主题树或日期轴显示，按标签分组并着色；点击卡片可展开详情
+  - 展开的卡片会显示前后实验（后续实验根据连接关系自动填入）；表格中有 `Result and Discussion` 列时，也会显示其内容
   - 前后实验之间的连接线。表格中写明关系类型时，用四种线型区分（延续、并行、插入、参考）
   - 显示连接线后，点击卡片会突出显示进出该实验的流程，其余连线变淡
   - 支持日期形式的 ID：当天第一个实验为 `2026.01.05`，之后依次为 `2026.01.05-01`、`-02`，并按此顺序显示

@@ -1,6 +1,6 @@
 # Trace-assist 공통 규격 (PRD.md 4-3)
 
-기록 파일을 읽어 **공통 목록**으로 바꾸고, 그 목록을 **묶음**으로 정리해 Sheet와 Exmap으로 넘기는 부분입니다. 읽는 부분 4개(Claude, ChatGPT, 카카오톡, PDF·텍스트)와 묶음 정리 도구가 있습니다. 묶음을 나누는 일은 AI가 `bundle/RULES.md`대로 하고, 코드는 AI에게 줄 글을 만들고 답을 검사합니다. AI를 부르거나 밖으로 보내는 코드는 없습니다. 이 폴더의 예시는 모두 **지어낸 시험 데이터**입니다.
+기록 파일을 읽어 **공통 목록**으로 바꾸고, 그 목록을 **묶음**으로 정리해 Sheet와 Exmap으로 넘기는 부분입니다. 읽는 부분 4개(Claude, ChatGPT, 카카오톡, PDF·텍스트)와 묶음 정리 도구가 있습니다. 묶음을 나누는 일은 AI가 `bundle/RULES.md`대로 하고, 코드는 AI에게 줄 글을 만들고 답을 검사합니다. AI를 부르거나 밖으로 보내는 코드는 없습니다. 이 폴더의 예시는 **지어낸 시험 데이터**이고, `samples/scott-diary/`만 저작권이 끝난 공개 자료입니다.
 
 ## 폴더
 
@@ -16,6 +16,7 @@ trace/
   readers/<이름>/reader.mjs    읽는 부분: claude, chatgpt, kakaotalk, document(PDF·텍스트)
   readers/<이름>/samples/<예시>/  입력 파일 + expected.json(정답)
   samples/lab-note/            시험용 합성 실험노트와 분류 기준·초안·묶음 정답
+  samples/scott-diary/         공개 시험 자료 (Scott 일기 1~2장)와 분류 기준·초안
   run.mjs                      파일 → 공통 목록
   bundle.mjs                   공통 목록 → 묶음 → Sheet
   check.mjs                    시험

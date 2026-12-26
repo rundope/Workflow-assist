@@ -1,0 +1,13 @@
+{
+  "format": "trace-criteria",
+  "version": 1,
+  "confirmed": true,
+  "kind": "업무",
+  "level1": [],
+  "level2": [],
+  "level3": [],
+  "tags": [],
+  "startDate": "1910-11-26",
+  "utcOffset": null,
+  "gapDays": 3
+}

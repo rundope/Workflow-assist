@@ -72,10 +72,10 @@ skill을 불러오면 바로 기록하지 않고, 먼저 메모(memory)를 읽�
 
 1. 읽기 전에 "예전 기록을 읽고 있어요. 조금 걸려요."를 먼저 보여 줍니다.
 2. 가장 최근 실험 10개쯤과 전체 개수, 첫 날짜만 먼저 구합니다. 나머지 줄은 사용자가 고른 뒤에 정리합니다.
-3. 그 10개쯤을 [예전 기록을 옮기는 방법](#예전-기록을-옮기는-방법)대로 정리해 대화에 표로 보여 줍니다. 10개보다 적으면 모두 보여 줍니다. 표 아래에 "예전 기록은 모두 30개, 2026.01.05부터 있어요."처럼 적습니다. 개수를 정확히 세지 못했으면 "약"을 붙입니다.
-4. 이어서 묻습니다.
+3. 그 10개쯤을 [예전 기록을 옮기는 방법](#예전-기록을-옮기는-방법)대로 정리해 [미리보기](#미리보기)로 보여 줍니다. 표와, 그 실험들의 Exmap 그림(실험 카드와 선행 화살표)을 함께 보여 줍니다. 10개보다 적으면 모두 보여 줍니다. 표 아래에 "예전 기록은 모두 30개, 2026.01.05부터 있어요."처럼 적습니다. 개수를 정확히 세지 못했으면 "약"을 붙입니다.
+4. 이어서 묻습니다. 화면을 그릴 때는 표, 그림, 질문을 한 화면에 넣습니다.
 
-> 최근 실험을 표로 정리해 봤어요. 어디까지 넣을지 정해요.
+> 최근 실험을 표와 그림으로 정리해 봤어요. 어디까지 넣을지 정해요.
 >
 > 1. 전부 넣기
 >
@@ -93,7 +93,7 @@ skill을 불러오면 바로 기록하지 않고, 먼저 메모(memory)를 읽�
 
 **자세히** (예시 확인)
 
-> **왜 묻나요?** 넣기 전에 최근 실험으로 칸이 맞게 나뉘었는지 보고, 넣을 범위를 골라요. 이렇게 바꿔 적어요.
+> **왜 묻나요?** 넣기 전에 최근 실험의 이름과 연결이 맞는지 보고, 넣을 범위를 골라요. 분류 같은 나머지 칸은 넣을 때 채워요. 이렇게 바꿔 적어요.
 >
 > 노트에 적힌 글: "1/13 가상 정량 시험. 어제 고른 농도 5로 함"
 >
@@ -198,7 +198,7 @@ Sheet와 Doc의 링크, 실제 기록은 이 폴더나 다른 공개 저장소�
 화면을 그리는 도구가 있을 때 쓰는 틀입니다. 아래는 "이전 실험 기록" 질문입니다. 다른 질문은 질문, "자세히" 내용, 버튼만 그 질문의 것으로 바꾸고 나머지는 그대로 둡니다.
 
 - 버튼을 누르면 버튼의 글자가 대화로 보내집니다. 틀은 `sendPrompt`를 씁니다. 도구의 안내에 다른 방법이 적혀 있으면 그것으로 바꿉니다. 보낼 방법이 없으면 "대화창에 적어 주세요"라고 나옵니다.
-- 밖에서 불러오는 글꼴, 그림, 스크립트를 넣지 않습니다. 사용자의 기록이나 링크도 화면에 넣지 않습니다. "예시 확인"의 줄은 화면이 아니라 대화에 표로 보여 줍니다.
+- 밖에서 불러오는 글꼴, 그림, 스크립트를 넣지 않습니다. 사용자의 링크도 화면에 넣지 않습니다. 사용자의 기록은 "예시 확인"의 [미리보기](#미리보기)에만 넣습니다.
 - 색과 글자 모양(`<style>`)은 바꾸지 않습니다. 사용자의 화면이 어두우면 어둡게, 밝으면 밝게 저절로 바뀝니다. 선택지의 글자를 연하게 하지 않습니다.
 - 표는 `<div class="wide"><table>`, 흐름 그림은 `<div class="flow">`로 넣습니다. "이전 실험 기록"에서 폴더를 읽는 도구가 있으면 2번 버튼과 설명에 폴더를 더합니다.
 - "← 이전 질문"에는 `class="back"`을 붙입니다. 첫 질문에는 이 버튼이 없습니다.
@@ -270,6 +270,135 @@ color-scheme:light;font:15px/1.6 system-ui,sans-serif;color:var(--fg)!important;
       else { msg.textContent='대화창에 "'+t+'"라고 적어 주세요.'; }
     };
   });
+})();
+</script>
+</div>
+```
+
+### 미리보기
+
+"예시 확인"에서 최근 실험 10개쯤을 표와 Exmap 그림으로 보여 주는 틀입니다.
+
+**화면을 그릴 수 있을 때:** 위의 설정 화면에서 `<p class="q">` 바로 앞에 아래 틀을 그대로 넣습니다. 바꾸는 것은 `rows`, `outside`, `note` 세 가지뿐입니다. 표, 카드 자리, 화살표는 틀이 스스로 그립니다. 표를 대화에 또 쓰지 않습니다.
+
+- `rows`: 날짜순으로 한 실험에 한 줄. ID, 날짜, 실험 이름, 선행, 결과 한 줄, 분류의 차례입니다. 모르면 `""`로 둡니다. 결과는 20자쯤으로 줄이고 기록에 없는 말을 더하지 않습니다.
+- 선행이 둘 이상이면 쉼표로 나눕니다. 짐작한 연결은 `"2026.01.12 (AI 짐작)"`처럼 적습니다. 그러면 글자와 화살표가 주황색이 됩니다.
+- 분류는 기록에 적혀 있을 때만 넣습니다. 여럿이면 쉼표로 나눕니다.
+- `outside`: 선행에 적혔지만 `rows`에 없는 실험의 ID와 이름. 흐린 카드로 나옵니다. 이름을 모르면 빼도 됩니다.
+- 기록에 있는 `"`는 `\"`로, `<`는 `\u003c`로 적습니다.
+
+**화면을 그릴 수 없을 때:** 칸을 줄인 표와 글자로 그린 흐름을 씁니다. 흐름 하나에 한 줄이고, 둘이 합쳐지면 `+`로 잇습니다.
+
+> | ID | 실험 이름 | 선행 | 결과 |
+> |---|---|---|---|
+> | 2026.01.19 | 가상 정량 시험 | 2026.01.12 | 값이 예상 범위 안 |
+> | 2026.01.20 | 가상 반복 시험 | 2026.01.19 (AI 짐작) | 같은 경향 |
+> | 2026.01.21 | 가상 장비 점검 | | 이상 없음 |
+>
+> (앞선 실험) [01.12 가상 농도 시험] ──→ [01.19 가상 정량 시험] ──→ (AI 짐작) [01.20 가상 반복 시험]
+>
+> 이어진 실험 없음: [01.21 가상 장비 점검]
+
+```html
+<div class="pv">
+<style>
+.rec:has(.pv){max-width:720px}
+.pv{--guess:#9a5b00;margin:0 0 16px}
+.rec[data-theme=dark] .pv{--guess:#f5b35c}
+.rec .pv table{width:100%}
+.rec .pv th,.rec .pv td{border-width:0 0 1px;padding:7px 10px 7px 0;font-weight:500}
+.rec .pv th{color:var(--sub)!important}
+.rec .pv td:first-child{font-weight:700;font-variant-numeric:tabular-nums}
+.rec .pv .g{color:var(--guess)!important;font-weight:700}
+.rec .pv .h:first-of-type{margin-top:0}
+.pv .map{position:relative;margin-top:4px}
+.pv svg{position:absolute;left:0;top:0}
+.pv .c{position:absolute;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12.5px;line-height:1.35;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere;color:var(--fg)}
+.pv .c b{display:block;font-size:13px;white-space:nowrap}
+.pv .c span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pv .c em{display:block;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv i{font-style:normal;color:var(--w)}
+.rec[data-theme=dark] .pv i{color:var(--d)}
+.pv .out{border-style:dashed;background:var(--bg)}
+.pv .out>*{opacity:.6}
+</style>
+<p class="h">최근 실험</p>
+<div class="wide"><table></table></div>
+<p class="n"></p>
+<p class="h">이어지는 흐름 (Exmap)</p>
+<div class="wide"><div class="map"></div></div>
+<p class="msg k"></p>
+<script>
+(function(){
+  // 여기만 바꿈. 한 줄 = ID, 날짜, 실험 이름, 선행, 결과 한 줄, 분류(없으면 ""). 날짜순
+  var rows=[
+    ["2026.01.19","2026-01-19","가상 정량 시험","2026.01.12","값이 예상 범위 안","시료 A"],
+    ["2026.01.20","2026-01-20","가상 반복 시험","2026.01.19 (AI 짐작)","같은 경향","시료 A"]
+  ];
+  var outside={"2026.01.12":"가상 농도 시험"}; // 위 줄에 없는 선행의 이름
+  var note="예전 기록은 모두 12개, 2026.01.05부터 있어요.";
+  // 여기부터 바꾸지 않음
+  var all=document.querySelectorAll('.pv'), box=all[all.length-1], G='(AI 짐작)';
+  function el(p,tag,cls,text){var e=document.createElement(tag); if(cls)e.className=cls; if(text)e.textContent=text; p.appendChild(e); return e;}
+  function put(p,text){String(text||'').split(G).forEach(function(s,i){if(i)el(p,'span','g',G); p.appendChild(document.createTextNode(s));});}
+  function split(s){return String(s||'').split(/[,;|]/).map(function(x){return x.trim();}).filter(Boolean);}
+  // 표. 날짜가 ID와 같은 말이면 날짜 칸을 뺌
+  var same=rows.every(function(r){return r[0].replace(/\D/g,'').slice(0,8)===r[1].replace(/\D/g,'');});
+  var use=[0,1,2,3,4].filter(function(i){return i!==1||!same;}), head=['ID','날짜','실험 이름','선행','결과'];
+  var tb=box.querySelector('table'), tr=el(tb,'tr');
+  use.forEach(function(i){el(tr,'th','',head[i]);});
+  rows.forEach(function(r){var t=el(tb,'tr'); use.forEach(function(i){put(el(t,'td'),r[i]);});});
+  box.querySelector('.n').textContent=note;
+  // 카드와 연결. 목록에 없는 선행은 흐린 카드(out)
+  var by={}, list=[], edges=[];
+  rows.forEach(function(r){list.push(by[r[0]]={id:r[0],name:r[2],tags:split(r[5]),pre:[]});});
+  rows.forEach(function(r){split(r[3]).forEach(function(s){
+    var id=s.replace(/\s*\(.*$/,''), n=by[r[0]]; if(!id||/^(없음|해당없음)$/.test(id)||id===r[0]) return;
+    if(!by[id]) list.push(by[id]={id:id,name:outside[id]||'',tags:[],pre:[],out:1});
+    n.pre.push(by[id]); edges.push({a:by[id],b:n,g:s.indexOf(G)>=0});
+  });});
+  // 이어진 것끼리 묶음(set)으로 나누고, 묶음 안에서 열(x)과 줄(y)을 정함
+  var sets=[], done=[];
+  function place(n,set){
+    if(done.indexOf(n)>=0) return; done.push(n); n.y=0; n.set=set; set.n.push(n);
+    n.pre.forEach(function(p){place(p,set); if(p.set!==set){var o=p.set; o.n.forEach(function(q){q.set=set; q.x+=set.end.length; set.n.push(q);}); set.end=set.end.concat(o.end); sets.splice(sets.indexOf(o),1);} n.y=Math.max(n.y,p.y+1);});
+    var p=n.pre.filter(function(q){return set.end[q.x]===q;})[0];
+    n.x=p?p.x:set.end.length; set.end[n.x]=n;
+  }
+  list.forEach(function(n){if(done.indexOf(n)<0){var s={n:[],end:[]}; sets.push(s); place(n,s);}});
+  sets.sort(function(a,b){return b.n.length-a.n.length;}); // 가장 긴 흐름을 왼쪽에
+  function draw(){
+    var map=box.querySelector('.map'), W=map.parentNode.clientWidth, gap=26, V=26;
+    var wide=Math.max.apply(0,sets.map(function(s){return s.end.length;})), cols=Math.max(wide,Math.min(sets.length+wide-1,Math.floor(W/170)||1));
+    var w=Math.max(132,Math.min(210,Math.floor(W/cols)-gap)), H=(list.some(function(n){return n.name.length*12.5>w-20;})?62:45)+(list.some(function(n){return n.tags.length;})?17:0), top=[], i, high=0;
+    for(i=0;i<cols;i++) top[i]=0;
+    map.textContent='';
+    sets.forEach(function(s){
+      var best=0,y=1e9,k=s.end.length;
+      for(var c=0;c+k<=cols;c++){var t=Math.max.apply(0,top.slice(c,c+k)); if(t<y){y=t;best=c;}}
+      var h=0; s.n.forEach(function(n){h=Math.max(h,n.y+1); n.px=(best+n.x)*(w+gap); n.py=(y+n.y)*(H+V);});
+      for(i=0;i<k;i++) top[best+i]=y+h; high=Math.max(high,y+h);
+    });
+    map.style.width=cols*(w+gap)+'px'; map.style.height=high*(H+V)-V+13+'px';
+    var svg='';
+    edges.forEach(function(e){
+      var a=e.a,b=e.b,x=a.px+w/2,y=a.py+H,m=y+V/2-4,d='M'+x+' '+y+'V'+m;
+      if(Math.round(b.py-a.py)===H+V) d+='H'+(b.px+w/2)+'V'+(b.py-1);
+      else {var left=a.px<b.px, g=left?b.px-gap/2:b.px+w+gap/2; d+='H'+g+'V'+(b.py+H/2)+'H'+(left?b.px-1:b.px+w+1);}
+      var col=e.g?'var(--guess)':'var(--sub)', tx=/H([\d.]+)$/.exec(d), hx=tx?+tx[1]:b.px+w/2, hy=tx?b.py+H/2:b.py-1, q=tx?(a.px<b.px?-6:6):0;
+      svg+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="1.5" stroke-dasharray="5 4" stroke-linejoin="round"/><path d="M'+hx+' '+hy+(q?'l'+q+' -4v8z':'l-4 -6h8z')+'" fill="'+col+'"/>';
+    });
+    map.innerHTML='<svg width="'+cols*(w+gap)+'" height="'+high*(H+V)+'" aria-hidden="true">'+svg+'</svg>';
+    // 분류 색: Exmap과 같은 계산이라 같은 분류는 Exmap에서도 같은 색
+    var D='7AA2D6 6FBF9F D8C27A C98BB9 8FB3C8 B7C36B D98C8C 9A8FE0 5FB7C2 C9A27E'.split(' '), L='2B5C9E 1C7657 7D6200 954580 386B84 5F6C14 B04545 5A4EBE 0F727C 8C4A1F'.split(' ');
+    list.forEach(function(n){
+      var c=el(map,'div','c'+(n.out?' out':'')); c.style.cssText='left:'+n.px+'px;top:'+n.py+'px;width:'+w+'px;height:'+H+'px';
+      el(c,'b','',n.id); el(c,'span','',n.name); c.title=n.id+' '+n.name;
+      if(n.tags.length){var t=el(c,'em'); n.tags.forEach(function(s,j){s=s.replace(/^#/,''); var h=2166136261; Array.from(s).forEach(function(ch){h=Math.imul(h^ch.codePointAt(0),16777619)>>>0;}); if(j)t.appendChild(document.createTextNode(', ')); var k=el(t,'i','','#'+s); k.style.setProperty('--d','#'+D[h%10]); k.style.setProperty('--w','#'+L[h%10]);});}
+    });
+  }
+  var old=0; new ResizeObserver(function(){var W=box.clientWidth; if(W&&W!==old){old=W; draw();}}).observe(box);
+  box.querySelector('.k').textContent=(list.some(function(n){return n.out;})?'점선 테두리의 흐린 카드는 이 목록보다 앞선 실험이에요. ':'')+(edges.some(function(e){return e.g;})?'주황 화살표는 AI가 짐작한 연결이에요.':'');
 })();
 </script>
 </div>

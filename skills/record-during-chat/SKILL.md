@@ -18,6 +18,7 @@ skill을 불러오면 바로 기록하지 않고, 먼저 메모(memory)를 읽�
 
 - **대화 안에 화면(위젯, HTML)을 그리는 도구가 있으면** 아래 질문을 [설정 화면](#설정-화면)의 틀로 그립니다. 짧은 설명, 접었다 펴는 "자세히", 번호 버튼이 한 화면에 있습니다. 화면을 그리지 못했으면 아래 방식으로 바꿉니다.
 - **선택 버튼(질문 카드) 도구가 있으면** 아래 질문을 모두 카드로 묻고 "직접 입력해도 돼요"를 함께 적습니다. 사용자가 카드를 누르지 않고 채팅으로 답해도 그대로 받습니다.
+- **표, 그림, 선택지는 대화 글과 한눈에 구분되게 합니다.** 화면을 그리면 테두리와 배경이 있는 칸 하나에 모두 넣고, 그 밖의 대화 글에는 표를 쓰지 않습니다. 화면을 그리지 못하면 앞뒤에 구분선을 넣습니다. 글이 여러 줄로 접히지 않게 칸의 수와 글을 줄입니다.
 - **질문은 짧게 씁니다.** 무엇을 정하는지 한 줄로만 적고, 아래 문구를 그대로 씁니다. 긴 설명은 "자세히"에만 둡니다. "자세히"는 두 부분입니다: 이 질문을 왜 묻는지와 예시, 선택지마다 고르면 무엇이 일어나는지.
 - **선택지에는 "1. 2. 3."처럼 번호를 붙입니다.** 카드의 버튼 글자에도 붙입니다. 버튼에 설명 칸이 따로 있으면 버튼에는 "1. 실험노트 있음"만 쓰고 괄호 안의 말은 설명 칸에 넣습니다. 카드의 색과 구분선은 앱이 정하므로 바꿀 수 없습니다.
 - **화면을 그리는 도구도 버튼 도구도 없으면** 번호 뒤에 키워드를 붙여 보여 주고, 번호나 말로 답을 받습니다. 카드를 띄운 것처럼 말하지 않습니다.
@@ -72,7 +73,7 @@ skill을 불러오면 바로 기록하지 않고, 먼저 메모(memory)를 읽�
 
 1. 읽기 전에 "예전 기록을 읽고 있어요. 조금 걸려요."를 먼저 보여 줍니다.
 2. 가장 최근 실험 10개쯤과 전체 개수, 첫 날짜만 먼저 구합니다. 나머지 줄은 사용자가 고른 뒤에 정리합니다.
-3. 그 10개쯤을 [예전 기록을 옮기는 방법](#예전-기록을-옮기는-방법)대로 정리해 [미리보기](#미리보기)로 보여 줍니다. 표와, 그 실험들의 Exmap 그림(실험 카드와 선행 화살표)을 함께 보여 줍니다. 10개보다 적으면 모두 보여 줍니다. 표 아래에 "예전 기록은 모두 30개, 2026.01.05부터 있어요."처럼 적습니다. 개수를 정확히 세지 못했으면 "약"을 붙입니다.
+3. 그 10개쯤을 [예전 기록을 옮기는 방법](#예전-기록을-옮기는-방법)대로 정리해 [미리보기](#미리보기)로 보여 줍니다. 표와, 그 실험들의 Exmap 그림(실험 카드와 선행 화살표)을 함께 보여 줍니다. 10개보다 적으면 모두 보여 줍니다. 제목에 "최근 10개 / 모두 30개"를, 그 옆이나 아래에 첫 날짜를 적습니다. 개수를 정확히 세지 못했으면 "약"을 붙입니다.
 4. 이어서 묻습니다. 화면을 그릴 때는 표, 그림, 질문을 한 화면에 넣습니다.
 
 > 최근 실험을 표와 그림으로 정리해 봤어요. 어디까지 넣을지 정해요.
@@ -206,9 +207,9 @@ Sheet와 Doc의 링크, 실제 기록은 이 폴더나 다른 공개 저장소�
 ```html
 <div class="rec">
 <style>
-.rec{--bg:#fff;--fg:#1f2328;--sub:#57606a;--line:#afb8c1;--soft:#f3f5f8;--btn:#e3effb;--acc:#0b5cad;
-color-scheme:light;font:15px/1.6 system-ui,sans-serif;color:var(--fg)!important;background:var(--bg)!important;border:1px solid var(--line);border-radius:12px;padding:16px;max-width:560px}
-.rec[data-theme=dark]{--bg:#1f1f1e;--fg:#f3f2ee;--sub:#b8b6ae;--line:#5c5b56;--soft:#2b2b29;--btn:#23384d;--acc:#8cc4ff;color-scheme:dark}
+.rec{--bg:#f1f3f6;--fg:#1f2328;--sub:#57606a;--line:#8c959f;--soft:#fff;--btn:#e3effb;--acc:#0b5cad;
+color-scheme:light;font:15px/1.6 system-ui,sans-serif;color:var(--fg)!important;background:var(--bg)!important;border:1.5px solid var(--line);border-radius:12px;padding:16px;margin:12px 0;max-width:560px}
+.rec[data-theme=dark]{--bg:#32322f;--fg:#f3f2ee;--sub:#c2c0b8;--line:#77756e;--soft:#3f3f3b;--btn:#23384d;--acc:#8cc4ff;color-scheme:dark}
 .rec *{box-sizing:border-box}
 .rec p,.rec li,.rec b,.rec th,.rec td{color:var(--fg)!important}
 .rec .q{font-weight:600;margin:0 0 10px}
@@ -279,16 +280,20 @@ color-scheme:light;font:15px/1.6 system-ui,sans-serif;color:var(--fg)!important;
 
 "예시 확인"에서 최근 실험 10개쯤을 표와 Exmap 그림으로 보여 주는 틀입니다.
 
-**화면을 그릴 수 있을 때:** 위의 설정 화면에서 `<p class="q">` 바로 앞에 아래 틀을 그대로 넣습니다. 바꾸는 것은 `rows`, `outside`, `note` 세 가지뿐입니다. 표, 카드 자리, 화살표는 틀이 스스로 그립니다. 표를 대화에 또 쓰지 않습니다.
+**화면을 그릴 수 있을 때:** 위의 설정 화면에서 `<p class="q">` 바로 앞에 아래 틀을 그대로 넣습니다. 바꾸는 것은 `rows`, `outside`, `total`, `since`뿐입니다. 표, 카드 자리, 화살표는 틀이 스스로 그립니다. 표를 대화에 또 쓰지 않습니다.
 
-- `rows`: 날짜순으로 한 실험에 한 줄. ID, 날짜, 실험 이름, 선행, 결과 한 줄, 분류의 차례입니다. 모르면 `""`로 둡니다. 결과는 20자쯤으로 줄이고 기록에 없는 말을 더하지 않습니다.
+- `rows`: 날짜순으로 한 실험에 한 줄. ID, 날짜, 실험 이름, 선행, 결과 한 줄, 분류의 차례입니다. 모르면 `""`로 둡니다. 결과는 기록의 "결과"에 적힌 것만 20자쯤으로 줄여 적습니다. 목적이나 방법을 결과 자리에 쓰지 않고, 같은 문장을 두 번 쓰지 않습니다. 결과가 없으면 비웁니다.
 - 선행이 둘 이상이면 쉼표로 나눕니다. 짐작한 연결은 `"2026.01.12 (AI 짐작)"`처럼 적습니다. 그러면 글자와 화살표가 주황색이 됩니다.
 - 분류는 기록에 적혀 있을 때만 넣습니다. 여럿이면 쉼표로 나눕니다.
 - `outside`: 선행에 적혔지만 `rows`에 없는 실험의 ID와 이름. 흐린 카드로 나옵니다. 이름을 모르면 빼도 됩니다.
 - 기록에 있는 `"`는 `\"`로, `<`는 `\u003c`로 적습니다.
 
-**화면을 그릴 수 없을 때:** 칸을 줄인 표와 글자로 그린 흐름을 씁니다. 흐름 하나에 한 줄이고, 둘이 합쳐지면 `+`로 잇습니다.
+**화면을 그릴 수 없을 때:** 칸을 줄인 표와 글자로 그린 흐름을 씁니다. 아래처럼 제목을 붙이고 앞뒤에 구분선(`---`, 위아래로 빈 줄)을 넣어 대화 글과 떼어 놓습니다. 실험 이름과 결과는 15자쯤으로 줄이고 넘치면 `…`를 붙입니다. 흐름 하나에 한 줄이고, 둘이 합쳐지면 `+`로 잇습니다.
 
+> ---
+>
+> **예전 기록 미리보기 · 최근 3개 / 모두 12개** (2026.01.05부터)
+>
 > | ID | 실험 이름 | 선행 | 결과 |
 > |---|---|---|---|
 > | 2026.01.19 | 가상 정량 시험 | 2026.01.12 | 값이 예상 범위 안 |
@@ -298,6 +303,8 @@ color-scheme:light;font:15px/1.6 system-ui,sans-serif;color:var(--fg)!important;
 > (앞선 실험) [01.12 가상 농도 시험] ──→ [01.19 가상 정량 시험] ──→ (AI 짐작) [01.20 가상 반복 시험]
 >
 > 이어진 실험 없음: [01.21 가상 장비 점검]
+>
+> ---
 
 ```html
 <div class="pv">
@@ -305,12 +312,15 @@ color-scheme:light;font:15px/1.6 system-ui,sans-serif;color:var(--fg)!important;
 .rec:has(.pv){max-width:720px}
 .pv{--guess:#9a5b00;margin:0 0 16px}
 .rec[data-theme=dark] .pv{--guess:#f5b35c}
-.rec .pv table{width:100%}
+.rec .pv table{width:100%;min-width:600px}
+.rec .pv .t{font-size:16px;font-weight:700;margin:-16px -16px 0;padding:10px 16px;background:var(--soft);border-bottom:1.5px solid var(--line);border-radius:11px 11px 0 0}
+.rec .pv .n{color:var(--sub)!important;font-size:13px;margin:8px 0 4px}
+.rec .pv td.name{max-width:210px;overflow:hidden;text-overflow:ellipsis}
+.rec .pv td.last{width:99%;max-width:0;overflow:hidden;text-overflow:ellipsis}
 .rec .pv th,.rec .pv td{border-width:0 0 1px;padding:7px 10px 7px 0;font-weight:500}
 .rec .pv th{color:var(--sub)!important}
 .rec .pv td:first-child{font-weight:700;font-variant-numeric:tabular-nums}
 .rec .pv .g{color:var(--guess)!important;font-weight:700}
-.rec .pv .h:first-of-type{margin-top:0}
 .pv .map{position:relative;margin-top:4px}
 .pv svg{position:absolute;left:0;top:0}
 .pv .c{position:absolute;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12.5px;line-height:1.35;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere;color:var(--fg)}
@@ -322,9 +332,9 @@ color-scheme:light;font:15px/1.6 system-ui,sans-serif;color:var(--fg)!important;
 .pv .out{border-style:dashed;background:var(--bg)}
 .pv .out>*{opacity:.6}
 </style>
-<p class="h">최근 실험</p>
-<div class="wide"><table></table></div>
+<p class="t"></p>
 <p class="n"></p>
+<div class="wide"><table></table></div>
 <p class="h">이어지는 흐름 (Exmap)</p>
 <div class="wide"><div class="map"></div></div>
 <p class="msg k"></p>
@@ -336,19 +346,23 @@ color-scheme:light;font:15px/1.6 system-ui,sans-serif;color:var(--fg)!important;
     ["2026.01.20","2026-01-20","가상 반복 시험","2026.01.19 (AI 짐작)","같은 경향","시료 A"]
   ];
   var outside={"2026.01.12":"가상 농도 시험"}; // 위 줄에 없는 선행의 이름
-  var note="예전 기록은 모두 12개, 2026.01.05부터 있어요.";
+  var total="모두 12개", since="2026.01.05"; // 정확히 못 셌으면 "약 12개"
   // 여기부터 바꾸지 않음
   var all=document.querySelectorAll('.pv'), box=all[all.length-1], G='(AI 짐작)';
   function el(p,tag,cls,text){var e=document.createElement(tag); if(cls)e.className=cls; if(text)e.textContent=text; p.appendChild(e); return e;}
   function put(p,text){String(text||'').split(G).forEach(function(s,i){if(i)el(p,'span','g',G); p.appendChild(document.createTextNode(s));});}
-  function split(s){return String(s||'').split(/[,;|]/).map(function(x){return x.trim();}).filter(Boolean);}
+  function split(s,by){return String(s||'').split(by||/[,;|]/).map(function(x){return x.trim();}).filter(Boolean);}
   // 표. 날짜가 ID와 같은 말이면 날짜 칸을 뺌
   var same=rows.every(function(r){return r[0].replace(/\D/g,'').slice(0,8)===r[1].replace(/\D/g,'');});
   var use=[0,1,2,3,4].filter(function(i){return i!==1||!same;}), head=['ID','날짜','실험 이름','선행','결과'];
   var tb=box.querySelector('table'), tr=el(tb,'tr');
   use.forEach(function(i){el(tr,'th','',head[i]);});
-  rows.forEach(function(r){var t=el(tb,'tr'); use.forEach(function(i){put(el(t,'td'),r[i]);});});
-  box.querySelector('.n').textContent=note;
+  rows.forEach(function(r){
+    r[4]=split(r[4],/\s*;\s*/).filter(function(s,i,a){return a.indexOf(s)===i;}).join('; '); // 같은 말은 한 번만
+    var t=el(tb,'tr'); use.forEach(function(i){var c=el(t,'td',i===2?'name':i===4?'last':''); put(c,r[i]); c.title=r[i];});
+  });
+  box.querySelector('.t').textContent='예전 기록 미리보기 · 최근 '+rows.length+'개 / '+total;
+  box.querySelector('.n').textContent=since+'부터 있어요. 긴 글은 …로 줄였어요.';
   // 카드와 연결. 목록에 없는 선행은 흐린 카드(out)
   var by={}, list=[], edges=[];
   rows.forEach(function(r){list.push(by[r[0]]={id:r[0],name:r[2],tags:split(r[5]),pre:[]});});

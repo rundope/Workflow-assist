@@ -18,7 +18,7 @@ skill을 불러오면 바로 기록하지 않고, 먼저 메모(memory)를 읽�
 
 - **대화 안에 화면(위젯, HTML)을 그리는 도구가 있으면** 1~3번 질문을 [설정 화면](#설정-화면)의 틀로 그립니다. 짧은 설명, 접었다 펴는 "자세히", 번호 버튼이 한 화면에 있습니다. 화면을 그리지 못했으면 아래 방식으로 바꿉니다.
 - **선택 버튼(질문 카드) 도구가 있으면** 아래 질문을 모두 카드로 묻고 "직접 입력해도 돼요"를 함께 적습니다. 사용자가 카드를 누르지 않고 채팅으로 답해도 그대로 받습니다.
-- **질문은 짧게 씁니다.** 무엇을 정하는지 한 줄로만 적고, 아래 문구를 그대로 씁니다. 긴 설명은 "자세히"에만 둡니다.
+- **질문은 짧게 씁니다.** 무엇을 정하는지 한 줄로만 적고, 아래 문구를 그대로 씁니다. 긴 설명은 "자세히"에만 둡니다. "자세히"는 두 부분입니다: 이 질문을 왜 묻는지와 예시, 선택지마다 고르면 무엇이 일어나는지.
 - **선택지에는 "1. 2. 3."처럼 번호를 붙입니다.** 카드의 버튼 글자에도 붙입니다. 버튼에 설명 칸이 따로 있으면 버튼에는 "1. 실험노트 있음"만 쓰고 괄호 안의 말은 설명 칸에 넣습니다. 카드의 색과 구분선은 앱이 정하므로 바꿀 수 없습니다.
 - **화면을 그리는 도구도 버튼 도구도 없으면** 번호 뒤에 키워드를 붙여 보여 주고, 번호나 말로 답을 받습니다. 카드를 띄운 것처럼 말하지 않습니다.
 - **화면을 그리지 않을 때는** 1~3번 질문의 선택지에 "자세히"를 넣습니다. "← 이전 질문"의 바로 앞 번호입니다. 고르면 그 질문의 "자세히" 내용을 보여 주고 같은 선택지를 다시 보여 줍니다. 카드의 버튼 수가 모자라면 "자세히"와 "← 이전 질문"을 버튼에서 빼고, "자세히"나 "뒤로"라고 적어도 된다고 알립니다.
@@ -48,14 +48,15 @@ skill을 불러오면 바로 기록하지 않고, 먼저 메모(memory)를 읽�
 
 **자세히** (1번 질문)
 
-> 예전 기록은 읽기만 해요. 번호(ID)를 이어서 매기고, 새 실험을 앞 실험과 연결하는 데 써요.
+> **왜 묻나요?** 예전 기록이 있으면 실험 번호(ID)를 이어서 매기고, 새 실험을 앞 실험과 연결할 수 있어요.
 >
-> | | ID | 실험명 |
-> |---|---|---|
-> | 예전 기록 | 2026.01.12 | 가상 농도 시험 |
-> | 새 실험 | 2026.01.13 | 가상 정량 시험 |
+> [예전 실험: 가상 농도 시험] ──→ [새 실험: 가상 정량 시험]
 >
-> [가상 농도 시험] ──→ [가상 정량 시험]
+> **고르면 이렇게 돼요**
+>
+> 1. 실험노트 있음: 링크를 받아 날짜별 제목을 읽어요. 이미 적힌 내용은 고치지 않고, 새 실험을 이어서 적어요.
+> 2. 파일로 있음: 첨부한 파일을 읽기만 해요. 종이 노트는 사진으로 보내 주세요. (폴더를 읽는 도구가 있으면 "폴더를 지정하면 그 안의 파일을 읽기만 해요."를 더함)
+> 3. 없음: 앞 실험 없이 새로 시작해요. 첫 실험의 번호는 그날 날짜예요(예: 2026.01.12).
 
 **2. 실험 목록 표 (Sheet)**
 
@@ -76,7 +77,7 @@ skill을 불러오면 바로 기록하지 않고, 먼저 메모(memory)를 읽�
 
 **자세히** (2번 질문)
 
-> 날짜, 실험 이름, 앞 실험과의 연결, 결과 한 줄이 쌓여요. 앞 실험과의 연결을 따라 흐름 그림(Exmap)을 그려요.
+> **왜 묻나요?** 실험마다 날짜, 이름, 앞 실험과의 연결, 결과를 한 줄씩 적을 표가 필요해요. 이 연결을 따라 흐름 그림(Exmap)을 그려요.
 >
 > | ID | 실험명 | 선행 실험 | 결과 |
 > |---|---|---|---|
@@ -84,6 +85,12 @@ skill을 불러오면 바로 기록하지 않고, 먼저 메모(memory)를 읽�
 > | 2026.01.13 | 가상 정량 시험 | 2026.01.12 | |
 >
 > [가상 농도 시험] ──→ [가상 정량 시험]
+>
+> **고르면 이렇게 돼요**
+>
+> 1. 새로 만들기: 날짜, 실험명, 선행 실험, 상태, 결과 등 정해진 14칸으로 빈 표를 만들어요. 만들기 전에 한 번 더 물어요.
+> 2. 쓰던 표 있음: 링크를 받아 칸 이름을 확인하고, 그 표에 이어서 적어요.
+> 3. ← 이전 질문: 앞 질문으로 돌아가 답을 바꿔요.
 
 **3. 실험노트**
 
@@ -103,7 +110,7 @@ skill을 불러오면 바로 기록하지 않고, 먼저 메모(memory)를 읽�
 
 **자세히** (3번 질문)
 
-> 실험하면서 한 말을 날짜와 실험별로 나눠 적어요. 목록 표에는 실험마다 한 줄만 남고, 자세한 내용은 여기에 있어요.
+> **왜 묻나요?** 목록 표에는 실험마다 한 줄만 남아요. 조건과 결과를 자세히 적을 곳이 따로 필요해요. 이런 모양으로 적어요.
 >
 > **2026.01.12 (월)**
 >
@@ -112,6 +119,13 @@ skill을 불러오면 바로 기록하지 않고, 먼저 메모(memory)를 읽�
 > - 방법: 4 °C에서 30분 둠
 > - 결과: 신호가 좀 오름
 > - 결과: 해석: 농도 5에서 덜 흔들리는 것 같음
+>
+> **고르면 이렇게 돼요**
+>
+> 1. 새로 만들기: 날짜별로 적는 빈 실험노트를 만들어요. "시작"이라고 한 뒤에 만들어요.
+> 2. 쓰던 실험노트 있음: 링크를 받아 그 노트에 이어서 적어요.
+> 3. 만들지 않음: 목록 표만 적어요. 자세한 내용은 이 대화에만 남아요.
+> 4. ← 이전 질문: 앞 질문으로 돌아가 답을 바꿔요.
 
 **4. 고른 답을 모아 보여 주고 시작합니다.**
 
@@ -137,51 +151,74 @@ Sheet와 Doc의 링크, 실제 기록은 이 폴더나 다른 공개 저장소�
 
 ### 설정 화면
 
-화면을 그리는 도구가 있을 때 쓰는 틀입니다. 아래는 2번 질문입니다. 1번과 3번은 질문, "자세히" 내용, 버튼만 그 질문의 것으로 바꾸고 나머지는 그대로 둡니다.
+화면을 그리는 도구가 있을 때 쓰는 틀입니다. 아래는 1번 질문입니다. 2번과 3번은 질문, "자세히" 내용, 버튼만 그 질문의 것으로 바꾸고 나머지는 그대로 둡니다.
 
 - 버튼을 누르면 버튼의 글자가 대화로 보내집니다. 틀은 `sendPrompt`를 씁니다. 도구의 안내에 다른 방법이 적혀 있으면 그것으로 바꿉니다. 보낼 방법이 없으면 "대화창에 적어 주세요"라고 나옵니다.
 - 밖에서 불러오는 글꼴, 그림, 스크립트를 넣지 않습니다. 사용자의 기록이나 링크도 화면에 넣지 않습니다.
+- 색과 글자 모양(`<style>`)은 바꾸지 않습니다. 사용자의 화면이 어두우면 어둡게, 밝으면 밝게 저절로 바뀝니다. 선택지의 글자를 연하게 하지 않습니다.
+- 표는 `<div class="wide"><table>`, 흐름 그림은 `<div class="flow">`로 넣습니다. 1번에서 폴더를 읽는 도구가 있으면 2번 버튼과 설명에 폴더를 더합니다.
 - "← 이전 질문"에는 `class="back"`을 붙입니다. 1번 질문에는 이 버튼이 없습니다.
 
 ```html
 <div class="rec">
 <style>
-.rec{font:15px/1.6 system-ui,sans-serif;color:#1f2328;background:#fff;border:1px solid #d0d7de;border-radius:12px;padding:16px;max-width:560px}
+.rec{--bg:#fff;--fg:#1f2328;--sub:#57606a;--line:#afb8c1;--soft:#f3f5f8;--btn:#e3effb;--acc:#0b5cad;
+color-scheme:light;font:15px/1.6 system-ui,sans-serif;color:var(--fg)!important;background:var(--bg)!important;border:1px solid var(--line);border-radius:12px;padding:16px;max-width:560px}
+.rec[data-theme=dark]{--bg:#1f1f1e;--fg:#f3f2ee;--sub:#b8b6ae;--line:#5c5b56;--soft:#2b2b29;--btn:#23384d;--acc:#8cc4ff;color-scheme:dark}
 .rec *{box-sizing:border-box}
+.rec p,.rec li,.rec b,.rec th,.rec td{color:var(--fg)!important}
 .rec .q{font-weight:600;margin:0 0 10px}
-.rec details{background:#f6f8fa;border-radius:8px;padding:8px 12px;margin:0 0 12px}
-.rec summary{cursor:pointer;color:#0b5cad;list-style:none}
+.rec details{background:var(--soft);border-radius:8px;padding:8px 12px;margin:0 0 12px}
+.rec summary{cursor:pointer;color:var(--acc)!important;list-style:none}
 .rec summary::-webkit-details-marker{display:none}
 .rec summary::after{content:" ▾"}
 .rec details[open] summary::after{content:" ▴"}
 .rec p{margin:8px 0}
+.rec .h{font-weight:600;margin:14px 0 4px}
+.rec ol,.rec ul{margin:4px 0;padding-left:22px}
+.rec li{margin:4px 0}
 .rec .wide{overflow-x:auto}
 .rec table{border-collapse:collapse;font-size:13px}
-.rec th,.rec td{border:1px solid #d0d7de;padding:4px 8px;text-align:left;white-space:nowrap}
+.rec th,.rec td{border:1px solid var(--line);padding:4px 8px;text-align:left;white-space:nowrap}
 .rec .flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px;font-size:13px}
-.rec .flow b{font-weight:600;background:#fff;border:1.5px solid #0b5cad;border-radius:8px;padding:4px 10px}
-.rec button{display:block;width:100%;text-align:left;font:inherit;color:#1f2328;background:#eaf3fc;border:1px solid #8bb8e0;border-radius:8px;padding:10px 12px;margin:0 0 8px;cursor:pointer}
-.rec button:hover,.rec button:focus-visible{border-color:#0b5cad;outline:2px solid #0b5cad}
-.rec button.back{background:#fff;border-color:#d0d7de;color:#57606a}
-.rec .msg{color:#57606a;font-size:13px;margin:4px 0 0}
+.rec .flow b{background:var(--bg);border:1.5px solid var(--acc);border-radius:8px;padding:4px 10px}
+.rec button{display:block;width:100%;text-align:left;font:inherit;font-weight:500;color:var(--fg)!important;background:var(--btn)!important;border:1.5px solid var(--acc)!important;border-radius:8px;padding:10px 12px;margin:0 0 8px;cursor:pointer;opacity:1!important}
+.rec button:hover,.rec button:focus-visible{outline:2px solid var(--acc)}
+.rec button.back{background:var(--bg)!important;border-color:var(--line)!important}
+.rec .msg{color:var(--sub)!important;font-size:13px;margin:4px 0 0}
 </style>
-<p class="q">실험마다 한 줄씩 쌓을 목록 표를 정해요. 이 표로 실험 흐름 그림을 그려요.</p>
+<p class="q">이전 기록을 이어서 쓸지 정해요. 예전 실험 기록이 있나요?</p>
 <details><summary>자세히</summary>
-<p>날짜, 실험 이름, 앞 실험과의 연결, 결과 한 줄이 쌓여요. 앞 실험과의 연결을 따라 흐름 그림(Exmap)을 그려요.</p>
-<div class="wide"><table>
-<tr><th>ID</th><th>실험명</th><th>선행 실험</th><th>결과</th></tr>
-<tr><td>2026.01.12</td><td>가상 농도 시험</td><td></td><td>농도 5가 안정적 → 농도 5로 정량</td></tr>
-<tr><td>2026.01.13</td><td>가상 정량 시험</td><td>2026.01.12</td><td></td></tr>
-</table></div>
-<div class="flow"><b>가상 농도 시험</b>→<b>가상 정량 시험</b></div>
+<p class="h">왜 묻나요?</p>
+<p>예전 기록이 있으면 실험 번호(ID)를 이어서 매기고, 새 실험을 앞 실험과 연결할 수 있어요.</p>
+<div class="flow"><b>예전 실험: 가상 농도 시험</b>→<b>새 실험: 가상 정량 시험</b></div>
+<p class="h">고르면 이렇게 돼요</p>
+<ol>
+<li>실험노트 있음: 링크를 받아 날짜별 제목을 읽어요. 이미 적힌 내용은 고치지 않고, 새 실험을 이어서 적어요.</li>
+<li>파일로 있음: 첨부한 파일을 읽기만 해요. 종이 노트는 사진으로 보내 주세요.</li>
+<li>없음: 앞 실험 없이 새로 시작해요. 첫 실험의 번호는 그날 날짜예요(예: 2026.01.12).</li>
+</ol>
 </details>
-<button>1. 새로 만들기</button>
-<button>2. 쓰던 표 있음 (링크)</button>
-<button class="back">3. ← 이전 질문</button>
+<button>1. 실험노트 있음 (링크)</button>
+<button>2. 파일로 있음 (첨부)</button>
+<button>3. 없음 (새로 시작)</button>
 <p class="msg" aria-live="polite">직접 입력해도 돼요.</p>
 <script>
 (function(){
   var all=document.querySelectorAll('.rec'), box=all[all.length-1], msg=box.querySelector('.msg');
+  var mq=matchMedia('(prefers-color-scheme: dark)');
+  function theme(){
+    // 대화 화면이 글자색을 알려 주면 그 밝기로, 없으면 기기 설정으로 정함
+    var dark=mq.matches, root=getComputedStyle(document.documentElement);
+    var v=root.getPropertyValue('--color-text-primary').trim();
+    if(v){
+      var t=document.createElement('i'); t.style.color=v; document.body.appendChild(t);
+      var c=getComputedStyle(t).color.match(/^rgba?\((\d+), (\d+), (\d+)/); t.remove();
+      if(c) dark=(+c[1]+ +c[2]+ +c[3])/3>128;
+    }
+    box.dataset.theme=dark?'dark':'light';
+  }
+  theme(); mq.addEventListener('change',theme);
   box.querySelectorAll('button').forEach(function(b){
     b.onclick=function(){
       var t=b.textContent;

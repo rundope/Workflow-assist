@@ -59,7 +59,18 @@ skill을 불러오면 바로 기록하지 않고, 먼저 메모(memory)를 읽�
 
 > **왜 묻나요?** 예전 실험을 실험 목록 표에 옮기면, 새 실험과 이어지는 흐름 그림(Exmap)을 그릴 수 있어요.
 >
-> [예전 실험: 가상 농도 시험] ──→ [새 실험: 가상 정량 시험]
+> ```text
+> 2026.01.05 가상 농도 시험
+> └→ 2026.01.07 가상 정량 시험
+>    ├→ 2026.01.12 가상 조건 A 시험
+>    │  └→ 2026.01.19 가상 비교 시험
+>    └→ 2026.01.12-01 가상 조건 B 시험 (조건 A와 병행)
+>       └→ 2026.01.19 가상 비교 시험 (여기서 합쳐짐)
+>
+> 2026.01.08 가상 장비 점검 → 2026.01.12-01 (참고)
+> ```
+>
+> 한 줄이 실험 하나예요. 정량 시험 다음에 두 갈래로 갈라졌다가 비교 시험에서 합쳐졌어요. (지어낸 실험)
 >
 > **고르면 이렇게 돼요**
 >
@@ -213,7 +224,7 @@ Sheet와 Doc의 링크, 실제 기록은 이 폴더나 다른 공개 저장소�
 - 버튼을 누르면 버튼의 글자가 대화로 보내집니다. 틀은 `sendPrompt`를 씁니다. 도구의 안내에 다른 방법이 적혀 있으면 그것으로 바꿉니다. 보낼 방법이 없으면 "대화창에 적어 주세요"라고 나옵니다.
 - 밖에서 불러오는 글꼴, 그림, 스크립트를 넣지 않습니다. 사용자의 링크도 화면에 넣지 않습니다. 사용자의 기록은 "예시 확인"의 [미리보기](#미리보기)에만 넣습니다.
 - 색과 글자 모양(`<style>`)은 바꾸지 않습니다. 사용자의 화면이 어두우면 어둡게, 밝으면 밝게 저절로 바뀝니다. 선택지의 글자를 연하게 하지 않습니다.
-- 표는 `<div class="wide"><table>`, 흐름 그림은 `<div class="flow">`로 넣습니다. "이전 실험 기록"에서 폴더를 읽는 도구가 있으면 2번 버튼과 설명에 폴더를 더합니다.
+- 표는 `<div class="wide"><table>`, "이전 실험 기록"의 Exmap 예시는 틀에 있는 그림(`<svg class="ex">`)을 그대로 씁니다. 글로 된 예시를 화면에 또 넣지 않습니다. "이전 실험 기록"에서 폴더를 읽는 도구가 있으면 2번 버튼과 설명에 폴더를 더합니다.
 - "← 이전 질문"에는 `class="back"`을 붙입니다. 첫 질문에는 이 버튼이 없습니다.
 
 ```html
@@ -237,8 +248,16 @@ color-scheme:light;font:15px/1.6 system-ui,sans-serif;color:var(--fg)!important;
 .rec .wide{overflow-x:auto}
 .rec table{border-collapse:collapse;font-size:13px}
 .rec th,.rec td{border:1px solid var(--line);padding:4px 8px;text-align:left;white-space:nowrap}
-.rec .flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px;font-size:13px}
-.rec .flow b{background:var(--bg);border:1.5px solid var(--acc);border-radius:8px;padding:4px 10px}
+.rec .ex{display:block;width:100%;max-width:420px;height:auto;margin:10px 0 4px}
+.rec .ex path{fill:none;stroke:var(--sub);stroke-width:1.2}
+.rec .ex .s{stroke-dasharray:5 4}
+.rec .ex .p{stroke-width:.9}
+.rec .ex .r{opacity:.55}
+.rec .ex .a{fill:var(--sub);stroke:none}
+.rec .ex rect{fill:var(--bg);stroke:var(--line)}
+.rec .ex text{fill:var(--fg)!important;font-size:12px;font-weight:500}
+.rec .ex .d{font-weight:700}
+.rec .ex .k{fill:var(--sub)!important;font-size:11px}
 .rec button{display:block;width:100%;text-align:left;font:inherit;font-weight:500;color:var(--fg)!important;background:var(--btn)!important;border:1.5px solid var(--acc)!important;border-radius:8px;padding:10px 12px;margin:0 0 8px;cursor:pointer;opacity:1!important}
 .rec button:hover,.rec button:focus-visible{outline:2px solid var(--acc)}
 .rec button.back{background:var(--bg)!important;border-color:var(--line)!important}
@@ -248,7 +267,21 @@ color-scheme:light;font:15px/1.6 system-ui,sans-serif;color:var(--fg)!important;
 <details><summary>자세히</summary>
 <p class="h">왜 묻나요?</p>
 <p>예전 실험을 실험 목록 표에 옮기면, 새 실험과 이어지는 흐름 그림(Exmap)을 그릴 수 있어요.</p>
-<div class="flow"><b>예전 실험: 가상 농도 시험</b>→<b>새 실험: 가상 정량 시험</b></div>
+<svg class="ex" viewBox="0 0 320 240" role="img" aria-label="지어낸 실험 6개의 Exmap. 농도 시험 다음에 정량 시험을 하고, 조건 A와 조건 B로 갈라졌다가 비교 시험에서 합쳐짐">
+<path class="s" d="M74 41V65M74 107V131M74 119H210V131M74 173V197M246 173V185H74"/>
+<path class="a" d="M74 66l-4 -6h8z"/><path class="a" d="M74 132l-4 -6h8z"/><path class="a" d="M210 132l-4 -6h8z"/><path class="a" d="M74 198l-4 -6h8z"/>
+<path class="p" d="M147 153H173"/>
+<g class="r"><path d="M264 107V131"/><path class="a" d="M264 132l-4 -6h8z"/></g>
+<rect x="1" y="1" width="146" height="40" rx="7"/><text x="10" y="17"><tspan class="d">2026.01.05</tspan><tspan x="10" dy="16">가상 농도 시험</tspan></text>
+<rect x="1" y="67" width="146" height="40" rx="7"/><text x="10" y="83"><tspan class="d">2026.01.07</tspan><tspan x="10" dy="16">가상 정량 시험</tspan></text>
+<rect x="173" y="67" width="146" height="40" rx="7"/><text x="182" y="83"><tspan class="d">2026.01.08</tspan><tspan x="182" dy="16">가상 장비 점검</tspan></text>
+<rect x="1" y="133" width="146" height="40" rx="7"/><text x="10" y="149"><tspan class="d">2026.01.12</tspan><tspan x="10" dy="16">가상 조건 A 시험</tspan></text>
+<rect x="173" y="133" width="146" height="40" rx="7"/><text x="182" y="149"><tspan class="d">2026.01.12-01</tspan><tspan x="182" dy="16">가상 조건 B 시험</tspan></text>
+<rect x="1" y="199" width="146" height="40" rx="7"/><text x="10" y="215"><tspan class="d">2026.01.19</tspan><tspan x="10" dy="16">가상 비교 시험</tspan></text>
+<path class="s" d="M176 206H200"/><path class="a" d="M205 206l-6 -4v8z"/><path class="p" d="M176 220H204"/><g class="r"><path d="M176 234H200"/><path class="a" d="M205 234l-6 -4v8z"/></g>
+<text class="k" x="212" y="210">이어짐</text><text class="k" x="212" y="224">병행 (같은 시기)</text><text class="k" x="212" y="238">참고</text>
+</svg>
+<p>카드 하나가 실험 하나예요. 정량 시험 다음에 두 갈래로 갈라졌다가 비교 시험에서 합쳐졌어요. (지어낸 실험)</p>
 <p class="h">고르면 이렇게 돼요</p>
 <ol>
 <li>실험노트 있음: 링크를 받아 예전 실험을 표에 정리해 보여 드리고, 확인받고 넣어요. 노트에 이미 적힌 내용은 고치지 않고, 새 실험을 이어서 적어요.</li>

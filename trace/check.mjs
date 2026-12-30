@@ -147,6 +147,8 @@ if (!only) {
   same('노트용 그림: 일차가 있어도 카드 수, 선, 접힌 높이는 그대로', [/onClick=/g, /\{link\(on, /g].map((re) => count(many.code, re) === count(code(rel), re)).concat(many.height === widget(rel, '노트', '').height), [true, true, true]);
   same('노트용 그림: 날짜별 기록을 날짜 순서로 보임', dayText(withDays({ '2026.01.12': [{ 날짜: '2026.1.13', 이름: '2일차', 요약: '다시 잼' }, { 날짜: '2026-01-12', 요약: '처음 잼' }] }).code), ['2026-01-12', '처음 잼', '2026-01-13 · 2일차', '다시 잼']);
   same('노트용 그림: 표에 없는 ID는 그리지 않고 알림', [withDays({ '2026.09.09': [{ 날짜: '2026-09-09', 요약: '가' }] })].map((w) => [w.unknownDays, w.code === code(rel)])[0], [['2026.09.09'], true]);
+  const lines = (s) => [...withDays({ '2026.01.12': [{ 날짜: '2026-01-12', 요약: s }] }).code.matchAll(/data-claude-text-id='[^']*-days-2(?:-\d+)?' [^>]*>([^<]*)</g)].map((m) => m[1]);
+  same('노트용 그림: 요약의 마지막 줄에 짧은 단어 하나만 남기지 않음', [lines('가상 농도를 다시 AB 런'), lines('가상 농도를 다시 AB 런 준비함'), lines('가상시험이름을띄어쓰지 끝'), lines('짧은 런')], [['가상 농도를 다시', 'AB 런'], ['가상 농도를 다시 AB', '런 준비함'], ['가상시험이름을띄어쓰', '지 끝'], ['짧은 런']]);
   const bad = (d) => { try { toDays({ 일차: d }); return ''; } catch (e) { return e.message; } };
   same('노트용 그림: 일차의 날짜에 연도가 없거나 모양이 다르면 멈춤', [bad({ A: [{ 날짜: '01.13' }] }), bad([]), bad({ A: '가' })].map(Boolean), [true, true, true]);
   const wrong = structuredClone(rel); wrong[0].rows[2][9] = '연속';

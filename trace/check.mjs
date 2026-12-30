@@ -108,7 +108,7 @@ if (!only) {
   dv.setUint32(89, 0x06054b50, true); dv.setUint16(99, 1, true); dv.setUint32(105, 37, true);
   same('한국어 Windows zip의 파일 이름', (await unzip(zip)).map((f) => [f.name, new TextDecoder().decode(f.bytes)]), [['가.txt', 'a']]);
   /* 노트용 그림: 실험 목록 표의 '관계 종류'·'연결 근거' 열 */
-  const { widget, fingerprint, toSheets: input } = await import('../tools/exmap-render.mjs');
+  const { widget, fingerprint, toSheets: input, toDays } = await import('../tools/exmap-render.mjs');
   const table = async (name) => input(await json(new URL('../examples/' + name, here))), code = (s) => widget(s, '노트', '').code;
   const plain = await table('exmap-sheet.json'), empty = structuredClone(plain), rel = await table('exmap-sheet-relations.json');
   empty[0].rows.forEach((r, i) => r.push(i ? '' : '관계 종류', i ? '' : '연결 근거'));
@@ -140,6 +140,17 @@ if (!only) {
   const mixed = structuredClone(rel), only = structuredClone(rel); mixed[0].rows[2][9] = mixed[0].rows[2][10] = ''; only[0].rows.slice(1).forEach((r) => { if (r[9]) { r[8] = r[8].split(';')[0]; r[9] = '이어짐'; r[10] = '같은 조건'; } });
   const legend = (s) => [...code(s).matchAll(/data-claude-text-id='legend-link-\d+' [^>]*>([^<]*)</g)].map((m) => m[1]), MEAN = ['이어짐: 같은 실험의 다음 단계. 시료와 방법이 같음', '병행: 같은 기간에 따로 진행한 실험', '참고: 흐름상 관련은 있지만 같은 실험은 아님'];
   same('노트용 그림: 범례에 선마다 뜻을 적고, 관계 종류를 적지 않은 연결이 섞이면 그것도 적음', [legend(rel), legend(mixed).at(-1), legend(only), legend(plain)], [MEAN, '관계 종류를 적지 않은 연결', [MEAN[0]], []]);
+  /* 여러 날 이어진 실험 (PRD 4-1): 카드 1장, 펼치면 날짜별 기록 */
+  const raw = await json(new URL('../examples/exmap-sheet-relations.json', here)), withDays = (d) => widget(rel, '노트', '', toDays({ 일차: d })), many = withDays(raw['일차']);
+  const count = (t, re) => (t.match(re) || []).length, dayText = (t) => [...t.matchAll(/data-claude-text-id='[^']*-days-\d+' [^>]*>([^<]*)</g)].map((m) => m[1]);
+  same('노트용 그림: 일차 목록이 없거나 비어 있으면 전과 같음', [undefined, {}, { '2026.01.12': [] }].map((d) => withDays(d).code === code(rel)), [true, true, true]);
+  same('노트용 그림: 일차가 있어도 카드 수, 선, 접힌 높이는 그대로', [/onClick=/g, /\{link\(on, /g].map((re) => count(many.code, re) === count(code(rel), re)).concat(many.height === widget(rel, '노트', '').height), [true, true, true]);
+  same('노트용 그림: 날짜별 기록을 날짜 순서로 보임', dayText(withDays({ '2026.01.12': [{ 날짜: '2026.1.13', 이름: '2일차', 요약: '다시 잼' }, { 날짜: '2026-01-12', 요약: '처음 잼' }] }).code), ['2026-01-12', '처음 잼', '2026-01-13 · 2일차', '다시 잼']);
+  same('노트용 그림: 표에 없는 ID는 그리지 않고 알림', [withDays({ '2026.09.09': [{ 날짜: '2026-09-09', 요약: '가' }] })].map((w) => [w.unknownDays, w.code === code(rel)])[0], [['2026.09.09'], true]);
+  const lines = (s) => [...withDays({ '2026.01.12': [{ 날짜: '2026-01-12', 요약: s }] }).code.matchAll(/data-claude-text-id='[^']*-days-2(?:-\d+)?' [^>]*>([^<]*)</g)].map((m) => m[1]);
+  same('노트용 그림: 요약의 마지막 줄에 짧은 단어 하나만 남기지 않음', [lines('가상 농도를 다시 AB 런'), lines('가상 농도를 다시 AB 런 준비함'), lines('가상시험이름을띄어쓰지 끝'), lines('짧은 런')], [['가상 농도를 다시', 'AB 런'], ['가상 농도를 다시 AB', '런 준비함'], ['가상시험이름을띄어쓰', '지 끝'], ['짧은 런']]);
+  const bad = (d) => { try { toDays({ 일차: d }); return ''; } catch (e) { return e.message; } };
+  same('노트용 그림: 일차의 날짜에 연도가 없거나 모양이 다르면 멈춤', [bad({ A: [{ 날짜: '01.13' }] }), bad([]), bad({ A: '가' })].map(Boolean), [true, true, true]);
   const wrong = structuredClone(rel); wrong[0].rows[2][9] = '연속';
   same('노트용 그림: 근거가 없거나 없는 관계 종류를 적으면 확인 필요', [rel, wrong].map((s) => (code(s).match(/-check'/g) || []).length), [1, 2]);
 }

@@ -9,6 +9,8 @@
 //   --in     Sheet 내용 JSON. 아래 두 형식 중 하나
 //            { "sheets": [ { "name": "실험 목록", "rows": [ ["ID","날짜",…], ["E-01","2026-01-05",…] ] } ] }
 //            Claude Docs read(readCells)의 응답 그대로 (여러 시트면 응답의 배열)
+//            여러 날 이어진 실험은 "일차"를 함께 넣는다(없어도 됨). 위젯의 펼친 카드에만 나오고 PNG에는 나오지 않는다. 응답의 배열이면 { "일차": … }를 배열에 더한다
+//            { "sheets": […], "일차": { "E-01": [ { "날짜": "2026-01-06", "이름": "2일차", "요약": "노트의 첫 줄" } ] } }
 //   --out    PNG 경로. 같은 이름의 .svg도 함께 만든다
 //   --widget Doc 위젯 코드 경로 (.jsx). --out과 함께 써도 되고 하나만 써도 된다. 만드는 규칙은 tools/exmap-widget.mjs
 //   --doc    그림 아래쪽에 찍을 대상 Doc 이름
@@ -17,7 +19,8 @@
 //   --scale  PNG 배율 (기본 3)
 //   --time   갱신 시각 글자 (기본: 지금, --tz 시간대. 기본 Asia/Seoul)
 //
-// 결과는 표준 출력에 JSON 한 줄: { changed, fingerprint, png, svg, width, height, docWidth, docHeight, count, widget, widgetWidth, widgetHeight }
+// 결과는 표준 출력에 JSON 한 줄: { changed, fingerprint, png, svg, width, height, docWidth, docHeight, count, widget, widgetWidth, widgetHeight, unknownDays }
+// unknownDays: "일차"에 있으나 표에는 없는 실험 ID. 있을 때만 나오고, 그 기록은 그리지 않는다
 // 만들지 않은 쪽의 항목은 빠진다. widgetHeight는 카드를 모두 접었을 때의 높이
 // docWidth·docHeight는 Doc에 넣을 때 지정할 표시 크기(px). 지정하지 않으면 Doc이 그림을 본문 폭까지 늘린다.
 // 지문은 갱신 시각을 뺀 "접힌 그림의 내용 전체"로 만든다. 그림에 보이는 값·Doc 이름·그리는 코드가 바뀔 때만 달라진다.
@@ -70,6 +73,27 @@ export function toSheets(input) {
   return found;
 }
 
+/* 여러 날 이어진 실험의 날짜별 기록: { 실험 ID: [{ date, name, text }] }, 날짜 순서 */
+export function toDays(input) {
+  const out = new Map(), t = (v) => (v == null ? '' : String(v).trim());
+  for (const o of Array.isArray(input) ? input : [input]) {
+    const all = o && o['일차']; if (all == null) continue;
+    if (typeof all !== 'object' || Array.isArray(all)) throw new Error('"일차"는 { "실험 ID": [ … ] } 모양이어야 함');
+    for (const [key, list] of Object.entries(all)) {
+      const id = t(key).replace(/^'/, '');
+      if (!Array.isArray(list)) throw new Error(`"일차"의 값은 목록이어야 함: ${id}`);
+      for (const d of list) {
+        const m = t(d && d['날짜']).match(/^(\d{4})[-.](\d{1,2})[-.](\d{1,2})$/);
+        if (!m) throw new Error(`"일차"의 날짜는 2026-01-05처럼 연도까지 적어야 함: ${id} ${t(d && d['날짜'])}`);
+        if (!out.has(id)) out.set(id, []);
+        out.get(id).push({ date: [m[1], m[2].padStart(2, '0'), m[3].padStart(2, '0')].join('-'), name: t(d['이름']), text: t(d['요약']) });
+      }
+    }
+  }
+  for (const list of out.values()) list.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return out;
+}
+
 /* ---------- 그리기: src/exmap.js가 쓰는 만큼만 흉내 낸 DOM ---------- */
 const escXML = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 class Node {
@@ -120,7 +144,7 @@ export function draw(sheets, note, measure, tight = true) {
 }
 const roughWidth = (s, size) => s.length * size * 0.05;
 /* 노트용 위젯 코드 */
-export const widget = (sheets, docName, time) => widgetCode(openExmap(roughWidth).readModel(sheets), docName, time);
+export const widget = (sheets, docName, time, days) => widgetCode(openExmap(roughWidth).readModel(sheets), docName, time, days);
 /* 지문: 글꼴 없이 정한 폭(아주 좁게 잡아 글자가 잘리지 않음)으로 그린 SVG의 해시 */
 export const fingerprint = (sheets, docName) => createHash('sha256').update(draw(sheets, [docName], roughWidth).svg).digest('hex').slice(0, 16);
 
@@ -209,10 +233,10 @@ async function main() {
   const { values: a } = parseArgs({ options: { in: { type: 'string' }, out: { type: 'string' }, widget: { type: 'string' }, doc: { type: 'string' }, prev: { type: 'string' }, force: { type: 'boolean' }, scale: { type: 'string', default: '3' }, time: { type: 'string' }, tz: { type: 'string', default: 'Asia/Seoul' } } });
   if (!a.in || !(a.out || a.widget) || !a.doc) throw new Error('필요한 값: --in sheet.json --out exmap.png(또는 --widget exmap.jsx) --doc "노트 이름"');
   if (a.out && !/\.png$/i.test(a.out)) throw new Error('--out은 .png로 끝나야 함');
-  const sheets = toSheets(JSON.parse(readFileSync(a.in, 'utf8')));
+  const input = JSON.parse(readFileSync(a.in, 'utf8')), sheets = toSheets(input), days = toDays(input);
   if (a.widget && !/\.jsx$/i.test(a.widget)) throw new Error('--widget은 .jsx로 끝나야 함');
   const sha = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
-  const png1 = a.out ? fingerprint(sheets, a.doc) : '', fp = a.widget ? sha(png1 + widget(sheets, a.doc, '').code) : png1;
+  const png1 = a.out ? fingerprint(sheets, a.doc) : '', fp = a.widget ? sha(png1 + widget(sheets, a.doc, '', days).code) : png1;
   if (fp === a.prev && !a.force) { console.log(JSON.stringify({ changed: false, message: '변경 없음', fingerprint: fp })); return; }
   const time = a.time || new Date().toLocaleString('sv-SE', { timeZone: a.tz }).slice(0, 16), result = { changed: true, fingerprint: fp };
   if (a.out) {
@@ -232,9 +256,9 @@ async function main() {
     Object.assign(result, { png, svg, width: image.readUInt32BE(16), height: image.readUInt32BE(20), docWidth, docHeight: Math.round((docWidth * r.h) / r.w), count: r.count });
   }
   if (a.widget) {
-    const w = widget(sheets, a.doc, time), path = resolve(a.widget);
+    const w = widget(sheets, a.doc, time, days), path = resolve(a.widget);
     mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, w.code);
-    Object.assign(result, { count: w.count, widget: path, widgetWidth: w.width, widgetHeight: w.height });
+    Object.assign(result, { count: w.count, widget: path, widgetWidth: w.width, widgetHeight: w.height, ...(w.unknownDays.length ? { unknownDays: w.unknownDays } : {}) });
   }
   console.log(JSON.stringify(result));
 }

@@ -40,6 +40,11 @@ function wrap(s, size, maxW, maxLines = 99) {
   let last = lines[maxLines - 1]; while (last && textW(last + '…', size) > maxW) last = last.slice(0, -1);
   return [...lines.slice(0, maxLines - 1), last.trimEnd() + '…'];
 }
+/* 마지막 줄에 두 글자 이하의 단어 하나만 남으면 바로 앞 단어도 함께 내린다 (2026-12-31) */
+function keepTail(lines) {
+  const last = lines[lines.length - 1], prev = lines[lines.length - 2], at = prev ? prev.lastIndexOf(' ') : -1;
+  return at > 0 && [...last].length <= 2 ? [...lines.slice(0, -2), prev.slice(0, at), prev.slice(at + 1) + ' ' + last] : lines;
+}
 
 const hash = (s) => createHash('sha256').update(s).digest('hex').slice(0, 8);
 const jsx = (s) => String(s).replace(/[&<>{}]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -76,7 +81,9 @@ function toRows(cards, edges) {
   }
 }
 
-export function widgetCode(model, docName, time) {
+/* days: 여러 날 이어진 실험의 날짜별 기록 (exmap-render.mjs의 toDays). 카드는 늘 실험마다 1장이고, 펼쳤을 때만 보인다 */
+const DAY_LINES = 4; // 하루 요약은 이 줄 수까지
+export function widgetCode(model, docName, time, days = new Map()) {
   const byId = new Map(model.nodes.map((n) => [n.id, n])), many = new Map();
   for (const l of model.leaves) for (const id of l.ids) many.set(id, (many.get(id) || 0) + 1);
   // 같은 태그는 늘 같은 색. 토큰이 7색뿐이라 가지 태그는 앞에서부터, 카드 안 태그는 뒤에서부터 표에 나온 순서대로 쓴다 (새 행이 늘어도 색이 안 바뀜)
@@ -205,14 +212,15 @@ export function widgetCode(model, docName, time) {
     const block = (key, label, items) => {
       if (!items.length) return;
       yy += 18; more.push(text(`${s}-${key}`, c.x + IN, yy, k, F.small, QUIET, label));
-      items.forEach(({ str, col }, i) => wrap(str, F.small, inner - (col ? 12 : 0)).forEach((l, j) => {
+      items.forEach(({ str, col, bold, max, tail }, i) => (tail ? keepTail : (x) => x)(wrap(str, F.small, inner - (col ? 12 : 0), max)).forEach((l, j) => {
         yy += 16;
         if (col && !j) more.push(`{dot(${c.x + IN + 4}, ${Y(yy - 4, k)}, ${col})}`);
-        more.push(text(`${s}-${key}-${i + 1}${j ? '-' + (j + 1) : ''}`, c.x + IN + (col ? 12 : 0), yy, k, F.small, INK, l));
+        more.push(text(`${s}-${key}-${i + 1}${j ? '-' + (j + 1) : ''}`, c.x + IN + (col ? 12 : 0), yy, k, F.small, INK, l, bold ? BOLD : ''));
       }));
       yy += 4;
     };
     if (c.byId) block('when', '날짜', model.loose.filter((l) => l.id === n.id && l.side === 'date').slice(0, 1).map((l) => ({ str: l.text })));
+    block('days', '날짜별 기록', (days.get(n.id) || []).flatMap((o) => [{ str: [o.date, o.name].filter(Boolean).join(' · '), bold: true }, ...(o.text ? [{ str: o.text, max: DAY_LINES, tail: true }] : [])]));
     if (n.result) block('result', 'Result and Discussion', [{ str: n.result }]);
     n.extra.forEach((g, i) => block(`tags${i + 1}`, g.group, g.tags.map((t) => ({ str: '#' + t, col: color(t) }))));
     const refs = (side, from, to) => [...new Set([...model.edges.filter((e) => e[from] === n.id).map((e) => e[to] + (e.relation ? ' ' + e.relation : '') + (e.reason && side === 'prev' ? ': ' + e.reason : '')), ...model.loose.filter((l) => l.id === n.id && l.side === side && !NOTHING.test(l.text)).map((l) => l.text)])].map((str) => ({ str }));
@@ -266,5 +274,5 @@ export function widgetCode(model, docName, time) {
     + heads.join('')
     + `<g data-claude-anchor='links'>{links(false)}{links(true)}</g>`
     + cardsOut.join('') + foot + '</svg>; };\n';
-  return { code, width: W, height: H, count: model.nodes.length, links: routes.length };
+  return { code, width: W, height: H, count: model.nodes.length, links: routes.length, unknownDays: [...days.keys()].filter((id) => !byId.has(id)) };
 }

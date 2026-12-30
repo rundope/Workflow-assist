@@ -154,7 +154,7 @@ api.load(doc); const doc = api.getDoc(); const svg = api.exportSVG();
 만든 Sheet는 Exmap이 읽습니다(`src/exmap.js`).
 
 - `traceCols`: `묶음 ID`와 `요약` 열이 있을 때만 묶음 표로 봅니다. 다른 표의 동작은 바뀌지 않습니다.
-- `REL`: 관계 종류별 선 모양. `edges[].relation`이 없는 연결은 예전 모양 그대로입니다.
+- `REL`: 관계 종류별 선 모양과 뜻(`mean`은 실험, `bundle`은 묶음 표). 범례는 `relKey`가 만들고 왼쪽 패널, 내보낸 그림, 노트용 위젯이 함께 씁니다. `edges[].relation`이 없는 연결은 예전 모양 그대로입니다.
 - `columnRoutes`: 같은 기둥 안의 연결선. 선마다 세로 자리와 카드에 닿는 높이를 나눕니다. 경로는 `M`·`L`·`Q`와 좌표 쌍만 씁니다(`tools/exmap-render.mjs`가 끝의 두 점으로 화살촉 방향을 정함).
 - `flowOf`: 누른 카드의 앞뒤 흐름. 모든 데이터에서 동작하며 내보낸 그림에는 들어가지 않습니다(`focusOff`).
 - 노드의 `until`, `check`, `where`는 묶음 표에서만 생깁니다.
@@ -162,7 +162,7 @@ api.load(doc); const doc = api.getDoc(); const svg = api.exportSVG();
 - `resultCol`: `Result and Discussion` 열(띄어쓰기와 `&`도 받음)은 노드의 `result`가 되어 펼친 카드에 나옵니다. 어느 표에서나 읽고, 비어 있으면 보이지 않습니다.
 - 펼친 카드의 후속은 연결선을 거꾸로 보고 만듭니다. `후속` 칸에 적은 것 중 표에 없는 글은 노드의 `plan`에 남겨 뒤에 붙입니다(`없음`, `미정`은 뺌). Sheet에는 쓰지 않습니다.
 - `checkRel`: 관계 종류를 적었는데 연결 근거가 없거나, 네 가지가 아닌 값을 적으면 뒤쪽 카드에 `확인 필요`를 붙입니다. 관계 종류가 비어 있으면 이어짐과 같은 점선 화살표로 그리고 알리지 않습니다.
-- 노트용 위젯(`tools/exmap-widget.mjs`)도 같은 `REL`로 선을 그립니다. 이어짐 말고 다른 관계 종류가 하나라도 있으면 범례가 한 줄 늘어납니다. 카드를 펼치면 `flowOf`의 흐름은 강조색, 나머지 선은 40%가 됩니다(한 번에 한 카드). 예시는 `examples/exmap-sheet-relations.json`입니다.
+- 노트용 위젯(`tools/exmap-widget.mjs`)도 같은 `REL`로 선을 그립니다. 관계 종류를 적은 표에는 범례에 선마다 뜻이 한 줄씩 나옵니다. 카드를 펼치면 `flowOf`의 흐름은 강조색, 나머지 선은 40%가 됩니다(한 번에 한 카드). 예시는 `examples/exmap-sheet-relations.json`입니다.
 
 ## 4. API (임베드용)
 

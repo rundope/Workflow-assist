@@ -122,7 +122,7 @@ if (!only) {
   /* Result and Discussion과 후속 (PRD 4-3) */
   const one = (s, h, v) => { const c = JSON.parse(JSON.stringify(s)), [head, ...rows] = c[0].rows; if (!head.includes(h)) head.push(h); for (const r of rows) r[head.indexOf(h)] = v(r[0]); return c; };
   const shown = (s, id) => { const t = code(s); return [...t.matchAll(new RegExp(`'${id}-(?:result|next)-(\\d+)(-\\d+)?' [^>]*>([^<]*)<`, 'g'))].reduce((a, m) => { if (m[2]) a.push(a.pop() + ' ' + m[3]); else a.push(m[3]); return a; }, []); }; // 폭 때문에 나뉜 줄은 잇는다
-  same('노트용 그림: 후속을 선행 칸에서 거꾸로 채우고, 후속 칸의 계획 메모는 남김', [shown(one(rel, 'Result and Discussion', () => ''), '2026-01-12'), shown(one(rel, 'Result and Discussion', () => ''), '2026-02-02')], [['2026.01.19 이어짐', '2026.01.19-01 병행'], ['가상 장비로 다시 확인 (계획)']]);
+  same('노트용 그림: 후속을 선행 칸에서 거꾸로 채우고, 후속 칸의 계획 메모는 남김', [shown(one(rel, 'Result and Discussion', () => ''), '2026-01-12'), shown(one(rel, 'Result and Discussion', () => ''), '2026-02-02')], [['2026.01.19 참고', '2026.01.19-01 병행'], ['가상 장비로 다시 확인 (계획)']]);
   same('노트용 그림: Result and Discussion 한 줄을 보이고, 빈 칸이면 제목도 보이지 않음', [shown(one(rel, 'Result and Discussion', (id) => (id === '2026.02.02' ? '값이 같음 → 끝냄' : '')), '2026-02-02')[0], (code(one(rel, 'Result and Discussion', () => '')).match(/Result and Discussion/g) || []).length], ['값이 같음 → 끝냄', 0]);
   const work = [{ name: '업무 목록', rows: [['ID', '날짜', '이름', '대분류', '중분류', '소분류', '선행', '관계 종류', '연결 근거', '후속', '상태', 'Result and Discussion', '담당자', '도구'], ['2026.01.05', '2026-01-05', '가상 견적', '#행사', '#장소', '#조사', '', '', '', '', '완료', 'A홀이 쌈 → A홀로 예약', '#가상인1', '#메일'], ['2026.01.05-01', '2026-01-05', '가상 예약', '#행사', '#장소', '#확정', '2026.01.05', '이어짐', '견적에서 고름', '', '초안', '', '#가상인2', '#전화']] }];
   same('노트용 그림: 공통 칸 이름으로 만든 업무 Sheet도 읽음', ['가상 예약', '초안', 'A홀이 쌈 → A홀로 예약', '#가상인2', '2026.01.05 이어짐: 견적에서 고름'].filter((t) => !code(work).includes('>' + t + '<')), []);
@@ -130,6 +130,9 @@ if (!only) {
   same('노트용 그림: 관계 종류 4가지 선 모양', [drawn.length, [...new Set(drawn)].sort()], [7, ['5 4 1.25 1 1', '9 5 2 5 1.25 1 1', 'none 0.9 1 0', 'none 1.25 0.4 1']]);
   const all = code(rel);
   same('노트용 그림: 강조색은 한 곳에서만 정하고, 선은 나온 카드의 아래 끝에서 시작', [all.split('--cds-chart-categorical-1)').length - 1, all.includes('242 140 40'), (all.match(/`M[\d.]+ \$\{low\([\d.]+, \d+, 'card-/g) || []).length], [1, true, 7]);
+  const mixed = structuredClone(rel), only = structuredClone(rel); mixed[0].rows[2][9] = mixed[0].rows[2][10] = ''; only[0].rows.slice(1).forEach((r) => { if (r[9]) { r[8] = r[8].split(';')[0]; r[9] = '이어짐'; r[10] = '같은 조건'; } });
+  const legend = (s) => [...code(s).matchAll(/data-claude-text-id='legend-link-\d+' [^>]*>([^<]*)</g)].map((m) => m[1]), MEAN = ['이어짐: 같은 실험의 다음 단계. 시료와 방법이 같음', '병행: 같은 기간에 따로 진행한 실험', '끼어듦: 한 실험 도중에 잠깐 들어온 다른 실험', '참고: 흐름상 관련은 있지만 같은 실험은 아님'];
+  same('노트용 그림: 범례에 선마다 뜻을 적고, 관계 종류를 적지 않은 연결이 섞이면 그것도 적음', [legend(rel), legend(mixed).at(-1), legend(only), legend(plain)], [MEAN, '관계 종류를 적지 않은 연결', [MEAN[0]], []]);
   const wrong = structuredClone(rel); wrong[0].rows[2][9] = '연속';
   same('노트용 그림: 근거가 없거나 없는 관계 종류를 적으면 확인 필요', [rel, wrong].map((s) => (code(s).match(/-check'/g) || []).length), [1, 2]);
 }

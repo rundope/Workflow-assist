@@ -39,7 +39,11 @@
 
   /* ---------- English strings (Korean source text is the key) ---------- */
   C.addI18n({
-    '이어짐': 'Continues', '병행': 'In parallel', '끼어듦': 'Interrupted by', '참고': 'Refers to', '선행 묶음': 'Previous bundle', '선행 실험': 'Previous experiment', '후속 묶음': 'Next bundle', '후속 실험': 'Next experiment', '확인 필요': 'Needs check', '원문 위치': 'Where in the source',
+    '이어짐': 'Continues', '병행': 'In parallel', '끼어듦': 'Interrupted by', '참고': 'Refers to',
+    '같은 실험의 다음 단계. 시료와 방법이 같음': 'next step of the same experiment, with the same sample and method', '같은 기간에 따로 진행한 실험': 'a separate experiment run in the same period',
+    '한 실험 도중에 잠깐 들어온 다른 실험': 'another experiment that briefly came in partway through one', '흐름상 관련은 있지만 같은 실험은 아님': 'related in the flow, but not the same experiment',
+    '앞 결과를 받아 다음 일을 함': 'takes the previous result into the next piece of work', '같은 시기에 따로 진행': 'done separately at the same time', '다른 일 때문에 멈췄다가 다시 함': 'paused for something else, then resumed', '결과를 참고만 함': 'only refers to the result',
+    '관계 종류를 적지 않은 연결': 'Link with no relation type', '선행 묶음': 'Previous bundle', '선행 실험': 'Previous experiment', '후속 묶음': 'Next bundle', '후속 실험': 'Next experiment', '확인 필요': 'Needs check', '원문 위치': 'Where in the source',
     '그림 복사': 'Copy image', '흰 배경 그림을 복사해 PowerPoint에 붙여 넣기 (Ctrl+V)': 'Copy a white-background image to paste into PowerPoint (Ctrl+V)',
     '그림을 복사했습니다. PowerPoint에 붙여 넣으세요 (Ctrl+V).': 'Image copied. Paste it into PowerPoint (Ctrl+V).',
     '그림을 만들지 못했습니다. 내보내기의 "SVG (흰 배경)"을 써 주세요.': 'Could not make the image. Use "SVG (white background)" in the Export menu.',
@@ -236,13 +240,19 @@
   /* 형식 정리: 불러온 JSON이 조금 틀려도 쓸 수 있게 맞춘다 */
   /* 관계 종류별 선 모양 (PRD 4-3). 관계가 적히지 않은 연결은 지금까지의 모양 그대로 그린다 */
   const REL = {
-    '이어짐': { dash: '5 4', w: 1.2, op: 1, arrow: true },
-    '병행': { dash: null, w: 0.9, op: 1, arrow: false },
-    '끼어듦': { dash: '9 5 2 5', w: 1.2, op: 1, arrow: true },
-    '참고': { dash: null, w: 1.2, op: 0.4, arrow: true },
+    '이어짐': { dash: '5 4', w: 1.2, op: 1, arrow: true, mean: '같은 실험의 다음 단계. 시료와 방법이 같음', bundle: '앞 결과를 받아 다음 일을 함' },
+    '병행': { dash: null, w: 0.9, op: 1, arrow: false, mean: '같은 기간에 따로 진행한 실험', bundle: '같은 시기에 따로 진행' },
+    '끼어듦': { dash: '9 5 2 5', w: 1.2, op: 1, arrow: true, mean: '한 실험 도중에 잠깐 들어온 다른 실험', bundle: '다른 일 때문에 멈췄다가 다시 함' },
+    '참고': { dash: null, w: 1.2, op: 0.4, arrow: true, mean: '흐름상 관련은 있지만 같은 실험은 아님', bundle: '결과를 참고만 함' },
   };
-  /* 선 모양의 뜻을 적을 관계 종류. 이어짐뿐이면 지금까지의 그림과 같으므로 적지 않는다 */
-  const relUsed = () => { const a = Object.keys(REL).filter((k) => doc.edges.some((e) => e.relation === k)); return a.length === 1 && a[0] === '이어짐' ? [] : a; };
+  /* 범례: 그림에 나온 관계 종류마다 선 모양과 뜻 (2026-12-30). 묶음 표(원문 위치가 있음)는 회의록·대화도 담으므로 묶음의 뜻을 쓴다.
+   * 관계 종류를 적지 않은 연결이 섞여 있으면, 이어짐과 모양이 비슷해 헷갈리므로 그것도 적는다. 관계 종류를 하나도 적지 않은 표에는 범례가 없다 */
+  const relKey = () => {
+    const bundle = doc.nodes.some((n) => n.where);
+    const a = Object.keys(REL).filter((k) => doc.edges.some((e) => e.relation === k)).map((k) => ({ ...REL[k], k, text: `${L(k)}: ${L(bundle ? REL[k].bundle : REL[k].mean)}` }));
+    if (a.length && doc.edges.some((e) => !e.relation && e.kind !== 'idea')) a.push({ dash: white ? null : '5 4', w: 1.2, op: 1, arrow: true, k: '', text: L('관계 종류를 적지 않은 연결') });
+    return a;
+  };
   function normalize(d) {
     const out = emptyDoc();
     out.title = str(d && d.title);
@@ -2000,7 +2010,7 @@
           ${br(1) && ui.layout === 'tree' ? `<div class="fld"><label>${esc(L('가지 2단계'))}</label><select class="in text" data-br="br2"><option value="">${esc(L('(없음)'))}</option>${tagGroups().filter((g) => g !== br(1)).map((g) => `<option ${g === br(2) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>` : ''}
           ${br(2) && ui.layout === 'tree' ? `<div class="fld"><label>${esc(L('가지 3단계'))}</label><select class="in text" data-br="br3"><option value="">${esc(L('(없음)'))}</option>${tagGroups().filter((g) => g !== br(1) && g !== br(2)).map((g) => `<option ${g === br(3) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>` : ''}` : ''}
         <label class="dm-chk"><input type="checkbox" data-uichk="edges" ${ui.edges ? 'checked' : ''}> ${esc(L('선행·후속 연결선 표시'))}</label>
-        ${ui.edges && relUsed().length ? `<div class="dm-rel">${relUsed().map((k) => `<span><svg width="40" height="10" aria-hidden="true" opacity="${REL[k].op}"><path d="M0 5H${REL[k].arrow ? 34 : 40}" fill="none" stroke="currentColor" stroke-width="${REL[k].w + 0.3}"${REL[k].dash ? ` stroke-dasharray="${REL[k].dash}"` : ''}/>${REL[k].arrow ? '<path d="M32 1L40 5L32 9z" fill="currentColor"/>' : ''}</svg>${esc(L(k))}</span>`).join('')}</div>` : ''}
+        ${ui.edges && relKey().length ? `<div class="dm-rel">${relKey().map((r) => `<span><svg width="40" height="10" aria-hidden="true" opacity="${r.op}"><path d="M0 5H${r.arrow ? 34 : 40}" fill="none" stroke="currentColor" stroke-width="${r.w + 0.3}"${r.dash ? ` stroke-dasharray="${r.dash}"` : ''}/>${r.arrow ? '<path d="M32 1L40 5L32 9z" fill="currentColor"/>' : ''}</svg>${esc(r.text)}</span>`).join('')}</div>` : ''}
         ${ui.layout === 'timeline' ? `<label class="dm-chk"><input type="checkbox" data-uichk="dateLinks" ${ui.dateLinks ? 'checked' : ''}> ${esc(L('날짜순 연결'))}</label>` : ''}
       </div>
       <div class="sec"><h4>${esc(L('태그'))} <span class="sub">${doc.tags.length}</span></h4>
@@ -2056,8 +2066,8 @@
     renderCanvas();
     const b = bbox(), m = compact ? 18 : 32;
     const nl = !note ? [] : textW(note.join(' · '), 12) <= b.w ? [note.join(' · ')] : note, nw = Math.max(0, ...nl.map((t) => textW(t, 12))); // 그림보다 길면 두 줄로
-    const rels = ui.edges ? relUsed() : [], relW = rels.reduce((a, k) => a + 46 + textW(L(k), 12) + 18, 0); // 관계 종류가 있으면 선 모양의 뜻을 아래에 적는다
-    const x = Math.floor(b.x - m), y = Math.floor(b.y - m), w = Math.ceil(Math.max(b.w, nw, relW) + m * 2), h = Math.ceil(b.h + m * 2) + (nl.length ? nl.length * 17 + 6 : 0) + (rels.length ? 26 : 0);
+    const rels = ui.edges ? relKey() : [], relW = Math.max(0, ...rels.map((r) => 46 + textW(r.text, 12))); // 관계 종류가 있으면 선 모양의 뜻을 아래에 한 줄씩 적는다
+    const x = Math.floor(b.x - m), y = Math.floor(b.y - m), w = Math.ceil(Math.max(b.w, nw, relW) + m * 2), h = Math.ceil(b.h + m * 2) + (nl.length ? nl.length * 17 + 6 : 0) + (rels.length ? rels.length * 18 + 8 : 0);
     const out = svgEl('svg', { xmlns: NS, viewBox: `${x} ${y} ${w} ${h}`, width: w, height: h });
     out.appendChild(svgEl('rect', { x, y, width: w, height: h, fill: P.bg }));
     const g = fig.cloneNode(true);
@@ -2067,15 +2077,14 @@
     g.querySelectorAll('title').forEach((e) => e.remove());
     if (white) g.querySelectorAll('[data-tagedit]').forEach((e) => e.remove()); // 누르는 글자('태그 편집')는 보고 자료에 필요 없다
     out.appendChild(g);
-    let lx = x + m;
-    for (const k of rels) {
-      const r = REL[k], ly = y + h - m - (nl.length ? nl.length * 17 + 6 : 0) - 2, col = P.edge || '#5C6672';
+    const lx = x + m;
+    rels.forEach((r, i) => {
+      const ly = y + h - m - (nl.length ? nl.length * 17 + 6 : 0) - 2 - (rels.length - 1 - i) * 18, col = P.edge || '#5C6672';
       out.appendChild(svgEl('g', { opacity: r.op }, [
         svgEl('path', { d: `M${lx} ${ly}H${lx + (r.arrow ? 33 : 38)}`, fill: 'none', stroke: col, 'stroke-width': r.w, 'stroke-dasharray': r.dash }),
         ...(r.arrow ? [svgEl('path', { d: `M${lx + 31} ${ly - 4}L${lx + 38} ${ly}L${lx + 31} ${ly + 4}z`, fill: col })] : [])]));
-      out.appendChild(svgEl('text', { x: lx + 46, y: ly + 4, 'font-size': 12, 'font-family': C.fontFamily(), fill: P.ink2 }, [L(k)]));
-      lx += 46 + textW(L(k), 12) + 18;
-    }
+      out.appendChild(svgEl('text', { x: lx + 46, y: ly + 4, 'font-size': 12, 'font-family': C.fontFamily(), fill: P.ink2 }, [r.text]));
+    });
     nl.forEach((t, i) => out.appendChild(svgEl('text', { x: x + m, y: y + h - m + 2 - (nl.length - 1 - i) * 17, 'font-size': 12, 'font-family': C.fontFamily(), fill: P.ink2 }, [t])));
     return { svg: '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(out), w, h };
   }
@@ -2224,7 +2233,7 @@
     });
     left.addEventListener('change', (ev) => {
       const t = ev.target;
-      if (t.matches('[data-uichk]')) { ui[t.dataset.uichk] = t.checked; persistUI(); if (t.dataset.uichk === 'edges' && relUsed().length) { renderLeft(); $('[data-uichk=edges]').focus(); } renderCanvas(); } // 선 모양의 뜻은 왼쪽 패널에 있다
+      if (t.matches('[data-uichk]')) { ui[t.dataset.uichk] = t.checked; persistUI(); if (t.dataset.uichk === 'edges' && relKey().length) { renderLeft(); $('[data-uichk=edges]').focus(); } renderCanvas(); } // 선 모양의 뜻은 왼쪽 패널에 있다
       else if (t.matches('[data-br]')) { ui[t.dataset.br] = t.value; persistUI(); fitted = false; renderAll(); requestAnimationFrame(fit); }
       else if (t.matches('[data-dm-tagpick]')) { ui.tag = t.value || null; persistUI(); fitted = false; renderAll(); requestAnimationFrame(fit); }
     });
@@ -2298,7 +2307,7 @@
 .dm-seg button{flex:1;border:none;border-right:1px solid var(--line);background:var(--chrome-2);color:var(--muted);height:30px;font-size:12px}
 .dm-seg button:last-child{border-right:none}.dm-seg button.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
 .dm-chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink)}
-.dm-rel{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:12px;color:var(--ink)}.dm-rel span{display:inline-flex;align-items:center;gap:6px}
+.dm-rel{display:flex;flex-direction:column;gap:6px;margin-top:6px;font-size:12px;color:var(--ink)}.dm-rel span{display:flex;align-items:flex-start;gap:6px;line-height:1.4;word-break:keep-all}.dm-rel svg{flex:none;margin-top:4px}
 .dm-note{font-size:11.5px;color:var(--muted);line-height:1.45;margin:0}
 .dm-tags{display:flex;flex-wrap:wrap;gap:5px}
 .dm-tag{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;background:var(--chrome-2);color:var(--ink);padding:2px 8px;font-size:12px;height:24px}
@@ -2443,9 +2452,9 @@
     groups(doc.nodes).forEach((g) => walk(g, 1, []));
     const nodes = doc.nodes.map((n) => ({ id: n.id, title: n.title, date: n.date || '', status: n.status || '', result: n.result || '', idea: n.type === 'idea', check: n.check ? n.check.split(/\s*;\s*/) : [],
       extra: tagGroups().filter((g) => !used.has(g)).map((g) => ({ group: g, tags: n.tags.filter((t) => groupOf(t) === g) })).filter((x) => x.tags.length) }));
-    // flow: 카드를 눌렀을 때 진하게 보일 연결의 번호(edges의 순서). rels: 선 모양의 뜻을 적을 관계 종류
+    // flow: 카드를 눌렀을 때 진하게 보일 연결의 번호(edges의 순서). rels: 범례에 적을 선 모양과 뜻
     nodes.forEach((n) => { n.flow = [...(flowOf(n.id) || [])].map((e) => doc.edges.indexOf(e)); });
-    return { leaves, nodes, edges: doc.edges.map((e) => ({ from: e.from, to: e.to, relation: e.relation || '', reason: e.reason || '' })), REL, rels: relUsed(), loose, tags: doc.tags.map((t) => t.name) };
+    return { leaves, nodes, edges: doc.edges.map((e) => ({ from: e.from, to: e.to, relation: e.relation || '', reason: e.reason || '' })), REL, rels: relKey(), loose, tags: doc.tags.map((t) => t.name) };
   }
 
   if (C.headless) {

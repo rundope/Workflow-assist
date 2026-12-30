@@ -64,6 +64,7 @@ src/exmap.js         Source of the Exmap tab (tools/build-inline.mjs puts it int
 tools/               Scripts: put the Exmap code into index.html, draw Exmap figures from the command line
 examples/            Example files for Exmap (made-up data)
 trace/               In development: command-line tools that read other kinds of records (chat exports, PDF, text)
+skills/              In development: instructions that let an AI chat record experiments as you talk
 manual.html          Opens the user guide in the browser's language
 manual_en.html       User guide — English
 manual_kr.html       User guide — Korean
@@ -146,6 +147,7 @@ src/exmap.js         Exmap 탭의 원본 코드 (tools/build-inline.mjs가 index
 tools/               build-inline.mjs (Exmap 코드를 index.html에 넣는 스크립트), exmap-render.mjs (Exmap 그림을 명령어로 PNG·SVG로 만듦), exmap-widget.mjs (노트용 Exmap: Claude Doc 위젯 코드)
 examples/            Exmap 예시 파일 (지어낸 데이터)
 trace/               개발 중: 다른 기록(대화 내보내기, PDF, 텍스트)을 읽는 명령줄 도구
+skills/              개발 중: 실험하면서 AI와 나눈 대화를 기록하게 하는 지침
 manual.html          브라우저 언어에 맞는 사용 설명서로 이동
 manual_en.html       사용 설명서 — 영어
 manual_kr.html       사용 설명서 — 한국어
@@ -229,6 +231,7 @@ src/exmap.js         Exmap タブのソースコード（tools/build-inline.mjs 
 tools/               スクリプト：Exmap のコードを index.html に組み込む、Exmap の図をコマンドラインで作成
 examples/            Exmap のサンプルファイル（架空のデータ）
 trace/               開発中：ほかの記録（チャットの書き出し、PDF、テキスト）を読むコマンドラインツール
+skills/              開発中：実験中のAIとの会話を記録させるための指示文
 manual.html          ブラウザの言語に合ったユーザーガイドへ移動
 manual_en.html       ユーザーガイド — 英語
 manual_kr.html       ユーザーガイド — 韓国語
@@ -312,6 +315,7 @@ src/exmap.js         Exmap 标签页的源代码（由 tools/build-inline.mjs �
 tools/               脚本：将 Exmap 代码写入 index.html，用命令行生成 Exmap 图
 examples/            Exmap 示例文件（虚构数据）
 trace/               开发中：读取其他记录（聊天导出、PDF、文本）的命令行工具
+skills/              开发中：让 AI 记录实验过程中对话的说明
 manual.html          按浏览器语言跳转到对应的使用指南
 manual_en.html       使用指南 — 英语
 manual_kr.html       使用指南 — 韩语

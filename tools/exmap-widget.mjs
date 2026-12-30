@@ -100,15 +100,13 @@ export function widgetCode(model, docName, time) {
   title.forEach((l, i) => top.push(text(i ? `title-${i + 1}` : 'title', PAD, 30 + i * 20, 0, F.title, INK, l, BOLD)));
   let y = 30 + (title.length - 1) * 20 + 26;
   top.push(`<g data-claude-anchor='legend'><line x1='${PAD}' y1='${y - 4}' x2='${PAD + 28}' y2='${y - 4}' stroke={${LINE}} strokeWidth='1.25'/>${text('legend-solid', PAD + 36, y, 0, F.small, QUIET, '실험 단계로 나뉘는 가지')}`
-    + `<line x1='212' y1='${y - 4}' x2='238' y2='${y - 4}' stroke={${INK}} strokeWidth='1.25' strokeDasharray='5 4' markerEnd='url(#exmap-arrow)'/>${text('legend-dashed', 246, y, 0, F.small, QUIET, model.rels.includes('이어짐') ? '이어짐 (선행 → 후속)' : '선행 → 후속 실험')}`
+    + (model.rels.length ? '' : `<line x1='212' y1='${y - 4}' x2='238' y2='${y - 4}' stroke={${INK}} strokeWidth='1.25' strokeDasharray='5 4' markerEnd='url(#exmap-arrow)'/>${text('legend-dashed', 246, y, 0, F.small, QUIET, '선행 → 후속 실험')}`)
     + `<rect x='366' y='${y - 11}' width='20' height='14' rx='4' fill={${ACCENT}} fillOpacity='0.12' stroke={${ACCENT}} strokeWidth='2'/>${text('legend-ongoing', 394, y, 0, F.small, QUIET, '진행 중')}`
     + `${text('legend-tap', W - PAD, y, 0, F.small, QUIET, '카드를 누르면 상세가 펼쳐짐', ` textAnchor='end'`)}</g>`);
-  /* 관계 종류를 적은 표만: 선 모양의 뜻 */
-  const rels = model.rels.filter((k) => k !== '이어짐');
-  if (rels.length) {
-    y += 20;
-    top.push(`<g data-claude-anchor='legend-links'>${rels.map((k, i) => { const r = model.REL[k], x = PAD + i * 104;
-      return `<line x1='${x}' y1='${y - 4}' x2='${x + 28}' y2='${y - 4}' stroke={${INK}} strokeWidth='${r.w}'${r.dash ? ` strokeDasharray='${r.dash}'` : ''}${r.op < 1 ? ` opacity='${r.op}'` : ''}${r.arrow ? ` markerEnd='url(#exmap-arrow)'` : ''}/>${text(`legend-link-${i + 1}`, x + 36, y, 0, F.small, QUIET, k)}`; }).join('')}</g>`);
+  /* 관계 종류를 적은 표만: 선 모양과 뜻을 한 줄씩. 관계 종류를 적지 않은 연결은 여기서 이어짐과 같은 점선으로 그린다 */
+  if (model.rels.length) {
+    top.push(`<g data-claude-anchor='legend-links'>${model.rels.map((q, i) => { const r = q.k ? q : { ...q, dash: model.REL['이어짐'].dash }, x = PAD; y += 20;
+      return `<line x1='${x}' y1='${y - 4}' x2='${x + 28}' y2='${y - 4}' stroke={${INK}} strokeWidth='${r.w}'${r.dash ? ` strokeDasharray='${r.dash}'` : ''}${r.op < 1 ? ` opacity='${r.op}'` : ''}${r.arrow ? ` markerEnd='url(#exmap-arrow)'` : ''}/>${text(`legend-link-${i + 1}`, x + 36, y, 0, F.small, QUIET, r.text)}`; }).join('')}</g>`);
   }
   y += 24;
 

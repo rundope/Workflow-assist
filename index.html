@@ -1825,9 +1825,9 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
   C.addI18n({
     '이어짐': 'Continues', '병행': 'In parallel', '끼어듦': 'Interrupted by', '참고': 'Refers to',
     '같은 실험의 다음 단계. 시료와 방법이 같음': 'next step of the same experiment, with the same sample and method', '같은 기간에 따로 진행한 실험': 'a separate experiment run in the same period',
-    '한 실험 도중에 잠깐 들어온 다른 실험': 'another experiment that briefly came in partway through one', '흐름상 관련은 있지만 같은 실험은 아님': 'related in the flow, but not the same experiment',
+    '흐름상 관련은 있지만 같은 실험은 아님': 'related in the flow, but not the same experiment',
     '앞 결과를 받아 다음 일을 함': 'takes the previous result into the next piece of work', '같은 시기에 따로 진행': 'done separately at the same time', '다른 일 때문에 멈췄다가 다시 함': 'paused for something else, then resumed', '결과를 참고만 함': 'only refers to the result',
-    '관계 종류를 적지 않은 연결': 'Link with no relation type', '선행 묶음': 'Previous bundle', '선행 실험': 'Previous experiment', '후속 묶음': 'Next bundle', '후속 실험': 'Next experiment', '확인 필요': 'Needs check', '원문 위치': 'Where in the source',
+    '관계 종류를 적지 않은 연결': 'Link with no relation type', '값이 없다는 뜻의 말은 태그로 쓸 수 없습니다.': 'Words that mean "no value" cannot be used as a tag.', '선행 묶음': 'Previous bundle', '선행 실험': 'Previous experiment', '후속 묶음': 'Next bundle', '후속 실험': 'Next experiment', '확인 필요': 'Needs check', '원문 위치': 'Where in the source',
     '그림 복사': 'Copy image', '흰 배경 그림을 복사해 PowerPoint에 붙여 넣기 (Ctrl+V)': 'Copy a white-background image to paste into PowerPoint (Ctrl+V)',
     '그림을 복사했습니다. PowerPoint에 붙여 넣으세요 (Ctrl+V).': 'Image copied. Paste it into PowerPoint (Ctrl+V).',
     '그림을 만들지 못했습니다. 내보내기의 "SVG (흰 배경)"을 써 주세요.': 'Could not make the image. Use "SVG (white background)" in the Export menu.',
@@ -2026,9 +2026,11 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
   const REL = {
     '이어짐': { dash: '5 4', w: 1.2, op: 1, arrow: true, mean: '같은 실험의 다음 단계. 시료와 방법이 같음', bundle: '앞 결과를 받아 다음 일을 함' },
     '병행': { dash: null, w: 0.9, op: 1, arrow: false, mean: '같은 기간에 따로 진행한 실험', bundle: '같은 시기에 따로 진행' },
-    '끼어듦': { dash: '9 5 2 5', w: 1.2, op: 1, arrow: true, mean: '한 실험 도중에 잠깐 들어온 다른 실험', bundle: '다른 일 때문에 멈췄다가 다시 함' },
+    '끼어듦': { dash: '9 5 2 5', w: 1.2, op: 1, arrow: true, bundle: '다른 일 때문에 멈췄다가 다시 함' },
     '참고': { dash: null, w: 1.2, op: 0.4, arrow: true, mean: '흐름상 관련은 있지만 같은 실험은 아님', bundle: '결과를 참고만 함' },
   };
+  /* 값이 없다는 뜻의 글은 태그가 아니다 (2026-12-30). Sheet의 글은 그대로 두고 Exmap에만 그리지 않는다 */
+  const NOT_TAG = /^#*\s*(미확인|해당 ?없음|미분류|없음|미정|none|n\/a|tbd|[-–—]+)$/i;
   /* 범례: 그림에 나온 관계 종류마다 선 모양과 뜻 (2026-12-30). 묶음 표(원문 위치가 있음)는 회의록·대화도 담으므로 묶음의 뜻을 쓴다.
    * 관계 종류를 적지 않은 연결이 섞여 있으면, 이어짐과 모양이 비슷해 헷갈리므로 그것도 적는다. 관계 종류를 하나도 적지 않은 표에는 범례가 없다 */
   const relKey = () => {
@@ -2049,7 +2051,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
       const n = { id, type: raw.type === 'idea' ? 'idea' : 'item', title: str(raw.title) || id };
       const date = normDate(raw.date); if (date) n.date = date;
       if (str(raw.status)) n.status = String(raw.status);
-      n.tags = [...new Set((Array.isArray(raw.tags) ? raw.tags : (raw.tags ? String(raw.tags).split(/[,;|]/) : [])).map(str).filter(Boolean))];
+      n.tags = [...new Set((Array.isArray(raw.tags) ? raw.tags : (raw.tags ? String(raw.tags).split(/[,;|]/) : [])).map(str).filter((t) => t && !NOT_TAG.test(t)))];
       if (str(raw.summary)) n.summary = String(raw.summary);
       for (const k of ['until', 'check', 'where', 'result', 'plan']) if (str(raw[k])) n[k] = str(raw[k]); // 묶음 표(Trace-assist): 기간의 끝, 확인 필요, 원문 위치. 모든 표: Result and Discussion, 후속 칸에 적은 계획
       const s = raw.source;
@@ -2060,7 +2062,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
     const seenTag = new Set();
     for (const t of (d && Array.isArray(d.tags) ? d.tags : [])) {
       const name = str(t && (typeof t === 'string' ? t : t.name));
-      if (!name || seenTag.has(name)) continue;
+      if (!name || NOT_TAG.test(name) || seenTag.has(name)) continue;
       seenTag.add(name);
       const o = { name };
       if (t && /^#[0-9a-f]{6}$/i.test(t.color || '')) o.color = t.color;
@@ -2077,16 +2079,16 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
         if (!nodesR.length) continue;
         const fields = {};
         if (r.fields && typeof r.fields === 'object') for (const [k, v] of Object.entries(r.fields)) if (str(k) && str(v)) fields[str(k)] = String(v);
-        out.records.push({ nodes: nodesR, tags: (Array.isArray(r.tags) ? r.tags : []).map(str).filter(Boolean), fields, ...(str(r.sheet) ? { sheet: str(r.sheet) } : {}) });
+        out.records.push({ nodes: nodesR, tags: (Array.isArray(r.tags) ? r.tags : []).map(str).filter((t) => t && !NOT_TAG.test(t)), fields, ...(str(r.sheet) ? { sheet: str(r.sheet) } : {}) });
       }
       if (str(d.recordsLabel)) out.recordsLabel = str(d.recordsLabel);
     }
-    const eKey = new Map();
+    const eKey = new Map(), bundle = out.nodes.some((n) => n.where), relOf = (r) => (r === '끼어듦' && !bundle ? '병행' : r); // 실험 표에서는 끼어듦을 병행으로 본다 (2026-12-30). 묶음 표는 그대로
     for (const e of (d && Array.isArray(d.edges) ? d.edges : [])) {
       const from = str(e && e.from), to = str(e && e.to);
       if (!ids.has(from) || !ids.has(to) || from === to) continue;
       const kind = e.kind === 'idea' ? 'idea' : 'sequence';
-      const k = from + '>' + to, more = { ...(REL[e.relation] ? { relation: e.relation } : {}), ...(str(e.reason) ? { reason: str(e.reason) } : {}) };
+      const k = from + '>' + to, more = { ...(REL[e.relation] ? { relation: relOf(e.relation) } : {}), ...(str(e.reason) ? { reason: str(e.reason) } : {}) };
       // 같은 연결이 앞 실험의 후속 칸과 뒤 실험의 선행 칸에 모두 있으면 하나로 합치고, 관계 종류와 근거는 적힌 쪽의 것을 쓴다
       if (eKey.has(k)) { const o = eKey.get(k); for (const f in more) if (!o[f]) o[f] = more[f]; continue; }
       const o = { from, to, kind, ...more }; eKey.set(k, o); out.edges.push(o);
@@ -2194,7 +2196,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
     let added = 0;
     for (const s of list) {
       const n = nodeById(s.node), tag = str(s.tag);
-      if (!n || !tag || n.tags.includes(tag) || rejected.has(n.id + '\u0000' + tag)) continue;
+      if (!n || !tag || NOT_TAG.test(tag) || n.tags.includes(tag) || rejected.has(n.id + '\u0000' + tag)) continue;
       if (pending.some((p) => p.node === n.id && p.tag === tag)) continue;
       // 제안 칸을 숨긴 동안은 원본에 적힌 태그(태그 줄, #태그)를 확정 없이 바로 붙인다. 안 그러면 보이지 않는 제안으로 쌓여 사라진 것처럼 보임
       if (!SHOW_SUGGEST) { n.tags.push(tag); ensureTag(tag, { group: s.group }); added++; continue; }
@@ -2468,12 +2470,12 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
     const out = [];
     header.forEach((h, j) => {
       if (taken.has(j)) return;
-      const vals = rows.slice(0, 200).map((r) => str(r[j])).filter(Boolean);
+      const vals = rows.slice(0, 200).map((r) => str(r[j])).filter((v) => v && !NOT_TAG.test(v));
       if (vals.length && vals.filter((v) => v.startsWith('#')).length / vals.length >= 0.5) out.push(j);
     });
     return out;
   }
-  const splitTags = (v) => str(v).split(/[,;|·]+|\s+(?=#)/).map((x) => str(x).replace(/^#+/, '')).map(str).filter(Boolean);
+  const splitTags = (v) => str(v).split(/[,;|·]+|\s+(?=#)/).map((x) => str(x).replace(/^#+/, '')).map(str).filter((t) => t && !NOT_TAG.test(t));
   function rowsToDoc(header, rows, map, srcName, sheetName, headerRowNo, opts) {
     const d = emptyDoc(), sugg = [], direct = !SHOW_SUGGEST || !!(opts && opts.direct), link0 = opts && opts.link;
     d.title = srcName.replace(/\.[a-z0-9]+$/i, '');
@@ -2518,7 +2520,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
           } else sugg.push({ node: n.id, tag: v, group, by: 'source', reason: L('원본 열 "{c}"', { c: group }) });
         }
       }
-      refs.push({ n, prev: cell('prev'), next: cell('next'), rel: many(r, 'rel', /[,;|]/), why: many(r, 'why', /;/) });
+      refs.push({ n, prev: cell('prev'), next: cell('next'), rel: many(r, 'rel', /[,;|]/).map((k) => (!tc && k === '끼어듦' ? '병행' : k)), why: many(r, 'why', /;/) });
       if (loose && cell('date')) loose.push({ id, side: 'date', text: cell('date').replace(/^['‘’]\s*/, '') });
       d.nodes.push(n);
     });
@@ -4008,6 +4010,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
           const name = str($('#dm-tagname').value), desc = str($('#dm-tagdesc').value);
           const color = (left.querySelector('.dm-sw.on') || {}).dataset?.color;
           if (!name) { toast(L('태그 이름을 입력하세요.')); return; }
+          if (NOT_TAG.test(name)) { toast(L('값이 없다는 뜻의 말은 태그로 쓸 수 없습니다.')); return; }
           if (doc.tags.some((t) => t.name === name)) { toast(L('같은 이름의 태그가 있습니다.')); return; }
           mutate(() => ensureTag(name, { color, description: desc }));
           break;
@@ -4037,6 +4040,7 @@ window.WorkflowAssistCore=Object.freeze({touchable,keepView,togglePanel,coarse:C
       if (b.dataset.dm === 'addnewtag') {
         const name = str($('#dm-newtag').value);
         if (!name) { toast(L('태그 이름을 입력하세요.')); return; }
+        if (NOT_TAG.test(name)) { toast(L('값이 없다는 뜻의 말은 태그로 쓸 수 없습니다.')); return; }
         mutate(() => { ensureTag(name); if (!n.tags.includes(name)) n.tags.push(name); pending = pending.filter((p) => !(p.node === n.id && p.tag === name)); });
       }
     });
